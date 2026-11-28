@@ -10,12 +10,12 @@ topics:
       purpose: |-
         Sirve para expresar cantidades que no son enteras (media hora, tres cuartos de litro) y para calcular partes de una cantidad.
       importance: |-
-        Las fracciones están en recetas, medidas, dinero, porcentajes y probabilidades. Son la puerta de entrada a los números racionales (bloque 03), los decimales (bloque 16) y las proporciones.
+        Las fracciones están en recetas, medidas, dinero, porcentajes y probabilidades. Son la puerta de entrada a los números racionales (bloque 3), los decimales (bloque 16) y las proporciones.
       foundations: |-
-        Se basan en la división (bloque 07): repartir un todo en partes **iguales**. Una fracción es un número racional, como se vio en el bloque 03.
+        Se basan en la división (bloque 7): repartir un todo en partes **iguales**. Una fracción es un número racional, como se vio en el bloque 3.
       prerequisites:
-        - 'División exacta e inexacta (bloque 07)'
-        - 'Números racionales (bloque 03, tema 3)'
+        - 'División exacta e inexacta (bloque 7)'
+        - 'Números racionales (bloque 3, tema 3)'
       outcomes:
         - 'Expresar con una fracción una parte de un todo'
         - 'Interpretar una fracción como una división'
@@ -35,7 +35,7 @@ topics:
 
           La palabra clave es **iguales**. Si la barra se partiera en trozos de distinto tamaño, "2 de 5 trozos" no indicaría una cantidad precisa.
 
-          **Una fracción también es una división.** $\frac{3}{4}$ es el resultado de repartir 3 unidades entre 4: cada parte recibe $\frac{3}{4}$. Por eso $\frac{3}{4} = 3 \div 4$, y la raya de la fracción se puede leer como "dividido entre". Esto explica por qué el número de abajo nunca puede ser 0: no se puede dividir entre 0 (bloque 07).
+          **Una fracción también es una división.** $\frac{3}{4}$ es el resultado de repartir 3 unidades entre 4: cada parte recibe $\frac{3}{4}$. Por eso $\frac{3}{4} = 3 \div 4$, y la raya de la fracción se puede leer como "dividido entre". Esto explica por qué el número de abajo nunca puede ser 0: no se puede dividir entre 0 (bloque 7).
         definition: |-
           Una **fracción** es una expresión $\frac{a}{b}$, con $a$ y $b$ números enteros y $b \neq 0$, que representa $a$ partes de un todo dividido en $b$ partes iguales; equivale al cociente $a \div b$.
         rules:
@@ -113,7 +113,7 @@ topics:
         El significado de fracción como partes iguales de un todo (tema 1).
       prerequisites:
         - 'Qué es una fracción (bloque 14, tema 1)'
-        - 'Lectura y escritura de números (bloque 02)'
+        - 'Lectura y escritura de números (bloque 2)'
       outcomes:
         - 'Identificar numerador y denominador'
         - 'Leer y escribir fracciones con palabras'
@@ -220,10 +220,10 @@ topics:
       importance: |-
         Dibujar ayuda a razonar y a detectar errores, por ejemplo al comprobar si dos fracciones son equivalentes o cuál es mayor.
       foundations: |-
-        El significado de numerador y denominador (tema 2) y la recta numérica (bloque 03).
+        El significado de numerador y denominador (tema 2) y la recta numérica (bloque 3).
       prerequisites:
         - 'Numerador y denominador (bloque 14, tema 2)'
-        - 'Recta numérica (bloque 03, tema 7)'
+        - 'Recta numérica (bloque 3, tema 7)'
       outcomes:
         - 'Leer la fracción que representa un dibujo'
         - 'Representar una fracción en una barra, un círculo o la recta numérica'
@@ -320,7 +320,7 @@ topics:
           - **Impropia**: numerador mayor que el denominador (tema 5).
           - **Aparente**: el numerador es múltiplo del denominador; representa un entero (tema 6).
         definition: |-
-          Una fracción $\frac{a}{b}$ con $a$ y $b$ naturales es **propia** si $a < b$. En ese caso, $0 \le \frac{a}{b} < 1$.
+          Una fracción $\frac{a}{b}$ con $a$ y $b$ naturales es **propia** si $a < b$. En ese caso, $0 < \frac{a}{b} < 1$.
         rules:
           - 'Propia: numerador menor que denominador.'
           - 'Toda fracción propia es menor que 1.'
@@ -356,7 +356,7 @@ topics:
         Si se toman más partes de las que tiene un todo, hacen falta varios todos: se supera la unidad.
       prerequisites:
         - 'Fracciones propias (bloque 14, tema 4)'
-        - 'Multiplicación y división con residuo (bloques 06 y 07)'
+        - 'Multiplicación y división con residuo (bloques 6 y 7)'
       outcomes:
         - 'Reconocer fracciones impropias'
         - 'Saber entre qué dos enteros está una fracción impropia'
@@ -411,7 +411,7 @@ topics:
       importance: |-
         Escribir un entero como fracción (por ejemplo, $3 = \frac{3}{1}$ o $2 = \frac{10}{5}$) es imprescindible para operar enteros con fracciones en el bloque 15.
       foundations: |-
-        Una fracción es una división; si la división es exacta (bloque 07), el resultado es un entero.
+        Una fracción es una división; si la división es exacta (bloque 7), el resultado es un entero.
       prerequisites:
         - 'Fracciones propias e impropias (bloque 14, temas 4 y 5)'
         - 'Concepto de múltiplo (bloque 10, tema 1)'
@@ -479,10 +479,10 @@ topics:
       importance: |-
         En la vida diaria se habla en números mixtos (una hora y media, dos kilos y cuarto), pero para calcular conviene usar fracciones impropias. Hay que saber pasar de una forma a otra.
       foundations: |-
-        La división con residuo (bloque 07): el cociente da los enteros y el residuo, las partes sobrantes.
+        La división con residuo (bloque 7): el cociente da los enteros y el residuo, las partes sobrantes.
       prerequisites:
         - 'Fracciones impropias (bloque 14, tema 5)'
-        - 'División con residuo (bloque 07)'
+        - 'División con residuo (bloque 7)'
       outcomes:
         - 'Convertir un número mixto en fracción impropia'
         - 'Convertir una fracción impropia en número mixto'
@@ -588,7 +588,7 @@ topics:
         Si se divide cada parte en más trozos iguales, hay más trozos pero más pequeños, y la cantidad total no cambia. Matemáticamente: multiplicar o dividir numerador y denominador por el mismo número no altera el valor.
       prerequisites:
         - 'Qué es una fracción y su representación gráfica (bloque 14, temas 1 a 3)'
-        - 'Multiplicación y división (bloques 06 y 07)'
+        - 'Multiplicación y división (bloques 6 y 7)'
       outcomes:
         - 'Obtener fracciones equivalentes a una dada'
         - 'Comprobar si dos fracciones son equivalentes'
@@ -826,7 +826,7 @@ topics:
       prerequisites:
         - 'Fracciones equivalentes y amplificación (bloque 14, temas 8 y 10)'
         - 'Mínimo común múltiplo (bloque 13)'
-        - 'Comparación y orden de números (bloque 03)'
+        - 'Comparación y orden de números (bloque 3)'
       outcomes:
         - 'Comparar fracciones con igual denominador o igual numerador'
         - 'Comparar fracciones con distinto denominador'

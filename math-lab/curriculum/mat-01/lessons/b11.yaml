@@ -148,10 +148,10 @@ topics:
       importance: |-
         Excluir el 1 de los primos hace que la factorización en primos de cada número sea única. Es un detalle que aparece en muchas preguntas.
       foundations: |-
-        La definición de primo (exactamente dos divisores) y el papel del 1 como elemento neutro de la multiplicación (bloque 08).
+        La definición de primo (exactamente dos divisores) y el papel del 1 como elemento neutro de la multiplicación (bloque 8).
       prerequisites:
         - 'Números primos y compuestos (bloque 11, temas 1 y 2)'
-        - 'Elemento neutro (bloque 08)'
+        - 'Elemento neutro (bloque 8)'
       outcomes:
         - 'Clasificar correctamente el número 1'
         - 'Explicar por qué el 1 no es primo'
@@ -173,7 +173,7 @@ topics:
           Otras propiedades del 1:
 
           - Es **divisor de todos** los números: $n = 1 \times n$.
-          - Es el **elemento neutro** de la multiplicación (bloque 08): multiplicar por 1 no cambia nada, por eso no aporta nada en una factorización.
+          - Es el **elemento neutro** de la multiplicación (bloque 8): multiplicar por 1 no cambia nada, por eso no aporta nada en una factorización.
         definition: |-
           El número 1 tiene un único divisor; por definición **no es primo ni compuesto**. Es divisor de todo número natural.
         rules:
@@ -211,9 +211,9 @@ topics:
       purpose: |-
         Sirve para manejar con seguridad las preguntas sobre el 0 y evitar el error de dividir entre 0.
       importance: |-
-        El 0 se comporta de forma distinta a los demás naturales en divisibilidad. Entenderlo evita errores conceptuales que reaparecen en fracciones y en álgebra.
+        El 0 (que no es natural con la convención de este curso, sino entero) se comporta de forma distinta a los naturales en divisibilidad. Entenderlo evita errores conceptuales que reaparecen en fracciones y en álgebra.
       foundations: |-
-        La propiedad $n \times 0 = 0$ (bloque 06) y la imposibilidad de dividir entre 0 (bloque 07).
+        La propiedad $n \times 0 = 0$ (bloque 6) y la imposibilidad de dividir entre 0 (bloque 7).
       prerequisites:
         - 'Concepto de múltiplo y de divisor (bloque 10)'
         - 'Números primos y compuestos (bloque 11, temas 1 y 2)'
@@ -230,7 +230,7 @@ topics:
 
           **Todo número distinto de 0 divide al 0.** $0 \div 5 = 0$, $0 \div 17 = 0$: divisiones exactas. Por tanto, el 0 tiene infinitos divisores.
 
-          **El 0 no puede ser divisor.** $5 \div 0$ no tiene sentido: no hay ningún número que multiplicado por 0 dé 5. Por eso nunca se dice que 0 divide a un número (bloque 07).
+          **El 0 no puede ser divisor.** $5 \div 0$ no tiene sentido: no hay ningún número que multiplicado por 0 dé 5. Por eso nunca se dice que 0 divide a un número (bloque 7).
 
           **El 0 no es primo ni compuesto.** Las palabras "primo" y "compuesto" sólo se aplican a naturales mayores que 1.
 
@@ -281,7 +281,7 @@ topics:
       prerequisites:
         - 'Números primos y compuestos (bloque 11, temas 1 y 2)'
         - 'Criterios de divisibilidad (bloque 10, temas 5 y 6)'
-        - 'Idea de cuadrado y raíz cuadrada (bloque 09, temas 5 y 6)'
+        - 'Idea de cuadrado y raíz cuadrada (bloque 9, temas 5 y 6)'
       outcomes:
         - 'Decidir si un número de hasta tres cifras es primo'
         - 'Saber hasta qué número hay que probar'
@@ -301,7 +301,7 @@ topics:
           2. Si alguno divide a $n$, el número es **compuesto**.
           3. Detente cuando el primo siguiente, multiplicado por sí mismo, supere a $n$. Si ninguno lo dividió, $n$ es **primo**.
 
-          Con lo visto en el bloque 09: la condición $p \times p \le n$ equivale a $p \le \sqrt{n}$. Por ejemplo, para $n = 97$, como $10 \times 10 = 100 > 97$, basta llegar a los primos menores que 10: 2, 3, 5 y 7.
+          Con lo visto en el bloque 9: la condición $p \times p \le n$ equivale a $p \le \sqrt{n}$. Por ejemplo, para $n = 97$, como $10 \times 10 = 100 > 97$, basta llegar a los primos menores que 10: 2, 3, 5 y 7.
         definition: |-
           **Prueba de primalidad por división**: un natural $n > 1$ es primo si ningún primo $p$ con $p^2 \le n$ lo divide.
         rules:
@@ -355,7 +355,7 @@ topics:
         - 'Aplicar la criba hasta 50 o hasta 100'
         - 'Explicar cuándo se puede terminar la criba'
       everyday_example: |-
-        Es como un colador: los múltiplos "se quedan" en la red y los primos "pasan". Eratóstenes, sabio griego del siglo III a. C., lo usaba con tablillas.
+        Es como un colador: los múltiplos "se quedan" en la red y los primos "pasan". El método se atribuye a Eratóstenes, sabio griego del siglo III a. C.
     sections:
       - title: Tachar múltiplos
         concept: Se escriben los números y se tachan los múltiplos de cada primo; los que quedan sin tachar son primos.
@@ -416,11 +416,11 @@ topics:
       importance: |-
         Es la herramienta principal para calcular MCD y MCM (bloques 12 y 13), simplificar fracciones (bloque 14) y contar divisores.
       foundations: |-
-        El **teorema fundamental de la aritmética**: todo número natural mayor que 1 es primo o se puede escribir como producto de primos, y esa descomposición es única salvo el orden. Usa la notación de potencias vista en el bloque 09 (tema 5).
+        El **teorema fundamental de la aritmética**: todo número natural mayor que 1 es primo o se puede escribir como producto de primos, y esa descomposición es única salvo el orden. Usa la notación de potencias vista en el bloque 9 (tema 5).
       prerequisites:
         - 'Números primos e identificación de primos (bloque 11, temas 1 y 5)'
         - 'Criterios de divisibilidad (bloque 10)'
-        - 'Notación de potencias (bloque 09, tema 5)'
+        - 'Notación de potencias (bloque 9, tema 5)'
       outcomes:
         - 'Factorizar números con el método de divisiones sucesivas'
         - 'Factorizar con un árbol de factores'

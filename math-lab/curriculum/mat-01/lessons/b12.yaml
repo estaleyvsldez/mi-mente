@@ -42,7 +42,7 @@ topics:
           - Si el único divisor común es 1, el MCD es 1. Se dice que los números son **primos entre sí** (o coprimos), aunque ellos mismos no sean primos: $\text{MCD}(8, 15) = 1$.
           - El MCD nunca es mayor que el menor de los números.
         definition: |-
-          El **máximo común divisor** de los naturales $a$ y $b$ (no ambos 0), $\text{MCD}(a, b)$, es el mayor natural que es divisor de $a$ y de $b$. Si $\text{MCD}(a, b) = 1$, $a$ y $b$ son **primos entre sí**.
+          El **máximo común divisor** de los naturales $a$ y $b$, $\text{MCD}(a, b)$, es el mayor natural que es divisor de $a$ y de $b$. Si $\text{MCD}(a, b) = 1$, $a$ y $b$ son **primos entre sí**.
         rules:
           - 'El MCD es menor o igual que el menor de los números.'
           - 'Si $a$ divide a $b$, entonces $\text{MCD}(a, b) = a$.'
@@ -299,7 +299,7 @@ topics:
       foundations: |-
         Si $a = b \times q + r$, los divisores comunes de $a$ y $b$ son los mismos que los de $b$ y $r$. Por eso $\text{MCD}(a, b) = \text{MCD}(b, r)$, y los números se van haciendo más pequeños.
       prerequisites:
-        - 'División con residuo y comprobación de la división (bloque 07)'
+        - 'División con residuo y comprobación de la división (bloque 7)'
         - 'Concepto de MCD (bloque 12, tema 1)'
       outcomes:
         - 'Calcular el MCD de dos números con el algoritmo de Euclides'

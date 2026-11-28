@@ -89,7 +89,7 @@ topics:
         - 'Encontrar los primeros múltiplos comunes de dos o tres números'
         - 'Usar el MCM para generar todos los múltiplos comunes'
       everyday_example: |-
-        Si una lavadora se revisa cada 4 meses y una nevera cada 6, coincidirán en los meses 12, 24, 36… : los múltiplos comunes de 4 y 6.
+        Si una lavadora se revisa cada 4 meses y una nevera cada 6, coincidirán en los meses 12, 24, 36…: los múltiplos comunes de 4 y 6.
     sections:
       - title: Coincidencias en las listas de múltiplos
         concept: Los múltiplos comunes aparecen en todas las listas de múltiplos; son exactamente los múltiplos del MCM.

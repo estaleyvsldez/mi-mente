@@ -12,11 +12,11 @@ topics:
       importance: |-
         Sin un orden acordado, la misma cuenta daría resultados distintos según quién la haga. Es la base de todo el cálculo posterior: fracciones, decimales, álgebra y fórmulas de la vida diaria.
       foundations: |-
-        Se apoya en el significado de cada operación (bloques 04 a 07): la multiplicación es una suma repetida "abreviada", por eso se agrupa antes que las sumas sueltas. También en las propiedades del bloque 08: la resta y la división no son conmutativas ni asociativas, de modo que el orden importa.
+        Se apoya en el significado de cada operación (bloques 4 a 7): la multiplicación es una suma repetida "abreviada", por eso se agrupa antes que las sumas sueltas. También en las propiedades del bloque 8: la resta y la división no son conmutativas ni asociativas, de modo que el orden importa.
       prerequisites:
-        - 'Suma y resta de números naturales y enteros (bloques 04 y 05)'
-        - 'Multiplicación y división (bloques 06 y 07)'
-        - 'Propiedades de las operaciones (bloque 08)'
+        - 'Suma y resta de números naturales y enteros (bloques 4 y 5)'
+        - 'Multiplicación y división (bloques 6 y 7)'
+        - 'Propiedades de las operaciones (bloque 8)'
       outcomes:
         - 'Decidir qué operación va primero en una expresión sin signos de agrupación'
         - 'Resolver expresiones con sumas, restas, multiplicaciones y divisiones'
@@ -74,7 +74,7 @@ topics:
         explanation: |-
           ¿Qué pasa en $24 \div 4 \times 2$? Multiplicación y división tienen **la misma prioridad**: ninguna va antes que la otra. En ese caso se avanza de izquierda a derecha: $24 \div 4 = 6$ y luego $6 \times 2 = 12$.
 
-          Si alguien hiciera primero $4 \times 2 = 8$ obtendría $24 \div 8 = 3$, un resultado distinto. Recuerda del bloque 08 que la división **no es asociativa**: cambiar cómo se agrupan los números cambia el resultado. Lo mismo ocurre con la resta: $10 - 4 + 3$ es $6 + 3 = 9$, no $10 - 7 = 3$.
+          Si alguien hiciera primero $4 \times 2 = 8$ obtendría $24 \div 8 = 3$, un resultado distinto. Recuerda del bloque 8 que la división **no es asociativa**: cambiar cómo se agrupan los números cambia el resultado. Lo mismo ocurre con la resta: $10 - 4 + 3$ es $6 + 3 = 9$, no $10 - 7 = 3$.
 
           Por tanto, la jerarquía completa (sin agrupaciones) es: primero multiplicaciones y divisiones **de izquierda a derecha**; después sumas y restas **de izquierda a derecha**. Más adelante en este bloque añadirás dos niveles más: los signos de agrupación y las potencias y raíces.
         definition: |-
@@ -123,11 +123,11 @@ topics:
       importance: |-
         Muchas situaciones reales necesitan sumar primero y multiplicar después (el precio de varios lotes iguales, el área de un terreno ampliado). Sin paréntesis no se podrían escribir correctamente.
       foundations: |-
-        Se basan en la jerarquía del tema anterior y en la idea de que un grupo de números entre paréntesis representa un solo valor. También conectan con la propiedad distributiva del bloque 08.
+        Se basan en la jerarquía del tema anterior y en la idea de que un grupo de números entre paréntesis representa un solo valor. También conectan con la propiedad distributiva del bloque 8.
       prerequisites:
-        - 'Orden de las operaciones (bloque 09, tema 1)'
-        - 'Propiedad distributiva (bloque 08)'
-        - 'Operaciones con números enteros (bloques 04 a 07)'
+        - 'Orden de las operaciones (bloque 9, tema 1)'
+        - 'Propiedad distributiva (bloque 8)'
+        - 'Operaciones con números enteros (bloques 4 a 7)'
       outcomes:
         - 'Resolver expresiones con uno o varios paréntesis'
         - 'Distinguir cuándo un paréntesis cambia el resultado y cuándo no'
@@ -147,7 +147,7 @@ topics:
 
           Dentro del paréntesis se sigue la jerarquía normal: en $(2 + 3 \times 4)$ se multiplica primero y queda $(2 + 12) = 14$.
 
-          Una notación frecuente: un número pegado a un paréntesis indica multiplicación. $3(2 + 5)$ significa $3 \times (2 + 5)$. Además, los paréntesis también se usan para escribir números negativos sin confundir signos, como en $5 \times (-2)$ (bloque 06).
+          Una notación frecuente: un número pegado a un paréntesis indica multiplicación. $3(2 + 5)$ significa $3 \times (2 + 5)$. Además, los paréntesis también se usan para escribir números negativos sin confundir signos, como en $5 \times (-2)$ (bloque 6).
 
           Relación con la propiedad distributiva: $3 \times (2 + 5) = 3 \times 2 + 3 \times 5 = 6 + 15 = 21$, el mismo resultado que $3 \times 7$. Es otra forma de "abrir" el paréntesis.
         definition: |-
@@ -241,8 +241,8 @@ topics:
       foundations: |-
         Se basan en el uso de paréntesis (tema 2) y en un principio sencillo: se trabaja **de dentro hacia fuera**, como al abrir cajas que están unas dentro de otras.
       prerequisites:
-        - 'Orden de las operaciones (bloque 09, tema 1)'
-        - 'Uso de paréntesis (bloque 09, tema 2)'
+        - 'Orden de las operaciones (bloque 9, tema 1)'
+        - 'Uso de paréntesis (bloque 9, tema 2)'
       outcomes:
         - 'Resolver expresiones con paréntesis dentro de corchetes'
         - 'Identificar el orden correcto de resolución en agrupaciones anidadas'
@@ -315,8 +315,8 @@ topics:
       foundations: |-
         El principio es el mismo que con los corchetes: de dentro hacia fuera. Orden: paréntesis, corchetes, llaves y, por último, las operaciones exteriores.
       prerequisites:
-        - 'Uso de paréntesis (bloque 09, tema 2)'
-        - 'Uso de corchetes (bloque 09, tema 3)'
+        - 'Uso de paréntesis (bloque 9, tema 2)'
+        - 'Uso de corchetes (bloque 9, tema 3)'
       outcomes:
         - 'Resolver expresiones con tres niveles de agrupación'
         - 'Reconocer el nivel de cada signo de agrupación'
@@ -396,8 +396,8 @@ topics:
       foundations: |-
         Una potencia es a la multiplicación lo que la multiplicación es a la suma: una repetición abreviada. Por eso tiene **más prioridad** que la multiplicación. El estudio completo de las potencias (propiedades, exponente cero, exponentes negativos) se hace en el **bloque 18**.
       prerequisites:
-        - 'Multiplicación y tablas de multiplicar (bloque 06)'
-        - 'Orden de las operaciones y signos de agrupación (bloque 09, temas 1 a 4)'
+        - 'Multiplicación y tablas de multiplicar (bloque 6)'
+        - 'Orden de las operaciones y signos de agrupación (bloque 9, temas 1 a 4)'
       outcomes:
         - 'Calcular potencias sencillas como $2^3$, $5^2$ o $10^3$'
         - 'Resolver expresiones combinadas que incluyen potencias'
@@ -520,8 +520,8 @@ topics:
       foundations: |-
         Se apoya en la potencia del tema anterior: $\sqrt{49} = 7$ porque $7^2 = 49$. El estudio completo de las raíces (raíces aproximadas, propiedades, simplificación) se hace en el **bloque 19 (Radicación)**.
       prerequisites:
-        - 'Tablas de multiplicar (bloque 06)'
-        - 'Potencias en operaciones combinadas (bloque 09, tema 5)'
+        - 'Tablas de multiplicar (bloque 6)'
+        - 'Potencias en operaciones combinadas (bloque 9, tema 5)'
       outcomes:
         - 'Calcular raíces cuadradas exactas de cuadrados conocidos (hasta $144$) y raíces cúbicas sencillas'
         - 'Resolver expresiones combinadas con raíces'
@@ -544,7 +544,7 @@ topics:
 
           En este bloque sólo usaremos raíces **exactas** de números naturales. Las raíces que no dan un número entero (como $\sqrt{2}$), sus propiedades y su simplificación se estudian en el **bloque 19**.
         definition: |-
-          La **raíz cuadrada** de un número natural $a$, escrita $\sqrt{a}$, es el número natural $b$ tal que $b^2 = a$ (cuando existe). La **raíz cúbica** $\sqrt[3]{a}$ es el número $b$ tal que $b^3 = a$.
+          La **raíz cuadrada** de un número natural $a$, escrita $\sqrt{a}$, es **exacta** cuando existe un número natural $b$ tal que $b^2 = a$; entonces $\sqrt{a} = b$. (Si no existe, la raíz no es exacta: por ejemplo, $\sqrt{2}$ es un número irracional, bloque 3.) La **raíz cúbica** $\sqrt[3]{a}$ es el número $b$ tal que $b^3 = a$.
         rules:
           - '$\sqrt{a} = b$ significa que $b \times b = a$.'
           - '$\sqrt[3]{a} = b$ significa que $b \times b \times b = a$.'
@@ -640,10 +640,10 @@ topics:
       importance: |-
         Son la síntesis del bloque. Fórmulas de dinero, de medidas o de ciencia son operaciones combinadas; también lo serán las de fracciones (bloque 15) y decimales (bloque 17).
       foundations: |-
-        La jerarquía completa en cuatro niveles: agrupaciones (de dentro hacia fuera), potencias y raíces, multiplicaciones y divisiones, sumas y restas; dentro de cada nivel, de izquierda a derecha. También las reglas de los signos con enteros (bloques 04 a 07).
+        La jerarquía completa en cuatro niveles: agrupaciones (de dentro hacia fuera), potencias y raíces, multiplicaciones y divisiones, sumas y restas; dentro de cada nivel, de izquierda a derecha. También las reglas de los signos con enteros (bloques 4 a 7).
       prerequisites:
         - 'Temas 1 a 6 de este bloque'
-        - 'Operaciones con números enteros y regla de los signos (bloques 04 a 07)'
+        - 'Operaciones con números enteros y regla de los signos (bloques 4 a 7)'
       outcomes:
         - 'Resolver expresiones con agrupaciones, potencias y raíces'
         - 'Resolver operaciones combinadas con números enteros negativos'
@@ -705,7 +705,7 @@ topics:
       - title: Operaciones combinadas con números negativos
         concept: Con números enteros se aplica la misma jerarquía, junto con la regla de los signos.
         explanation: |-
-          Si aparecen números negativos, **la jerarquía no cambia**. Lo único nuevo es que, al hacer cada operación, aplicas las reglas de los signos que aprendiste en los bloques 04 a 07:
+          Si aparecen números negativos, **la jerarquía no cambia**. Lo único nuevo es que, al hacer cada operación, aplicas las reglas de los signos que aprendiste en los bloques 4 a 7:
 
           - Al multiplicar o dividir: signos iguales dan positivo; signos distintos dan negativo.
           - Al sumar números de distinto signo, se restan sus valores absolutos y se pone el signo del de mayor valor absoluto.
@@ -760,8 +760,8 @@ topics:
       foundations: |-
         La jerarquía completa del tema anterior y la idea de igualdad: cada línea debe valer exactamente lo mismo que la anterior.
       prerequisites:
-        - 'Operaciones combinadas (bloque 09, tema 7)'
-        - 'Resolución de problemas con las cuatro operaciones (bloques 04 a 07)'
+        - 'Operaciones combinadas (bloque 9, tema 7)'
+        - 'Resolución de problemas con las cuatro operaciones (bloques 4 a 7)'
       outcomes:
         - 'Escribir de forma ordenada la resolución de una operación combinada'
         - 'Traducir un enunciado a una expresión con paréntesis y resolverla'

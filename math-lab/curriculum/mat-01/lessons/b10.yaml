@@ -12,10 +12,10 @@ topics:
       importance: |-
         Saber si un número es múltiplo de otro permite decidir si un reparto es exacto, organizar objetos en grupos iguales y, más adelante, calcular el MCM y sumar fracciones.
       foundations: |-
-        Se basa en la multiplicación (bloque 06) y en la división exacta (bloque 07): $a$ es múltiplo de $b$ exactamente cuando $a \div b$ da residuo $0$.
+        Se basa en la multiplicación (bloque 6) y en la división exacta (bloque 7): $a$ es múltiplo de $b$ exactamente cuando $a \div b$ da residuo $0$.
       prerequisites:
-        - 'Tablas de multiplicar (bloque 06)'
-        - 'División exacta y con residuo (bloque 07)'
+        - 'Tablas de multiplicar (bloque 6)'
+        - 'División exacta y con residuo (bloque 7)'
       outcomes:
         - 'Decidir si un número es múltiplo de otro'
         - 'Justificar la respuesta con una multiplicación o una división'
@@ -37,11 +37,11 @@ topics:
           - Todo número es múltiplo de sí mismo ($b \times 1 = b$) y múltiplo de 1.
           - El $0$ es múltiplo de cualquier número, porque $b \times 0 = 0$.
 
-          En este bloque trabajamos con números naturales.
+          En este bloque trabajamos con números naturales (y el $0$, cuando aparece como múltiplo).
         definition: |-
-          Un número natural $a$ es **múltiplo** de un número natural $b$ si existe un número natural $k$ tal que $a = b \times k$. Equivalentemente (para $b \neq 0$), si la división $a \div b$ es exacta.
+          Un número $a$ (natural o $0$) es **múltiplo** de un número natural $b$ si existe un número $k$, natural o $0$, tal que $a = b \times k$. Equivalentemente, si la división $a \div b$ es exacta. (Con $k = 0$ se obtiene el múltiplo $0$.)
         rules:
-          - '$a$ es múltiplo de $b$ si $a = b \times k$ para algún natural $k$.'
+          - '$a$ es múltiplo de $b$ si $a = b \times k$ para algún natural $k$ (o $k = 0$, que da el múltiplo 0).'
           - 'Si $a \div b$ tiene residuo $0$, $a$ es múltiplo de $b$; si no, no lo es.'
           - 'Todo número es múltiplo de 1 y de sí mismo; el 0 es múltiplo de todos.'
         examples:
@@ -84,10 +84,10 @@ topics:
       importance: |-
         Los divisores son la base de los números primos, del MCD y de la simplificación de fracciones.
       foundations: |-
-        Es la otra cara del concepto de múltiplo: si $a = b \times k$, entonces $b$ y $k$ son divisores de $a$. Se apoya en la división exacta (bloque 07).
+        Es la otra cara del concepto de múltiplo: si $a = b \times k$, entonces $b$ y $k$ son divisores de $a$. Se apoya en la división exacta (bloque 7).
       prerequisites:
         - 'Concepto de múltiplo (bloque 10, tema 1)'
-        - 'División exacta y división entre 0 (bloque 07)'
+        - 'División exacta y división entre 0 (bloque 7)'
       outcomes:
         - 'Decidir si un número es divisor de otro'
         - 'Usar con propiedad las expresiones "divide a", "es divisible entre" y "es divisor de"'
@@ -110,7 +110,7 @@ topics:
           - El **1** es divisor de todos los números ($a \div 1 = a$).
           - Todo número es divisor de sí mismo ($a \div a = 1$).
           - Un divisor de un número natural (distinto de 0) nunca es mayor que el propio número.
-          - El **0 no se usa como divisor**: dividir entre 0 no tiene sentido (bloque 07).
+          - El **0 no se usa como divisor**: dividir entre 0 no tiene sentido (bloque 7).
         definition: |-
           Un número natural $b \neq 0$ es **divisor** de $a$ si la división $a \div b$ es exacta, es decir, si existe un natural $k$ con $a = b \times k$.
         rules:
@@ -156,7 +156,7 @@ topics:
         La multiplicación y la suma repetida: cada múltiplo se obtiene sumando el número al múltiplo anterior.
       prerequisites:
         - 'Concepto de múltiplo (bloque 10, tema 1)'
-        - 'Multiplicación como suma repetida (bloque 06)'
+        - 'Multiplicación como suma repetida (bloque 6)'
       outcomes:
         - 'Escribir los primeros múltiplos de un número'
         - 'Encontrar los múltiplos de un número dentro de un intervalo'
@@ -179,7 +179,7 @@ topics:
 
           **Múltiplos en un intervalo.** Para hallar los múltiplos de 6 entre 40 y 70, divide el extremo inferior: $40 \div 6 = 6$ con residuo $4$. El primer múltiplo mayor que 40 es $6 \times 7 = 42$. Después se suma 6 hasta pasar de 70.
         definition: |-
-          El conjunto de **múltiplos** de $n$ es $\{0, n, 2n, 3n, \ldots\}$: todos los productos $n \times k$ con $k$ natural.
+          El conjunto de **múltiplos** de $n$ es $\{0, n, 2n, 3n, \ldots\}$: todos los productos $n \times k$ con $k = 0$ o $k$ natural.
         rules:
           - 'Múltiplos de $n$: $n \times 1, n \times 2, n \times 3, \ldots$'
           - 'Cada múltiplo es el anterior más $n$.'
@@ -225,7 +225,7 @@ topics:
         Cada divisor viene en pareja: si $a = b \times c$, entonces $b$ y $c$ son ambos divisores de $a$. Buscar parejas ahorra la mitad del trabajo.
       prerequisites:
         - 'Concepto de divisor (bloque 10, tema 2)'
-        - 'División exacta (bloque 07)'
+        - 'División exacta (bloque 7)'
       outcomes:
         - 'Encontrar todos los divisores de un número'
         - 'Saber cuándo detener la búsqueda'
@@ -291,9 +291,9 @@ topics:
       importance: |-
         Con números grandes, dividir es lento. Los criterios permiten decidir con una mirada a la última cifra o con una suma de cifras.
       foundations: |-
-        Se basan en el valor posicional (bloque 02): todo número se escribe como suma de unidades, decenas, centenas… y $10$, $100$, $1000$ tienen propiedades especiales de divisibilidad.
+        Se basan en el valor posicional (bloque 2): todo número se escribe como suma de unidades, decenas, centenas… y $10$, $100$, $1000$ tienen propiedades especiales de divisibilidad.
       prerequisites:
-        - 'Valor posicional y descomposición de números (bloque 02)'
+        - 'Valor posicional y descomposición de números (bloque 2)'
         - 'Concepto de divisor (bloque 10, tema 2)'
       outcomes:
         - 'Aplicar los criterios del 2, 5 y 10'
@@ -492,10 +492,10 @@ topics:
       importance: |-
         Confundir "múltiplo" y "divisor" es uno de los errores más comunes. Entender su relación evita fallos en MCD, MCM y fracciones.
       foundations: |-
-        La relación entre multiplicación y división (bloque 07): si $b \times k = a$, entonces $a \div b = k$ y $a \div k = b$.
+        La relación entre multiplicación y división (bloque 7): si $b \times k = a$, entonces $a \div b = k$ y $a \div k = b$.
       prerequisites:
         - 'Concepto de múltiplo y de divisor (bloque 10, temas 1 y 2)'
-        - 'Relación entre multiplicación y división (bloque 07)'
+        - 'Relación entre multiplicación y división (bloque 7)'
       outcomes:
         - 'Expresar una misma relación con distintas palabras'
         - 'Aplicar propiedades de múltiplos y divisores'

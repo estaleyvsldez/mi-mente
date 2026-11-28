@@ -1,6 +1,6 @@
 block: b15
 intro: |-
-  En este bloque aprenderás a operar con fracciones: sumar y restar (con igual y con distinto denominador), multiplicar, dividir, resolver operaciones combinadas y trabajar con números mixtos. Al final aplicarás todo a problemas cotidianos. Cada regla se apoya en lo que ya sabes: fracciones equivalentes y simplificación (bloque 14), MCM (bloque 13) y jerarquía de operaciones (bloque 09).
+  En este bloque aprenderás a operar con fracciones: sumar y restar (con igual y con distinto denominador), multiplicar, dividir, resolver operaciones combinadas y trabajar con números mixtos. Al final aplicarás todo a problemas cotidianos. Cada regla se apoya en lo que ya sabes: fracciones equivalentes y simplificación (bloque 14), MCM (bloque 13) y jerarquía de operaciones (bloque 9).
 
 topics:
   t01:
@@ -157,7 +157,7 @@ topics:
       importance: |-
         La resta aparece en todos los problemas de "lo que sobra" o "lo que queda" con fracciones, que son muy frecuentes.
       foundations: |-
-        Es la operación inversa de la suma (bloque 05), y sigue exactamente el mismo procedimiento que la suma de fracciones.
+        Es la operación inversa de la suma (bloque 5), y sigue exactamente el mismo procedimiento que la suma de fracciones.
       prerequisites:
         - 'Suma de fracciones (bloque 15, temas 1 y 2)'
         - 'Fracciones aparentes: escribir un entero como fracción (bloque 14, tema 6)'
@@ -182,7 +182,7 @@ topics:
 
           $$2 - \frac{3}{5} = \frac{10}{5} - \frac{3}{5} = \frac{7}{5}$$
 
-          **Resultado negativo.** Si restas una fracción mayor de una menor, el resultado es negativo, igual que con los enteros (bloque 05): $\frac{1}{4} - \frac{3}{4} = -\frac{2}{4} = -\frac{1}{2}$. En los problemas cotidianos de "lo que queda" esto no suele ocurrir.
+          **Resultado negativo.** Si restas una fracción mayor de una menor, el resultado es negativo, igual que con los enteros (bloque 5): $\frac{1}{4} - \frac{3}{4} = -\frac{2}{4} = -\frac{1}{2}$. En los problemas cotidianos de "lo que queda" esto no suele ocurrir.
         definition: |-
           Para $b \neq 0$: $\frac{a}{b} - \frac{c}{b} = \frac{a - c}{b}$. Con distinto denominador, se reescriben primero ambas fracciones con un denominador común.
         rules:
@@ -233,7 +233,7 @@ topics:
       prerequisites:
         - 'Fracción de una cantidad (bloque 14, tema 1)'
         - 'Simplificación de fracciones (bloque 14, tema 9)'
-        - 'Propiedades de la multiplicación (bloque 08)'
+        - 'Propiedades de la multiplicación (bloque 8)'
       outcomes:
         - 'Multiplicar fracciones y simplificar el resultado'
         - 'Multiplicar una fracción por un entero'
@@ -305,10 +305,10 @@ topics:
       importance: |-
         Aparece en problemas de reparto, de medidas ("¿cuántos vasos de $\frac{1}{4}$ de litro salen de 3 litros?") y en las proporciones.
       foundations: |-
-        Dividir entre un número es multiplicar por su inverso multiplicativo (bloque 08, tema 5). El inverso de $\frac{c}{d}$ es $\frac{d}{c}$, porque $\frac{c}{d} \times \frac{d}{c} = 1$.
+        Dividir entre un número es multiplicar por su inverso multiplicativo (bloque 8, tema 5). El inverso de $\frac{c}{d}$ es $\frac{d}{c}$, porque $\frac{c}{d} \times \frac{d}{c} = 1$.
       prerequisites:
-        - 'Elemento inverso (bloque 08, tema 5)'
-        - 'Relación entre multiplicación y división (bloque 07)'
+        - 'Elemento inverso (bloque 8, tema 5)'
+        - 'Relación entre multiplicación y división (bloque 7)'
         - 'Multiplicación de fracciones (bloque 15, tema 4)'
       outcomes:
         - 'Dividir fracciones entre sí'
@@ -329,7 +329,7 @@ topics:
 
           $$\frac{a}{b} \div \frac{c}{d} = \frac{a}{b} \times \frac{d}{c}$$
 
-          **¿Por qué funciona?** Una división se comprueba multiplicando (bloque 07): el cociente por el divisor debe dar el dividendo. Y en efecto, $\left(\frac{a}{b} \times \frac{d}{c}\right) \times \frac{c}{d} = \frac{a}{b} \times 1 = \frac{a}{b}$.
+          **¿Por qué funciona?** Una división se comprueba multiplicando (bloque 7): el cociente por el divisor debe dar el dividendo. Y en efecto, $\left(\frac{a}{b} \times \frac{d}{c}\right) \times \frac{c}{d} = \frac{a}{b} \times 1 = \frac{a}{b}$.
 
           **Con enteros**: escribe el entero con denominador 1. Así, $\frac{3}{4} \div 2 = \frac{3}{4} \times \frac{1}{2} = \frac{3}{8}$.
 
@@ -380,11 +380,11 @@ topics:
       purpose: |-
         Sirve para resolver cálculos de varios pasos con fracciones, como los de recetas, medidas o fórmulas.
       importance: |-
-        Reúne todo lo aprendido en el bloque y en el bloque 09. Es la forma en que aparecen las fracciones en problemas reales y en álgebra.
+        Reúne todo lo aprendido en el bloque y en el bloque 9. Es la forma en que aparecen las fracciones en problemas reales y en álgebra.
       foundations: |-
-        La jerarquía de operaciones (bloque 09): agrupaciones; potencias y raíces; multiplicaciones y divisiones; sumas y restas. Cada operación se hace con las reglas de este bloque.
+        La jerarquía de operaciones (bloque 9): agrupaciones; potencias y raíces; multiplicaciones y divisiones; sumas y restas. Cada operación se hace con las reglas de este bloque.
       prerequisites:
-        - 'Jerarquía de operaciones (bloque 09)'
+        - 'Jerarquía de operaciones (bloque 9)'
         - 'Suma, resta, multiplicación y división de fracciones (bloque 15, temas 1 a 5)'
       outcomes:
         - 'Resolver expresiones con dos o tres operaciones entre fracciones'
@@ -395,7 +395,7 @@ topics:
       - title: La jerarquía también vale con fracciones
         concept: Primero paréntesis, luego multiplicaciones y divisiones, y al final sumas y restas, simplificando en cada paso.
         explanation: |-
-          Con fracciones **no cambia nada del orden**: se aplica la jerarquía del bloque 09.
+          Con fracciones **no cambia nada del orden**: se aplica la jerarquía del bloque 9.
 
           1. Paréntesis (y demás agrupaciones), de dentro hacia fuera.
           2. Potencias y raíces.
@@ -406,7 +406,7 @@ topics:
 
           - **Simplifica en cada paso**: trabajar con fracciones irreducibles mantiene los números pequeños.
           - Busca el denominador común sólo cuando vayas a **sumar o restar**; para multiplicar o dividir no hace falta.
-          - Escribe una línea por paso, como en el bloque 09.
+          - Escribe una línea por paso, como en el bloque 9.
 
           Por ejemplo, en $\frac{1}{4} + \frac{1}{2} \times \frac{1}{2}$ primero se multiplica ($\frac{1}{4}$) y después se suma: $\frac{1}{4} + \frac{1}{4} = \frac{2}{4} = \frac{1}{2}$. Sumar primero daría $\frac{3}{4} \times \frac{1}{2} = \frac{3}{8}$, que es incorrecto.
         definition: |-
@@ -579,7 +579,7 @@ topics:
       prerequisites:
         - 'Fracción de una cantidad (bloque 14, tema 1)'
         - 'Operaciones con fracciones (bloque 15, temas 1 a 7)'
-        - 'Resolución paso a paso (bloque 09, tema 8)'
+        - 'Resolución paso a paso (bloque 9, tema 8)'
       outcomes:
         - 'Calcular fracciones de cantidades y lo que queda'
         - 'Resolver problemas de "fracción del resto"'

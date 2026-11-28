@@ -178,7 +178,7 @@ topics:
 
           **4. El cero y la posición.** En la India, alrededor del siglo V, se perfeccionó un sistema con diez cifras en el que **el valor de cada cifra depende de su posición**, y se usó el **cero** como cifra. Los mayas también tuvieron un cero de forma independiente.
 
-          **5. Llegada a Europa.** Los matemáticos árabes, como al-Juarismi (siglo IX), difundieron este sistema. Por eso sus cifras se llaman **indoarábigas**. En el siglo XIII, Fibonacci lo dio a conocer en Europa.
+          **5. Llegada a Europa.** Los matemáticos árabes, como al-Juarismi (siglo IX), difundieron este sistema. Por eso sus cifras se llaman **indoarábigas**. Ya se conocía en Europa desde finales del siglo X, pero fue Fibonacci quien, en el siglo XIII, lo difundió ampliamente.
         definition: >-
           Un sistema de numeración posicional es aquel en el que el valor de una cifra
           depende del lugar que ocupa dentro del número (lo estudiarás en el bloque 2).
@@ -255,7 +255,7 @@ topics:
           - 'Cifras indoarábigas en Europa → marcas en huesos → símbolos egipcios'
           - 'Símbolos egipcios → cifras indoarábigas en Europa → marcas en huesos'
         answer: 0
-        explanation: 'Las marcas son prehistóricas; los símbolos egipcios tienen unos 5000 años; las cifras indoarábigas llegaron a Europa hacia el siglo XIII.'
+        explanation: 'Las marcas son prehistóricas; los símbolos egipcios tienen unos 5000 años; las cifras indoarábigas se difundieron en Europa hacia el siglo XIII.'
         level: 3
       - question: 'Sin el cero, ¿qué números se confundirían al escribirlos?'
         options: ['34, 304 y 340', '34 y 43', '12 y 21']

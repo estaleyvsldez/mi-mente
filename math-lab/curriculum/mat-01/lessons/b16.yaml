@@ -12,11 +12,11 @@ topics:
       importance: |-
         Los decimales están por todas partes (dinero, básculas, metros, calculadoras). Además, permiten comparar y operar cantidades no enteras de forma muy parecida a como se hace con los enteros.
       foundations: |-
-        Amplía el sistema decimal y el valor posicional (bloque 02) hacia la derecha: cada posición vale 10 veces menos que la anterior. Un decimal es una fracción con denominador 10, 100, 1000… (bloque 14).
+        Amplía el sistema decimal y el valor posicional (bloque 2) hacia la derecha: cada posición vale 10 veces menos que la anterior. Un decimal es una fracción con denominador 10, 100, 1000… (bloque 14).
       prerequisites:
-        - 'Sistema decimal y valor posicional (bloque 02)'
+        - 'Sistema decimal y valor posicional (bloque 2)'
         - 'Qué es una fracción (bloque 14, tema 1)'
-        - 'Recta numérica (bloque 03)'
+        - 'Recta numérica (bloque 3)'
       outcomes:
         - 'Reconocer números decimales'
         - 'Escribir fracciones decimales como números decimales'
@@ -27,7 +27,7 @@ topics:
       - title: Más allá de las unidades
         concept: Los decimales prolongan el valor posicional a la derecha de las unidades, separando con una coma.
         explanation: |-
-          En el sistema decimal (bloque 02), cada posición vale 10 veces más que la de su derecha: unidades, decenas, centenas… ¿Y si seguimos hacia la derecha de las unidades? Cada nueva posición vale **10 veces menos**:
+          En el sistema decimal (bloque 2), cada posición vale 10 veces más que la de su derecha: unidades, decenas, centenas… ¿Y si seguimos hacia la derecha de las unidades? Cada nueva posición vale **10 veces menos**:
 
           - La primera posición tras la coma son las **décimas**: $\frac{1}{10}$.
           - La segunda, las **centésimas**: $\frac{1}{100}$.
@@ -90,7 +90,7 @@ topics:
       importance: |-
         Identificar las partes es el primer paso para leer bien un decimal, compararlo y redondearlo.
       foundations: |-
-        La coma decimal (tema 1) y el valor posicional (bloque 02).
+        La coma decimal (tema 1) y el valor posicional (bloque 2).
       prerequisites:
         - 'Qué son los números decimales (bloque 16, tema 1)'
       outcomes:
@@ -333,9 +333,9 @@ topics:
       importance: |-
         Es la base para comparar, redondear y operar con decimales. Errores de valor posicional producen fallos de un factor 10, 100 o 1000.
       foundations: |-
-        El valor posicional de los enteros (bloque 02) prolongado a la derecha: unidades, décimas, centésimas, milésimas; cada posición vale 10 veces menos que la anterior.
+        El valor posicional de los enteros (bloque 2) prolongado a la derecha: unidades, décimas, centésimas, milésimas; cada posición vale 10 veces menos que la anterior.
       prerequisites:
-        - 'Valor posicional y descomposición de números (bloque 02)'
+        - 'Valor posicional y descomposición de números (bloque 2)'
         - 'Décimas, centésimas y milésimas (bloque 16, temas 3 a 5)'
       outcomes:
         - 'Indicar el valor de cada cifra de un decimal'
@@ -401,9 +401,9 @@ topics:
       importance: |-
         Una lectura o escritura incorrecta cambia la cantidad (no es lo mismo $2{,}45$ que $2{,}045$). Leer con el nombre de la última posición ayuda además a pasar a fracción.
       foundations: |-
-        La lectura de números enteros (bloque 02) y el nombre de las posiciones decimales (temas 3 a 6).
+        La lectura de números enteros (bloque 2) y el nombre de las posiciones decimales (temas 3 a 6).
       prerequisites:
-        - 'Lectura y escritura de números (bloque 02)'
+        - 'Lectura y escritura de números (bloque 2)'
         - 'Valor posicional decimal (bloque 16, tema 6)'
       outcomes:
         - 'Leer decimales con la forma "enteros" y nombre de la última posición'
@@ -466,10 +466,10 @@ topics:
       importance: |-
         Es una habilidad diaria y un lugar donde se cometen errores típicos, como pensar que un decimal con más cifras es mayor.
       foundations: |-
-        El valor posicional (tema 6): se compara posición por posición, de izquierda a derecha, como con los enteros (bloque 03). Añadir ceros al final de la parte decimal no cambia el valor.
+        El valor posicional (tema 6): se compara posición por posición, de izquierda a derecha, como con los enteros (bloque 3). Añadir ceros al final de la parte decimal no cambia el valor.
       prerequisites:
         - 'Valor posicional decimal (bloque 16, tema 6)'
-        - 'Comparación y orden de números (bloque 03)'
+        - 'Comparación y orden de números (bloque 3)'
       outcomes:
         - 'Comparar dos decimales'
         - 'Ordenar varios decimales'
@@ -493,7 +493,7 @@ topics:
 
           **Error típico**: pensar que $3{,}45$ es mayor "porque tiene más cifras" o porque "45 es mayor que 5". Pero 5 décimas (50 centésimas) son más que 45 centésimas.
 
-          **Con negativos** (bloque 03): el orden se invierte; $-1{,}5 < -1{,}2$ porque $-1{,}5$ está más a la izquierda en la recta.
+          **Con negativos** (bloque 3): el orden se invierte; $-1{,}5 < -1{,}2$ porque $-1{,}5$ está más a la izquierda en la recta.
         definition: |-
           Dados dos decimales positivos, es mayor el de mayor parte entera; si coinciden, es mayor el que tiene mayor la primera cifra decimal en que difieren (tras igualar el número de cifras con ceros).
         rules:
@@ -529,13 +529,13 @@ topics:
       purpose: |-
         Sirve para elegir la forma más cómoda en cada situación: fracciones para razonar partes, decimales para medir, comparar y usar la calculadora.
       importance: |-
-        Une los dos grandes modos de escribir números racionales (bloque 03) y prepara las operaciones con decimales (bloque 17), los porcentajes y las proporciones.
+        Une los dos grandes modos de escribir números racionales (bloque 3) y prepara las operaciones con decimales (bloque 17), los porcentajes y las proporciones.
       foundations: |-
         Un decimal es una fracción decimal (tema 1); una fracción es una división (bloque 14). La simplificación (bloque 14) y la factorización en primos (bloque 11) explican qué fracciones dan decimales exactos.
       prerequisites:
         - 'Qué son los números decimales (bloque 16, tema 1)'
         - 'Simplificación y amplificación de fracciones (bloque 14, temas 9 y 10)'
-        - 'División larga (bloque 07)'
+        - 'División larga (bloque 7)'
       outcomes:
         - 'Convertir un decimal en fracción irreducible'
         - 'Convertir una fracción en decimal por amplificación o por división'
@@ -593,9 +593,9 @@ topics:
           - $\frac{7}{20} = \frac{35}{100} = 0{,}35$ (por 5).
           - $\frac{3}{8} = \frac{375}{1000} = 0{,}375$ (por 125).
 
-          **Por división.** Siempre funciona, porque $\frac{a}{b} = a \div b$. Se divide como en el bloque 07 y, cuando el residuo no es 0, se coloca la coma en el cociente y se sigue dividiendo añadiendo un cero al residuo:
+          **Por división.** Siempre funciona, porque $\frac{a}{b} = a \div b$. Se divide como en el bloque 7 y, cuando el residuo no es 0, se coloca la coma en el cociente y se sigue dividiendo añadiendo un cero al residuo:
 
-          $3 \div 4$: 3 entre 4 cabe 0 veces → $0,$; bajamos un cero: $30 \div 4 = 7$, residuo 2; otro cero: $20 \div 4 = 5$, residuo 0. Resultado: $0{,}75$.
+          $3 \div 4$: 3 entre 4 cabe 0 veces → $0{,}$; bajamos un cero: $30 \div 4 = 7$, residuo 2; otro cero: $20 \div 4 = 5$, residuo 0. Resultado: $0{,}75$.
 
           **Decimales periódicos.** A veces la división no termina nunca: $1 \div 3 = 0{,}333\ldots$, porque el residuo 1 se repite sin fin. Se dice que es un **decimal periódico** y la cifra que se repite es el **periodo**. Otros ejemplos: $\frac{2}{11} = 0{,}1818\ldots$, $\frac{5}{6} = 0{,}8333\ldots$
 
