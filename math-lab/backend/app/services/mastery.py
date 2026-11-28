@@ -58,9 +58,12 @@ def compute(attempts: list[Attempt], levels: tuple[int, ...] = (1, 2, 3)) -> Mas
     for a in clean:
         if a.correct:
             variants.setdefault(a.level, set()).add(f"{a.generator_id}:{a.variant}")
-    errs = Counter((a.error_code, a.error_title or a.error_code) for a in window if not a.correct and a.error_code)
+    def title(a: Attempt) -> str:
+        return a.error_title or "Error sin diagnóstico concreto"
+
+    errs = Counter((a.error_code, title(a)) for a in window if not a.correct and a.error_code)
     repeated = [(c, t, n) for (c, t), n in errs.items() if n >= REPEATED_ERROR_LIMIT and c not in ("desconocido",)]
-    all_errs = Counter((a.error_code, a.error_title or a.error_code) for a in attempts if not a.correct and a.error_code)
+    all_errs = Counter((a.error_code, title(a)) for a in attempts if not a.correct and a.error_code)
     return MasteryReport(attempts=len(attempts), unassisted=len(clean), accuracy=acc, variants_ok=variants,
                          repeated_errors=repeated, top_errors=[(c, t, n) for (c, t), n in all_errs.most_common(5)])
 

@@ -74,6 +74,8 @@ class Ctx:
         return n - 1
 
     def mistake(self, code: str, title: str, explanation: str, value: Any, step: int | None = None) -> None:
+        if value is None:  # el error no aplica a este ejercicio concreto
+            return
         self.misconceptions.append(Misconception(code, title, explanation, value, step))
 
     def build(self, *, name: str, procedure: str, prompt: str, answer: AnswerSpec,
@@ -94,6 +96,7 @@ class Ctx:
                 continue
             seen.add(key)
             clean.append(m)
+        prompt = _fix_articles(prompt)
         if simpler is None and self.level > 1:
             simpler = (self.gen.id, self.level - 1)
         return Exercise(
@@ -103,6 +106,23 @@ class Ctx:
             properties=tuple(properties), misconceptions=tuple(clean), hints=tuple(hints),
             workspace=workspace, simpler=simpler,
         )
+
+
+_FEM = {"diferencia", "suma", "raíz", "tasa", "base", "cantidad", "longitud", "masa", "temperatura", "intensidad"}
+_MASC = {"exponente", "tiempo", "capital", "minuendo", "sustraendo", "producto", "factor", "numerador", "denominador",
+         "índice", "radicando", "antecedente", "consecuente", "dividendo", "divisor", "cociente", "residuo", "sumando"}
+
+
+def _fix_articles(text: str) -> str:
+    """Concordancia del artículo en plantillas «el/la **{rol}**» y «para la **{magnitud}**»."""
+    import re
+
+    def rep(m: re.Match[str]) -> str:
+        word = m.group(2).lower()
+        art = "la" if word.split()[0] in _FEM else ("el" if word.split()[0] in _MASC else m.group(1))
+        return f"{art} **{m.group(2)}**"
+
+    return re.sub(r"\b(el|la) \*\*([^*]+)\*\*", rep, text)
 
 
 def generator(gen_id: str, title: str, variants: dict[int, Sequence[str]] | None = None,

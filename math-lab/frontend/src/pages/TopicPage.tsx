@@ -20,8 +20,9 @@ function Stepper({ t }: { t: TopicDetail }) {
             s.id === t.flow.stage ? "bg-accent text-white" : s.done ? "bg-ok/15 text-ok" : "bg-surface-2 text-muted",
           )}
         >
-          {s.done ? "✓ " : ""}
+          {s.skipped ? "↷ " : s.done ? "✓ " : ""}
           {s.label}
+          {s.skipped ? " (saltada)" : ""}
         </div>
       ))}
     </div>
@@ -133,10 +134,17 @@ export default function TopicPage() {
       </Empty>
     );
   } else if (!t.lesson && ["intro", "teoria"].includes(f.stage)) {
-    body = <Empty>La lección de este tema aún no está disponible.</Empty>;
+    body = (
+      <Card>
+        <p className="text-sm text-muted">La lección de este tema aún no está disponible. Puedes continuar con el ejemplo resuelto y la práctica.</p>
+        <Button className="mt-3" onClick={() => complete("intro")}>
+          Continuar →
+        </Button>
+      </Card>
+    );
   } else if (f.stage === "diagnostico") {
     body = wantAssess ? (
-      <AssessmentRunner kind="diagnostico" scope={uid} onDone={() => void reload()} />
+      <AssessmentRunner kind="diagnostico" scope={uid} onClose={() => void reload()} />
     ) : (
       <Card>
         <div className="text-lg font-bold">Evaluación inicial</div>
@@ -178,15 +186,15 @@ export default function TopicPage() {
     );
   } else if (f.stage === "guiada" || f.stage === "independiente") {
     body = wantAssess && f.ready_for_assessment ? (
-      <AssessmentRunner kind="intermedia" scope={uid} onDone={() => void reload()} />
+      <AssessmentRunner kind="intermedia" scope={uid} onClose={() => void reload()} />
     ) : (
       <PracticeStage t={t} onChange={() => void reload()} onAssess={() => setWantAssess(true)} />
     );
   } else if (["intermedia", "desafio", "examen"].includes(f.stage)) {
-    body = <AssessmentRunner key={f.stage} kind={f.stage} scope={uid} onDone={() => void reload()} />;
+    body = <AssessmentRunner key={f.stage} kind={f.stage} scope={uid} onClose={() => void reload()} />;
   } else if (f.stage === "consolidacion") {
     body = f.consolidation_available ? (
-      <AssessmentRunner kind="consolidacion" scope={uid} onDone={() => void reload()} />
+      <AssessmentRunner kind="consolidacion" scope={uid} onClose={() => void reload()} />
     ) : (
       <Card>
         <div className="text-lg font-bold text-ok">Tema dominado (provisional)</div>

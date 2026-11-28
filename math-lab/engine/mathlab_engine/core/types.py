@@ -37,7 +37,7 @@ class AnswerSpec:
     kind: AnswerKind
     value: Any  # Fraction | int | str | list | dict | frozenset
     # Restricciones de forma para respuestas numéricas.
-    form: Literal["any", "simplified", "decimal", "integer"] = "any"
+    form: Literal["any", "simplified", "fraction", "decimal", "integer"] = "any"
     tolerance: Fraction | None = None  # sólo para aproximaciones declaradas
     choices: tuple[Choice, ...] = ()
     fields: tuple[tuple[str, str, AnswerSpec], ...] = ()  # (clave, etiqueta, spec)

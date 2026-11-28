@@ -227,7 +227,7 @@ def raiz_cubica(c: Ctx):
     n = r**3
     c.step("Buscar el número que al cubo da " + str(n), f"${signed_tex(r)}^3 = {n}$", procedure="Raíz cúbica",
            why="La raíz cúbica de un negativo es negativa: (−a)³ = −a³." if r < 0 else "")
-    c.mistake("tercio", "Dividiste entre 3", "La raíz cúbica no es la tercera parte.", n // 3 if n % 3 == 0 else -9999, 0)
+    c.mistake("tercio", "Dividiste entre 3", "La raíz cúbica no es la tercera parte.", n // 3 if n % 3 == 0 else None, 0)
     return c.build(name="Raíz cúbica", procedure="Raíz cúbica exacta", prompt=f"Calcula: $\\sqrt[3]{{{n}}}$", answer=A_int(r), final=str(r))
 
 
@@ -341,7 +341,7 @@ def aplicaciones_raices(c: Ctx):
 
 @generator("b19.concepto_raiz", "Concepto de raíz", {1: ["base"], 2: ["base"], 3: ["base"]})
 def concepto_raiz(c: Ctx):
-    r = c.randint(2, 12)
+    r = c.choice([2, 3, 4, 5, 6, 7, 8, 9, 11, 12])  # sin 10: √100 = 100 ÷ 10 haría ambiguo un distractor
     opts = [f"El número que multiplicado por sí mismo da {r * r}", f"La mitad de {r * r}", f"{r * r} multiplicado por 2", f"{r * r} dividido entre 10"]
     ans = mc(c, opts[0], opts[1:])
     c.step("Definición", "$\\sqrt{n} = r$ significa $r^2 = n$ (con r ≥ 0).", procedure="Definición de raíz")
@@ -497,9 +497,10 @@ def regla_tres_inversa(c: Ctx):
         story = f"A {a * 10} km/h un viaje dura {ta} horas. ¿Cuánto dura a {b * 10} km/h?"
         u = "horas"
     c.step("Identificar magnitudes", "Si una aumenta, la otra disminuye → **inversa**.", procedure="Regla de tres simple inversa")
-    c.step("Producto constante", f"${a} \\times {ta} = {b} \\times x$", why="En la inversa el producto de las magnitudes se mantiene.", prompt="¿Producto constante?",
-           answer=A_int(a * ta))
-    c.step("Despejar", f"$x = {a * ta} \\div {b} = {tb}$")
+    ua, ub = (a, b) if c.variant == "obreros" else (a * 10, b * 10)
+    c.step("Producto constante", f"${ua} \\times {ta} = {ub} \\times x$", why="En la inversa el producto de las magnitudes se mantiene.", prompt="¿Producto constante?",
+           answer=A_int(ua * ta))
+    c.step("Despejar", f"$x = {ua * ta} \\div {ub} = {tb}$")
     c.mistake("directa", "La resolviste como directa", "Más obreros (o más velocidad) → menos tiempo: es inversa.", F(ta * b, a), 0)
     return c.build(name="Regla de tres inversa", procedure="Regla de tres simple inversa", prompt=story, answer=A_num(tb, unit=u), final=f"{tb} {u}")
 
@@ -520,7 +521,7 @@ def regla_tres_compuesta(c: Ctx):
         u = "piezas"
     else:
         p2 = m1 * h1 * rate * c.choice([2, 3])
-        m2 = m1 * c.choice([1, 2, 3])
+        m2 = m1 * c.choice([2, 3])
         hx = F(p2, m2 * rate)
         if hx.denominator != 1:
             c.retry()
@@ -597,7 +598,7 @@ def que_porcentaje(c: Ctx):
     if c.variant == "total_desde_parte":
         c.step("Plantear", f"{p} % de N = {part} → N = {part} × 100 ÷ {p}", procedure="Cálculo del total a partir de una parte")
         c.step("Resolver", f"N = {n}", prompt="¿N?", answer=A_int(n))
-        c.mistake("porcentaje_de_parte", "Calculaste el porcentaje de la parte", "La parte es el {p} % del total: hay que dividir entre el porcentaje.", part * p / 100, 0)
+        c.mistake("porcentaje_de_parte", "Calculaste el porcentaje de la parte", f"La parte es el {p} % del total: hay que dividir entre el porcentaje.", part * p / 100, 0)
         return c.build(name="Total a partir del porcentaje", procedure="Regla de tres con porcentajes", prompt=f"El {p} % de un número es {part}. ¿Cuál es el número?",
                        answer=A_int(n), final=str(n))
     c.step("Razón parte/total", f"$\\frac{{{part}}}{{{n}}}$", procedure="Cálculo del tanto por ciento")
@@ -630,8 +631,8 @@ def descuento(c: Ctx):
         q = c.choice([10, 20])
         r1 = n * F(100 - p, 100)
         r2 = r1 * F(100 - q, 100)
-        c.step("Primer descuento", f"{n} × {tex(F(100 - p, 100))} = {num(r1)}", procedure="Descuentos sucesivos", prompt="¿Tras el primer descuento?", answer=A_num(r1))
-        c.step("Segundo descuento sobre el nuevo precio", f"{num(r1)} × {tex(F(100 - q, 100))} = {num(r2)}", why="El segundo descuento se aplica al precio ya rebajado.",
+        c.step("Primer descuento", f"{n} × {num(F(100 - p, 100))} = {num(r1)}", procedure="Descuentos sucesivos", prompt="¿Tras el primer descuento?", answer=A_num(r1))
+        c.step("Segundo descuento sobre el nuevo precio", f"{num(r1)} × {num(F(100 - q, 100))} = {num(r2)}", why="El segundo descuento se aplica al precio ya rebajado.",
                prompt="¿Precio final?", answer=A_num(r2))
         c.mistake("sumar_porcentajes", f"Sumaste los descuentos ({p + q} %)", "Los descuentos sucesivos no se suman: el segundo se calcula sobre el precio rebajado.",
                   n * F(100 - p - q, 100), 1)
@@ -723,7 +724,7 @@ def interes_compuesto(c: Ctx):
     acc = F(C)
     for year in range(1, t + 1):
         acc = acc * F(100 + r, 100)
-        c.step(f"Año {year}", f"Capital × {tex(F(100 + r, 100))} = {tex(acc)}", prompt=f"¿Capital al final del año {year}?", answer=A_num(acc))
+        c.step(f"Año {year}", f"Capital × {num(F(100 + r, 100))} = {num(acc)}", prompt=f"¿Capital al final del año {year}?", answer=A_num(acc))
     if c.variant == "comparar":
         simple = C + F(C * r * t, 100)
         diff = M - simple
@@ -786,7 +787,7 @@ def descuentos_financieros(c: Ctx):
     if c.variant == "precio_original":
         final = n * (100 - p) // 100
         c.step("Plantear", f"Precio × (1 − {p}/100) = {final}", procedure="Precio antes del descuento")
-        c.step("Despejar", f"Precio = {final} ÷ {tex(F(100 - p, 100))} = {n}")
+        c.step("Despejar", f"Precio = {final} ÷ {num(F(100 - p, 100))} = {n}")
         c.mistake("sumar_porcentaje", f"Sumaste el {p} % al precio final", "El descuento se calculó sobre el precio ORIGINAL, no sobre el final.", final + F(final * p, 100), 1)
         return c.build(name="Precio original", procedure="División por el factor de descuento", prompt=f"Tras un descuento del {p} % se pagaron {final} pesos. ¿Cuál era el precio original?",
                        answer=A_num(n, unit="pesos"), final=f"{n} pesos")
@@ -810,14 +811,17 @@ def aplicaciones_financieras(c: Ctx):
         return c.build(name="Pago en cuotas", procedure="Recargo porcentual y división", prompt=f"Un televisor cuesta {price} pesos. Pagándolo en {k} cuotas iguales hay un recargo del {extra} %. ¿Cuánto vale cada cuota?",
                        answer=A_num(cuota, unit="pesos"), final=f"{num(cuota)} pesos")
     price = c.choice([500, 800, 1000, 1200])
-    a = price * 80 // 100  # 20 % descuento
+    disc = c.choice([20, 25, 30, 40, 50])
+    a = price * (100 - disc) // 100
     b = F(price * 2, 3)  # 3x2: pagas 2 de 3 → precio por unidad
     unit_b = b
     better = "A" if a < unit_b else "B"
-    c.step("Oferta A", f"20 % de descuento: {a} por unidad", procedure="Comparación de ofertas")
+    if a == unit_b:
+        c.retry()
+    c.step("Oferta A", f"{disc} % de descuento: {a} por unidad", procedure="Comparación de ofertas")
     c.step("Oferta B", f"3×2: por 3 unidades pagas 2 → {num(round_half_up(unit_b, 2))} por unidad (aprox.)")
     c.step("Comparar", f"La oferta más barata por unidad es la {better}.")
-    return c.build(name="Comparación de ofertas", procedure="Precio unitario", prompt=f"Un producto cuesta {price} pesos. Oferta A: 20 % de descuento. Oferta B: lleva 3 y paga 2. Si necesitas 3 unidades, ¿qué oferta es más barata?",
+    return c.build(name="Comparación de ofertas", procedure="Precio unitario", prompt=f"Un producto cuesta {price} pesos. Oferta A: {disc} % de descuento. Oferta B: lleva 3 y paga 2. Si necesitas 3 unidades, ¿qué oferta es más barata?",
                    answer=A_choice_fixed(["A", "B"], better), final=better)
 
 

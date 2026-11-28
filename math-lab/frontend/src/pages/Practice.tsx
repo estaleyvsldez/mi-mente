@@ -72,7 +72,7 @@ export default function Practice() {
       ) : err ? (
         <ErrorBox error={err} />
       ) : ex ? (
-        <ExercisePlayer exercise={ex} onNext={load} onResult={(r) => setScore((s) => ({ ok: s.ok + (r.correct ? 1 : 0), n: s.n + 1 }))} />
+        <ExercisePlayer exercise={ex} onNext={load} onReplace={setEx} onResult={(r) => setScore((s) => ({ ok: s.ok + (r.correct ? 1 : 0), n: s.n + 1 }))} />
       ) : (
         <Loading />
       )}

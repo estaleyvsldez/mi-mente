@@ -125,3 +125,40 @@ def test_number_theory():
     assert euclid_trace(48, 18)[-1][1] == 6
     assert to_base(255, 16) == "FF" and to_base(10, 2) == "1010"
     assert not is_prime(1) and is_prime(2) and not is_prime(91)
+
+
+# --- Regresiones de la mesa de críticos (ronda 1) --------------------------------
+
+def test_critic_round1_regressions():
+    from mathlab_engine import generate, validate_exercise
+    from mathlab_engine.core.registry import _ensure_loaded
+
+    _ensure_loaded()
+    # la propia expresión del enunciado no es una respuesta válida
+    assert not validate_exercise(generate("b07.division_enteros", 1, 1), "25/5").parsed
+    assert not validate_exercise(generate("b03.representacion", 2, 1, "dec_frac"), "1,4").correct
+    assert not validate_exercise(generate("b14.mixtos", 1, 1, "a_impropia"), "5 2/6").correct
+    # multichoice vacío no es «correcto»
+    e = generate("b10.criterios_divisibilidad", 3, 1, "varios")
+    assert not validate_exercise(e, []).parsed
+    # «olvidar llevar» escribe completa la última columna
+    e = generate("b04.suma_reagrupacion", 3, 1)
+    assert any(m.code == "sin_llevar" and m.value == 10122 for m in e.misconceptions)
+    # concordancia de artículos
+    assert "la **diferencia**" in generate("b05.elementos_resta", 1, 2).prompt or "**diferencia**" not in generate("b05.elementos_resta", 1, 2).prompt
+    assert "el **exponente**" in generate("b18.base_exponente", 1, 1).prompt
+
+
+def test_parse_percent_and_leading_zero():
+    assert parse_number("25 %")[0] == 25
+    assert parse_number("0.125")[0] == F(1, 8)
+
+
+def test_more_help_phrases():
+    for w in ["no lo sé", "ayúdame", "necesito ayuda", "no entiendo nada", "me he trabado"]:
+        assert is_help_request(w), w
+
+
+def test_decimal_words_apocope():
+    assert decimal_to_words(41, "99").startswith("cuarenta y un enteros")
+    assert decimal_to_words(21, "5").startswith("veintiún enteros")

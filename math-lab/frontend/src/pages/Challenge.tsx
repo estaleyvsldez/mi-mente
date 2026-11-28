@@ -21,16 +21,21 @@ export default function Challenge() {
   const [best, setBest] = useState<number | null>(null);
   const [err, setErr] = useState<unknown>(null);
   const levelRef = useRef(1);
+  const runRef = useRef<number | null>(null);
 
   const topics = data?.blocks.find((b) => b.uid === block)?.topics.filter((t) => t.unlocked) ?? [];
 
   const next = async () => {
-    const t = topics[Math.floor(Math.random() * topics.length)];
-    try {
-      setEx(await api.post<ExercisePublic>("/api/exercises/next", { topic_uid: t.uid, mode: "desafio", level: levelRef.current }));
-    } catch (e) {
-      setErr(e);
+    // si un tema no tiene ejercicios disponibles, se prueba con otro sin detener la partida
+    for (const t of [...topics].sort(() => Math.random() - 0.5)) {
+      try {
+        setEx(await api.post<ExercisePublic>("/api/exercises/next", { topic_uid: t.uid, mode: "desafio", level: levelRef.current }));
+        return;
+      } catch {
+        /* probar el siguiente tema */
+      }
     }
+    setErr(new Error("No hay ejercicios disponibles en este bloque."));
   };
 
   useEffect(() => {
@@ -42,10 +47,12 @@ export default function Challenge() {
   useEffect(() => {
     if (running && left <= 0) {
       setRunning(false);
-      void api.post<{ best: number; events: never[] }>("/api/challenge/finish", { scope: block, score, max_level: levelRef.current }).then((r) => {
-        setBest(r.best);
-        push(r.events);
-      });
+      if (runRef.current !== null)
+        void api.post<{ score: number; best: number; events: never[] }>("/api/challenge/finish", { run_id: runRef.current }).then((r) => {
+          setBest(r.best);
+          setScore(r.score); // la puntuación oficial la calcula el servidor
+          push(r.events);
+        });
     }
   }, [left, running, block, score, push]);
 
@@ -69,7 +76,9 @@ export default function Challenge() {
           <Button
             className="mt-4"
             disabled={!block}
-            onClick={() => {
+            onClick={async () => {
+              const r = await api.post<{ run_id: number }>("/api/challenge/start", { scope: block });
+              runRef.current = r.run_id;
               setScore(0);
               setStreak(0);
               setLevel(1);

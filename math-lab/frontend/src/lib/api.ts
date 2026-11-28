@@ -103,6 +103,7 @@ export interface ExercisePublic {
   assessment_id: number | null;
   position?: number;
   total?: number;
+  pending_followup?: { question: string; options: string[] } | null;
 }
 
 export interface SolutionStep { title: string; explanation: string; why: string; procedure: string; property: string }
@@ -179,7 +180,7 @@ export interface FlowState {
   mastery: number;
   accuracy: number;
   unassisted: number;
-  stages: { id: string; label: string; done: boolean }[];
+  stages: { id: string; label: string; done: boolean; skipped?: boolean }[];
   sections_passed: number[];
   sections_total: number;
   requirements: string[];

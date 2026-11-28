@@ -119,8 +119,20 @@ def _variant_key(a: Attempt) -> str:
     return a.variant if a.generator_id.startswith("bank:") else f"{a.generator_id}:{a.variant}"
 
 
+GATES = ("intermedia", "desafio", "examen", "consolidacion")
+
+
 def report_for(s: Session, uid: int, topic: Topic, stages: tuple[str, ...] | None = None) -> mastery.MasteryReport:
-    atts = topic_attempts(s, uid, topic.uid)
+    """Dominio medido SÓLO con práctica (no con evaluaciones ni con la evaluación inicial).
+
+    Tras suspender una evaluación, sólo cuentan los intentos posteriores: hay que
+    volver a demostrar el dominio con práctica nueva.
+    """
+    atts = [a for a in topic_attempts(s, uid, topic.uid) if a.mode in ("academia", "practica") and a.stage != "diagnostico"]
+    last_fail = s.scalar(select(func.max(Assessment.finished_at)).where(
+        Assessment.user_id == uid, Assessment.scope == topic.uid, Assessment.kind.in_(GATES), Assessment.passed.is_(False)))
+    if last_fail is not None:
+        atts = [a for a in atts if a.created_at > last_fail]
     if stages:
         atts = [a for a in atts if a.stage in stages or a.mode in ("practica", "repaso")]
     rep = mastery.compute(atts)
@@ -158,14 +170,17 @@ def flow_state(s: Session, uid: int, topic: Topic) -> dict[str, Any]:
     return {
         "topic_uid": topic.uid, "stage": p.stage, "stage_label": STAGE_LABELS[p.stage], "state": p.state, "level": p.level,
         "mastery": p.mastery, "accuracy": round(rep.accuracy * 100, 1), "unassisted": rep.unassisted,
-        "stages": [{"id": st, "label": STAGE_LABELS[st], "done": STAGES.index(st) < STAGES.index(p.stage)} for st in STAGES],
+        "stages": [{"id": st, "label": STAGE_LABELS[st], "done": STAGES.index(st) < STAGES.index(p.stage),
+                    "skipped": p.diagnostic_score == 1.0 and st in ("intro", "teoria", "ejemplo", "guiada", "independiente")
+                    and STAGES.index(st) < STAGES.index(p.stage) and not p.sections_passed} for st in STAGES],
         "sections_passed": p.sections_passed, "sections_total": len(topic.lesson.sections) if topic.lesson else 0,
         "requirements": reasons if p.stage == "independiente" else [],
         "ready_for_assessment": ready and p.stage == "independiente",
         "guided_progress": {"done": min(guided_ok, GUIDED_REQUIRED_CORRECT), "needed": GUIDED_REQUIRED_CORRECT},
         "active_assessment": active.id if active else None,
         "consolidation_due": consolidation_due,
-        "consolidation_available": bool(rs and p.state == "dominado" and rs.due_at <= now()),
+        "consolidation_available": bool(rs and p.state == "dominado" and rs.due_at <= now()
+                                        and (p.mastered_at or now()) + timedelta(hours=CONSOLIDATION_DELAY_HOURS) <= now()),
         "top_errors": [{"code": c, "title": t, "count": n} for c, t, n in rep.top_errors],
         "diagnostic_score": p.diagnostic_score, "exam_score": p.exam_score, "unlocked": is_unlocked(s, uid, topic),
     }
@@ -176,9 +191,14 @@ def complete_content_stage(s: Session, uid: int, topic: Topic, stage: str) -> di
     assert p is not None
     events: list[dict] = []
     if stage == "diagnostico" and p.stage == "diagnostico":
-        _set_stage(p, "intro")  # el estudiante decide saltar la evaluación inicial
+        # el estudiante decide saltar la evaluación inicial: se cierra la que hubiera empezado
+        for a in s.scalars(select(Assessment).where(Assessment.user_id == uid, Assessment.scope == topic.uid,
+                                                    Assessment.kind == "diagnostico", Assessment.finished_at.is_(None))):
+            a.finished_at = now()
+            a.passed = None
+        _set_stage(p, "intro" if topic.lesson else "ejemplo")
     elif stage == "intro" and p.stage == "intro":
-        _set_stage(p, "teoria")
+        _set_stage(p, "teoria" if topic.lesson and topic.lesson.sections else "ejemplo")
     elif stage == "teoria" and p.stage == "teoria":
         total = len(topic.lesson.sections) if topic.lesson else 0
         if len(set(p.sections_passed)) < total:
@@ -192,18 +212,28 @@ def complete_content_stage(s: Session, uid: int, topic: Topic, stage: str) -> di
     return {"stage": p.stage, "events": [e for e in events if e]}
 
 
+def section_perm(topic_uid: str, index: int, n: int) -> list[int]:
+    """Orden (estable) en que se muestran las opciones: la correcta no siempre es la primera."""
+    perm = list(range(n))
+    random.Random(f"secc:{topic_uid}:{index}").shuffle(perm)
+    return perm
+
+
 def section_check(s: Session, uid: int, topic: Topic, index: int, option: int) -> dict[str, Any]:
     if not topic.lesson or not 0 <= index < len(topic.lesson.sections):
         raise ValueError("Sección inexistente")
     sec = topic.lesson.sections[index]
-    ok = option == sec.check.answer
+    perm = section_perm(topic.uid, index, len(sec.check.options))
+    if not 0 <= option < len(perm):
+        raise ValueError("Opción inexistente")
+    ok = perm[option] == sec.check.answer
     p = progress(s, uid, topic)
     assert p is not None
     if p.state == "no_iniciado":
         p.state = "aprendiendo"
     if ok and index not in p.sections_passed:
         p.sections_passed = sorted({*p.sections_passed, index})
-    return {"correct": ok, "explanation": sec.check.explanation, "correct_option": sec.check.answer if ok else None,
+    return {"correct": ok, "explanation": sec.check.explanation, "correct_option": option if ok else None,
             "sections_passed": p.sections_passed}
 
 
@@ -223,8 +253,9 @@ def choose_level(s: Session, uid: int, topic: Topic, p: TopicProgress) -> tuple[
     return lvl, None
 
 
-def _adapt_level(s: Session, uid: int, topic: Topic, p: TopicProgress, max_level: int) -> dict | None:
-    atts = [a for a in topic_attempts(s, uid, topic.uid) if a.stage == p.stage and not a.assisted]
+def _adapt_level(s: Session, uid: int, topic: Topic, p: TopicProgress, max_level: int, mode: str = "academia") -> dict | None:
+    atts = [a for a in topic_attempts(s, uid, topic.uid)
+            if (a.mode == "practica" if mode == "practica" else (a.mode == "academia" and a.stage == p.stage)) and not a.assisted]
     at_level = [a for a in atts if a.level == p.level]
     last = at_level[-4:]
     ok_variants = {_variant_key(a) for a in at_level if a.correct}
@@ -261,7 +292,7 @@ def after_attempt(s: Session, uid: int, topic: Topic, rec: IssuedExercise, att: 
             if ev:
                 events.append(ev)
     elif rec.mode == "practica":
-        ev = _adapt_level(s, uid, topic, p, max_level=3) if p.state in ("dominado", "consolidado") else None
+        ev = _adapt_level(s, uid, topic, p, max_level=3, mode="practica") if p.state in ("dominado", "consolidado") else None
         if ev:
             events.append(ev)
     return events
@@ -282,7 +313,8 @@ def start_assessment(s: Session, uid: int, kind: str, scope: str) -> Assessment:
                     "consolidacion": "consolidacion"}[kind]
         if kind == "consolidacion":
             rs = s.scalar(select(ReviewSchedule).where(ReviewSchedule.user_id == uid, ReviewSchedule.topic_uid == topic.uid))
-            if p.state != "dominado" or not rs or rs.due_at > now():
+            ready_at = (p.mastered_at or now()) + timedelta(hours=CONSOLIDATION_DELAY_HOURS)
+            if p.state != "dominado" or not rs or max(rs.due_at, ready_at) > now():
                 raise ValueError("El repaso de consolidación aún no está disponible: vuelve cuando haya pasado al menos un día.")
         elif kind == "intermedia" and p.stage == "independiente":
             # Desde la práctica independiente sólo se accede si se cumplen los requisitos de dominio.
@@ -324,8 +356,7 @@ def assessment_followup_slots(a: Assessment) -> set[int]:
 
 def next_assessment_item(s: Session, a: Assessment) -> tuple[Topic, int, bool] | None:
     issued = s.scalar(select(func.count()).select_from(IssuedExercise).where(IssuedExercise.assessment_id == a.id)) or 0
-    pending = s.scalar(select(IssuedExercise).where(IssuedExercise.assessment_id == a.id, IssuedExercise.answered.is_(False)))
-    if pending is not None or issued >= a.total:
+    if pending_assessment_exercise(s, a) is not None or issued >= a.total:
         return None
     topic_uid, lvl = a.plan[issued]
     topic = get_curriculum().topics[topic_uid]
@@ -334,7 +365,13 @@ def next_assessment_item(s: Session, a: Assessment) -> tuple[Topic, int, bool] |
 
 
 def pending_assessment_exercise(s: Session, a: Assessment) -> IssuedExercise | None:
-    return s.scalar(select(IssuedExercise).where(IssuedExercise.assessment_id == a.id, IssuedExercise.answered.is_(False)))
+    """Pregunta sin responder, o respondida bien pero con la pregunta de procedimiento pendiente."""
+    for rec in s.scalars(select(IssuedExercise).where(IssuedExercise.assessment_id == a.id)):
+        if not rec.answered:
+            return rec
+        if rec.followup_required and rec.correct and rec.followup_correct is None:
+            return rec
+    return None
 
 
 def register_assessment_answer(s: Session, a: Assessment, rec: IssuedExercise, correct: bool, followup_pending: bool) -> dict | None:
@@ -357,7 +394,11 @@ def finish_assessment(s: Session, a: Assessment) -> dict[str, Any]:
     out: dict[str, Any] = {"assessment_id": a.id, "kind": a.kind, "score": round(score * 100, 1), "correct": a.correct, "total": a.total,
                            "passed": a.passed, "late": late, "events": []}
     ev: list[dict] = out["events"]
-    if a.kind in LEVEL_PLANS:
+    if a.kind in LEVEL_PLANS and (stale := progress(s, uid, cur.topics[a.scope])) is not None and stale.stage != a.kind:
+        a.passed = None
+        out["passed"] = None
+        out["message"] = "Esta evaluación quedó cerrada porque el tema ya avanzó de etapa."
+    elif a.kind in LEVEL_PLANS:
         topic = cur.topics[a.scope]
         p = progress(s, uid, topic)
         assert p is not None
@@ -410,6 +451,7 @@ def finish_assessment(s: Session, a: Assessment) -> dict[str, Any]:
                     ev.append(gm.award(s, uid, XP_BLOCK, f"Bloque {block.number} dominado", None))
             else:
                 _set_stage(p, "independiente")
+                p.level = 2
                 out["message"] = ("Aprobaste, pero sigues repitiendo un error: refuerza ese punto antes de dar el tema por dominado."
                                   if a.passed else "No alcanzaste el 90 %. Analicemos tus errores y refuerza con práctica.")
                 if a.passed:
@@ -428,12 +470,16 @@ def finish_assessment(s: Session, a: Assessment) -> dict[str, Any]:
             else:
                 p.state = "en_practica"
                 _set_stage(p, "independiente")
+                p.level = 2
                 out["message"] = "Has olvidado parte del tema. Es normal: practiquemos de nuevo y vuelve a examinarte."
     elif a.kind == "repaso":
         per: dict[str, list[bool]] = {}
         for rec in s.scalars(select(IssuedExercise).where(IssuedExercise.assessment_id == a.id)):
             per.setdefault(rec.topic_uid, []).append(bool(rec.correct) and rec.followup_correct is not False)
+        progs = all_progress(s, uid)
         for tuid, res in per.items():
+            if not (progs.get(tuid) and progs[tuid].state == "consolidado"):
+                continue  # los temas «débiles» no consolidados se practican, pero no alteran el calendario
             rs = s.scalar(select(ReviewSchedule).where(ReviewSchedule.user_id == uid, ReviewSchedule.topic_uid == tuid))
             if rs is None:
                 rs = ReviewSchedule(user_id=uid, topic_uid=tuid, due_at=now())
@@ -447,8 +493,12 @@ def finish_assessment(s: Session, a: Assessment) -> dict[str, Any]:
         if not a.passed:
             for rec in s.scalars(select(IssuedExercise).where(IssuedExercise.assessment_id == a.id, IssuedExercise.correct.is_(False))):
                 rs = s.scalar(select(ReviewSchedule).where(ReviewSchedule.user_id == uid, ReviewSchedule.topic_uid == rec.topic_uid))
-                if rs:
+                tp = s.scalar(select(TopicProgress).where(TopicProgress.user_id == uid, TopicProgress.topic_uid == rec.topic_uid))
+                if rs and tp and tp.state == "consolidado":  # nunca adelanta la consolidación de un tema «dominado»
                     rs.due_at = now()
+    if late:
+        out["message"] = ("Se agotó el tiempo: las respuestas fuera de plazo no permiten aprobar. "
+                          + out.get("message", "")).strip()
     ev[:] = [e for e in ev if e]
     ev.extend(gm.check_achievements(s, uid))
     return out

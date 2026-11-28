@@ -8,7 +8,7 @@ from ..algorithms.columns import digits_rev, place_name
 from ..algorithms.numtheory import to_base, to_base_trace
 from ..core.registry import Ctx, generator, mc
 from ..core.types import AnswerSpec
-from ..numbers.fmt import decimal_str, num, tex
+from ..numbers.fmt import decimal_str, fixed_str, num, tex
 from ..numbers.words import number_to_words
 from ._common import A_choice_fixed, A_int, A_multi, cid
 
@@ -254,7 +254,7 @@ def clasificacion(c: Ctx):
                        answer=ans, final=smallest)
     ans = A_multi(_SETS, chain)
     c.step("Marcar todos los conjuntos", "Pertenece a: " + ", ".join(chain))
-    c.mistake("solo_uno", "Marcaste sólo un conjunto", "Si un número es natural, también es entero, racional y real.",
+    c.mistake("solo_uno", "Marcaste sólo un conjunto", "Un número pertenece a TODOS los conjuntos que contienen a su conjunto más pequeño (ℕ ⊂ ℤ ⊂ ℚ ⊂ ℝ; 𝕀 ⊂ ℝ).",
               frozenset({cid(ans, chain[0])}), 1)
     return c.build(name="Pertenencia a conjuntos numéricos", procedure="Clasificación por conjuntos numéricos",
                    prompt=f"Marca **todos** los conjuntos a los que pertenece ${t}$.", answer=ans, final=", ".join(chain))
@@ -325,7 +325,7 @@ def recta_numerica(c: Ctx):
         import math
 
         lo = math.floor(q)
-        c.step("Convertir a decimal o número mixto", f"${tex(q, True)} \\approx {num(round(float(q), 2))}$".replace(".", "{,}"),
+        c.step("Convertir a decimal o número mixto", f"${tex(q, True)} \\approx {fixed_str(q, 2).replace(',', '{,}')}$",
                procedure="Ubicación en la recta numérica")
         c.step("Encontrar los enteros vecinos", f"Está entre {lo} y {lo + 1}.",
                why="Todo número no entero queda entre dos enteros consecutivos.")

@@ -24,6 +24,7 @@ function Timer({ start, limit }: { start: string; limit: number }) {
     return () => clearInterval(t);
   }, []);
   const left = Math.max(0, limit - Math.floor((now - new Date(start + "Z").getTime()) / 1000));
+  if (left === 0) return <Badge tone="bad">⏱ Tiempo agotado: esta evaluación ya no puede aprobarse</Badge>;
   return (
     <Badge tone={left < 60 ? "bad" : "warn"}>
       ⏱ {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
@@ -47,7 +48,19 @@ function ReviewItem({ id, n }: { id: string; n: number }) {
   );
 }
 
-export function AssessmentRunner({ kind, scope, onDone }: { kind: string; scope: string; onDone?: (r: AssessmentResult) => void }) {
+export function AssessmentRunner({
+  kind,
+  scope,
+  onDone,
+  onClose,
+  closeLabel = "Continuar",
+}: {
+  kind: string;
+  scope: string;
+  onDone?: (r: AssessmentResult) => void;
+  onClose?: () => void;
+  closeLabel?: string;
+}) {
   const push = useEvents();
   const [a, setA] = useState<AssessmentView | null>(null);
   const [ex, setEx] = useState<ExercisePublic | null>(null);
@@ -123,7 +136,8 @@ export function AssessmentRunner({ kind, scope, onDone }: { kind: string; scope:
             ))}
           </div>
         )}
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
+          {onClose && <Button onClick={onClose}>{closeLabel} →</Button>}
           <Link to="/errores">
             <Button variant="outline">Ver historial de errores</Button>
           </Link>

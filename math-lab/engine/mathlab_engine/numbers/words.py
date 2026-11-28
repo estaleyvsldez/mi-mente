@@ -79,7 +79,7 @@ def decimal_to_words(whole: int, frac_digits: str) -> str:
     """3,25 → 'tres enteros veinticinco centésimas'."""
     places = len(frac_digits)
     frac_val = int(frac_digits)
-    w = number_to_words(whole)
+    w = _apocope(number_to_words(whole))  # «cuarenta y un enteros», «veintiún enteros»
     unit = "entero" if whole == 1 else "enteros"
     if whole == 1:
         w = "un"

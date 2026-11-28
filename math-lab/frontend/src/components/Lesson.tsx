@@ -90,17 +90,20 @@ export function SectionsFlow({ uid, sections, passed, onPassed }: { uid: string;
   const [idx, setIdx] = useState(firstOpen === -1 ? sections.length - 1 : firstOpen);
   const [sel, setSel] = useState<number | null>(null);
   const [res, setRes] = useState<{ correct: boolean; explanation: string } | null>(null);
+  const [fails, setFails] = useState(0);
   const s = sections[idx];
   const check = async () => {
     if (sel === null) return;
     const r = await api.post<{ correct: boolean; explanation: string }>(`/api/topics/${uid}/sections/${idx}/check`, { option: sel });
     setRes(r);
     if (r.correct) onPassed();
+    else setFails((f) => f + 1);
   };
   const go = (i: number) => {
     setIdx(i);
     setSel(null);
     setRes(null);
+    setFails(0);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   return (
@@ -146,7 +149,15 @@ export function SectionsFlow({ uid, sections, passed, onPassed }: { uid: string;
         {res && (
           <div className={cx("mt-3 rounded-xl p-3 text-sm", res.correct ? "bg-ok/10" : "bg-bad/10")}>
             <b className={res.correct ? "text-ok" : "text-bad"}>{res.correct ? "¡Correcto! " : "Todavía no. "}</b>
-            {res.correct ? <Md inline>{res.explanation}</Md> : "Vuelve a leer la sección con calma y elige otra opción."}
+            {res.correct ? (
+              <Md inline>{res.explanation}</Md>
+            ) : fails >= 2 ? (
+              <>
+                Te explico: <Md inline>{res.explanation}</Md> Relee la sección y vuelve a responder.
+              </>
+            ) : (
+              "Vuelve a leer la sección con calma y elige otra opción."
+            )}
           </div>
         )}
         <div className="mt-3 flex gap-2">

@@ -25,7 +25,8 @@ class ParseError(ValueError):
 
 
 def _clean(text: str) -> str:
-    return text.strip().translate(_MINUS).replace(" ", " ").replace(" ", " ")
+    s = text.strip().translate(_MINUS).replace("\u00a0", " ").replace("\u2009", " ")
+    return s[:-1].rstrip() if s.endswith("%") else s  # «25 %» se acepta como 25
 
 
 _DEC_RE = re.compile(r"^[+-]?(\d+([.,]\d+)?|[.,]\d+)$")
@@ -39,7 +40,7 @@ def parse_number(text: str) -> tuple[Fraction, str]:
     if not s:
         raise ParseError("La respuesta está vacía.")
     if _DEC_RE.match(s):
-        if "," not in s and re.match(r"^[+-]?\d{1,3}\.\d{3}$", s):
+        if "," not in s and re.match(r"^[+-]?[1-9]\d{0,2}\.\d{3}$", s):
             raise ParseError(
                 "No uses punto para separar miles. Escribe el número sin separadores "
                 "(por ejemplo 1000) y usa la coma sólo para decimales (0,5)."

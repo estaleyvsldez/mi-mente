@@ -7,6 +7,7 @@ Ninguna IA interviene aquí: sólo aritmética exacta.
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from fractions import Fraction
 from typing import Any
@@ -22,11 +23,15 @@ from ..numbers.parse import (
 )
 from .types import AnswerSpec, Diagnosis, Exercise, Misconception, ValidationResult
 
-HELP_WORDS = {"no se", "ayuda", "no entiendo", "me trabe", "me trabé", "nose", "help"}
+_HELP_RE = re.compile(
+    r"^(no se|nose|no lo se|no sé|ayuda|ayudame|necesito ayuda|help|no entiendo( nada)?|no lo entiendo|"
+    r"me trabe|me he trabado|estoy trabad[oa]|me atasque|estoy atascad[oa]|no tengo idea|ni idea)$"
+)
 
 
 def is_help_request(text: Any) -> bool:
-    return isinstance(text, str) and normalize_words(text) in {normalize_words(w) for w in HELP_WORDS}
+    """«no sé», «ayuda», «no entiendo», «me trabé» y variantes frecuentes."""
+    return isinstance(text, str) and bool(_HELP_RE.match(normalize_words(text)))
 
 
 def parse_value(spec: AnswerSpec, raw: Any) -> Any:
@@ -38,12 +43,16 @@ def parse_value(spec: AnswerSpec, raw: Any) -> Any:
         return {key: parse_value(sub, raw.get(key, "")) for key, _l, sub in spec.fields}
     if not isinstance(raw, str):
         if isinstance(raw, list) and k == "multichoice":
+            if not raw:
+                raise ParseError("Marca al menos una opción.")
             return frozenset(str(x) for x in raw)
         raw = "" if raw is None else str(raw)
     if k in ("integer", "number"):
+        if k == "integer" and re.fullmatch(r"\s*[+-]?\d{1,3},\d{3}\s*", raw):
+            raise ParseError("¿Es un decimal o un número con separador de miles? Escribe los enteros sin separadores (por ejemplo 1000).")
         value, form = parse_number(raw)
-        if k == "integer" and value.denominator != 1:
-            raise ParseError("Se espera un número entero.")
+        if k == "integer" and (value.denominator != 1 or form in ("fraction", "mixed")):
+            raise ParseError("Se espera un número entero: escribe el resultado ya calculado (por ejemplo 5, no 25/5).")
         return value
     if k == "choice":
         ids = {c.id for c in spec.choices}
@@ -52,6 +61,8 @@ def parse_value(spec: AnswerSpec, raw: Any) -> Any:
         return raw
     if k == "multichoice":
         parts = frozenset(p for p in raw.split(",") if p)
+        if not parts:
+            raise ParseError("Marca al menos una opción.")
         if not parts <= {c.id for c in spec.choices}:
             raise ParseError("Opción desconocida.")
         return parts
@@ -106,6 +117,8 @@ def _format_issue(spec: AnswerSpec, raw: Any) -> str | None:
         _v, form = parse_number(raw)
     except ParseError:
         return None
+    if spec.form in ("simplified", "fraction") and form in ("decimal", "mixed"):
+        return "El valor es correcto, pero se pide escribirlo como fracción a/b."
     if spec.form == "simplified" and not is_simplified_fraction_text(raw):
         return "El valor es correcto, pero la fracción no está simplificada (mínima expresión)."
     if spec.form == "decimal" and form in ("fraction", "mixed"):
@@ -171,7 +184,7 @@ def canonical_input(spec: AnswerSpec) -> Any:
         q = Fraction(v)
         if q.denominator == 1:
             return str(q.numerator)
-        if spec.form == "simplified" or not is_terminating(q):
+        if spec.form in ("simplified", "fraction") or not is_terminating(q):
             return f"{q.numerator}/{q.denominator}"
         return decimal_str(q)
     if k == "choice":

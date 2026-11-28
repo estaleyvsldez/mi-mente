@@ -1,5 +1,5 @@
 // Estructura general: navegación lateral (escritorio) / inferior (móvil) y rutas.
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { NavLink, Route, Routes } from "react-router-dom";
 import { Loading, cx } from "./components/ui";
 const Achievements = lazy(() => import("./pages/Achievements"));
@@ -31,7 +31,29 @@ const NAV = [
   { to: "/glosario", label: "Glosario", icon: "Aa" },
   { to: "/ajustes", label: "Ajustes", icon: "⚙" },
 ];
-const MOBILE = ["/", "/mapa", "/practica", "/repaso", "/estadisticas"];
+const MOBILE = ["/", "/mapa", "/practica", "/repaso"];
+
+function MoreMenu() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button onClick={() => setOpen((o) => !o)} className={cx("flex flex-col items-center gap-0.5 py-2 text-[11px]", open ? "text-accent" : "text-muted")} aria-expanded={open}>
+        <span className="text-base">☰</span>
+        Más
+      </button>
+      {open && (
+        <div className="fixed inset-x-3 bottom-16 z-40 grid grid-cols-2 gap-1 rounded-2xl border border-line bg-surface p-2 shadow-xl" onClick={() => setOpen(false)}>
+          {NAV.filter((n) => !MOBILE.includes(n.to)).map((n) => (
+            <NavLink key={n.to} to={n.to} className={({ isActive }) => cx("flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm", isActive ? "bg-accent/15 text-accent" : "text-ink")}>
+              <span className="w-5 text-center">{n.icon}</span>
+              {n.label}
+            </NavLink>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
 
 export default function App() {
   return (
@@ -101,6 +123,7 @@ export default function App() {
               {n.label.split(" ")[0]}
             </NavLink>
           ))}
+          <MoreMenu />
         </nav>
       </div>
     </div>

@@ -46,7 +46,7 @@ export function SolutionView({ sol, highlight }: { sol: Solution; highlight?: nu
   );
 }
 
-function HelpPanel({ ex, rung, onRung }: { ex: ExercisePublic; rung: HelpRung; onRung: (r: HelpRung) => void }) {
+function HelpPanel({ ex, rung, onRung, onSimpler }: { ex: ExercisePublic; rung: HelpRung; onRung: (r: HelpRung) => void; onSimpler?: () => void }) {
   const [val, setVal] = useState<AnswerValue>("");
   const [res, setRes] = useState<{ correct: boolean; message: string; expected?: unknown } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -122,13 +122,19 @@ function HelpPanel({ ex, rung, onRung }: { ex: ExercisePublic; rung: HelpRung; o
                   {res.correct ? "¡Bien! Ese paso es correcto. Sigue con el siguiente." : `${res.message}${res.expected !== undefined && res.expected !== null ? ` · Se esperaba: ${String(res.expected)}` : ""}`}
                 </div>
               )}
+              {!res && <p className="mt-2 text-xs text-muted">Intenta este paso antes de ver el siguiente.</p>}
             </div>
           )}
         </div>
       )}
       {rung.kind === "solution" && rung.solution && <SolutionView sol={rung.solution} />}
+      {rung.kind === "solution" && rung.simpler && onSimpler && (
+        <Button className="mt-3" onClick={onSimpler}>
+          Probar un ejercicio parecido y más sencillo →
+        </Button>
+      )}
       {rung.kind !== "solution" && (
-        <Button variant="ghost" className="mt-3" onClick={more} disabled={busy}>
+        <Button variant="ghost" className="mt-3" onClick={more} disabled={busy || (!!rung.your_turn && !res)}>
           {rung.kind === "concept" ? "Sigo sin saber: muéstrame el primer paso" : "Mostrar el siguiente paso"}
         </Button>
       )}
@@ -142,12 +148,14 @@ export function ExercisePlayer({
   onResult,
   assessment = false,
   nextLabel = "Siguiente ejercicio",
+  onReplace,
 }: {
   exercise: ExercisePublic;
   onNext: () => void;
   onResult?: (r: AnswerResult) => void;
   assessment?: boolean;
   nextLabel?: string;
+  onReplace?: (ex: ExercisePublic) => void;
 }) {
   const push = useEvents();
   const [value, setValue] = useState<AnswerValue>(emptyAnswer(exercise.answer));
@@ -161,7 +169,8 @@ export function ExercisePlayer({
 
   useEffect(() => {
     setValue(emptyAnswer(exercise.answer));
-    setResult(null);
+    // evaluación reanudada: la respuesta ya se registró y falta la pregunta de procedimiento
+    setResult(exercise.pending_followup ? { parsed: true, correct: true, followup: exercise.pending_followup } : null);
     setRung(null);
     setWarn(null);
     setFollow(null);
@@ -275,7 +284,31 @@ export function ExercisePlayer({
 
       {board && <Whiteboard workspace={exercise.workspace} solved={result?.solution?.workspace} />}
 
-      {rung && !result && <HelpPanel ex={exercise} rung={rung} onRung={setRung} />}
+      {rung && !result && (
+        <HelpPanel
+          ex={exercise}
+          rung={rung}
+          onRung={setRung}
+          onSimpler={
+            onReplace && rung.simpler
+              ? async () => {
+                  try {
+                    onReplace(
+                      await api.post<ExercisePublic>("/api/exercises/next", {
+                        topic_uid: exercise.topic_uid,
+                        mode: exercise.mode === "academia" ? "academia" : "practica",
+                        level: rung.simpler!.level,
+                        generator: rung.simpler!.generator,
+                      }),
+                    );
+                  } catch (e) {
+                    setWarn(e instanceof Error ? e.message : String(e));
+                  }
+                }
+              : undefined
+          }
+        />
+      )}
 
       {result && assessment && (
         <Card className="pop">

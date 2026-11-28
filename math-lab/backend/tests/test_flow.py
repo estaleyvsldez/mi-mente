@@ -7,7 +7,7 @@ from datetime import timedelta
 from sqlalchemy import select
 
 from app.db import session as dbs
-from app.db.models import IssuedExercise, ReviewSchedule, now
+from app.db.models import IssuedExercise, ReviewSchedule, TopicProgress, now
 from app.services import exercises as exs
 from mathlab_engine.core.validate import canonical_input
 
@@ -53,8 +53,11 @@ def _do_assessment(client, kind, scope, correct=True):
 
 
 def _through_content(client, uid, n_sections):
+    from app.services.flow import section_perm
+
     for i in range(n_sections):
-        assert client.post(f"/api/topics/{uid}/sections/{i}/check", json={"option": 0}).json()["correct"]
+        shown = section_perm(uid, i, 2).index(0)  # las opciones se muestran barajadas
+        assert client.post(f"/api/topics/{uid}/sections/{i}/check", json={"option": shown}).json()["correct"]
     for st in ("intro", "teoria", "ejemplo"):
         r = client.post(f"/api/topics/{uid}/complete-stage", json={"stage": st})
         assert r.status_code == 200, r.text
@@ -89,7 +92,10 @@ def test_teoria_requires_all_section_checks(client):
     client.post(f"/api/topics/{T2}/complete-stage", json={"stage": "intro"})
     r = client.post(f"/api/topics/{T2}/complete-stage", json={"stage": "teoria"})
     assert r.status_code == 409  # sin comprobaciones aprobadas no se avanza
-    assert not client.post(f"/api/topics/{T2}/sections/0/check", json={"option": 1}).json()["correct"]
+    from app.services.flow import section_perm
+
+    wrong = section_perm(T2, 0, 2).index(1)
+    assert not client.post(f"/api/topics/{T2}/sections/0/check", json={"option": wrong}).json()["correct"]
 
 
 def test_full_flow_to_consolidated(client):
@@ -115,6 +121,8 @@ def test_full_flow_to_consolidated(client):
     with dbs._SessionLocal() as s:  # type: ignore[misc]
         rs = s.scalar(select(ReviewSchedule).where(ReviewSchedule.topic_uid == T1))
         rs.due_at = now() - timedelta(minutes=1)
+        tp = s.scalar(select(TopicProgress).where(TopicProgress.topic_uid == T1))
+        tp.mastered_at = now() - timedelta(hours=21)
         s.commit()
     assert _do_assessment(client, "consolidacion", T1)["passed"]
     flow = client.get(f"/api/topics/{T1}").json()["flow"]
@@ -195,3 +203,68 @@ def test_block_exam_and_review(client):
     res = _do_assessment(client, "bloque", "mat01.b01")
     assert res["total"] == 15
     assert client.get("/api/stats").json()["assessments"]
+
+
+def _master_t1(client):
+    client.post(f"/api/topics/{T1}/complete-stage", json={"stage": "diagnostico"})
+    _through_content(client, T1, 1)
+    _practice_until(client, T1, "independiente")
+    _practice_until(client, T1, "intermedia")
+    for k in ("intermedia", "desafio", "examen"):
+        assert _do_assessment(client, k, T1)["passed"]
+
+
+def test_block_exam_cannot_skip_consolidation_delay(client):
+    """Crítico C2: suspender un examen de bloque no adelanta la consolidación."""
+    _master_t1(client)
+    client.put("/api/settings", json={"explorer": True})
+    _do_assessment(client, "bloque", "mat01.b01", correct=False)
+    flow = client.get(f"/api/topics/{T1}").json()["flow"]
+    assert flow["state"] == "dominado" and not flow["consolidation_available"]
+    assert client.post("/api/assessments", json={"kind": "consolidacion", "scope": T1}).status_code == 409
+
+
+def test_pending_followup_survives_reload(client):
+    """Crítico C1: la pregunta «¿qué procedimiento usaste?» no se pierde al recargar."""
+    client.put("/api/settings", json={"explorer": True})
+    client.post(f"/api/topics/{T2}/complete-stage", json={"stage": "diagnostico"})
+    _through_content(client, T2, 2)
+    _practice_until(client, T2, "independiente")
+    _practice_until(client, T2, "intermedia", max_n=150)
+    assert _do_assessment(client, "intermedia", T2)["passed"]
+    a = client.post("/api/assessments", json={"kind": "desafio", "scope": T2}).json()
+    for _ in range(a["total"]):
+        ex = client.post(f"/api/assessments/{a['id']}/next").json()
+        r = _answer(client, ex, True)
+        if r.get("followup"):
+            again = client.post(f"/api/assessments/{a['id']}/next").json()  # «recarga»
+            assert again["id"] == ex["id"] and again["pending_followup"]
+            with dbs._SessionLocal() as s:  # type: ignore[misc]
+                proc = exs.rebuild(s.get(IssuedExercise, ex["id"])).procedure_name
+            r = client.post(f"/api/exercises/{ex['id']}/followup", json={"option": proc}).json()
+        if r["assessment"]["result"]:
+            assert r["assessment"]["result"]["passed"]
+            return
+    raise AssertionError("la evaluación no terminó")
+
+
+def test_challenge_score_is_computed_by_server(client):
+    """Crítico C4: el cliente no puede inventar la puntuación del Modo Desafío."""
+    client.put("/api/settings", json={"explorer": True})
+    run = client.post("/api/challenge/start", json={"scope": "mat01.b01"}).json()
+    ex = client.post("/api/exercises/next", json={"topic_uid": T2, "mode": "desafio", "level": 1}).json()
+    _answer(client, ex, True)
+    r = client.post("/api/challenge/finish", json={"run_id": run["run_id"], "score": 50000}).json()
+    assert r["score"] == 1
+    assert client.post("/api/challenge/finish", json={"run_id": run["run_id"]}).status_code == 409
+    assert client.get("/api/dashboard").json()["xp"] < 100
+
+
+def test_academia_does_not_skip_unanswered_exercise(client):
+    """I10: recargar no permite saltarse un ejercicio difícil."""
+    client.put("/api/settings", json={"explorer": True})
+    client.post(f"/api/topics/{T2}/complete-stage", json={"stage": "diagnostico"})
+    _through_content(client, T2, 2)
+    a = client.post("/api/exercises/next", json={"topic_uid": T2, "mode": "academia"}).json()
+    b = client.post("/api/exercises/next", json={"topic_uid": T2, "mode": "academia"}).json()
+    assert a["id"] == b["id"]

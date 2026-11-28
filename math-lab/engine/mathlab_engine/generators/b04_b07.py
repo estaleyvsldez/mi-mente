@@ -7,6 +7,7 @@ from ..algorithms.columns import (
     add_without_carry,
     column_add,
     column_sub,
+    digits_rev,
     long_division,
     long_multiplication,
     mul_no_shift,
@@ -25,7 +26,7 @@ from ._common import NAMES, A_choice_fixed, A_fields, A_int
 
 def _carries(nums: list[int]) -> int:
     _t, cols = column_add(nums)
-    return sum(1 for col in cols if col.carry_out)
+    return sum(1 for col in cols[:-1] if col.carry_out)  # la última columna no «lleva»
 
 
 def _pick_addends(c: Ctx, count: int, digits: int, min_carries: int, max_carries: int) -> list[int]:
@@ -265,13 +266,13 @@ def elementos_suma(c: Ctx):
                    prompt=f"Completa: ${a} + \\square = {a + b}$", answer=A_int(b), final=str(b))
 
 
-_ITEMS = [("libros", "libros"), ("canicas", "canicas"), ("cromos", "cromos"), ("monedas", "monedas"), ("lápices", "lápices")]
+_ITEMS = [("libros", "Cuántos"), ("canicas", "Cuántas"), ("cromos", "Cuántos"), ("monedas", "Cuántas"), ("lápices", "Cuántos")]
 
 
 @generator("b04.problemas_suma", "Problemas de suma", {1: ["juntar"], 2: ["juntar", "agregar"], 3: ["varios_pasos"]})
 def problemas_suma(c: Ctx):
     n1, n2 = c.sample(NAMES, 2)
-    item = c.choice(_ITEMS)[0]
+    item, how_many = c.choice(_ITEMS)
     a, b = c.randint(10, c.by_level(99, 999, 4999)), c.randint(10, c.by_level(99, 999, 4999))
     if c.variant == "varios_pasos":
         d = c.randint(10, 999)
@@ -282,11 +283,11 @@ def problemas_suma(c: Ctx):
         c.step("Resolver", f"${a} + {b} + {d} = {total}$", prompt="¿Cuál es el total?", answer=A_int(total))
         c.step("Comprobar", "El total es mayor que cada cantidad por separado: tiene sentido.")
         return c.build(name="Problema de suma de varios pasos", procedure="Suma de varios sumandos",
-                       prompt=f"Una biblioteca recibió {a} {item} el lunes, {b} el martes y {d} el miércoles. ¿Cuántos {item} recibió en total?",
-                       answer=A_int(total, item), final=f"{total} {item}")
+                       prompt=f"Una biblioteca recibió {a} libros el lunes, {b} el martes y {d} el miércoles. ¿Cuántos libros recibió en total?",
+                       answer=A_int(total, "libros"), final=f"{total} libros")
     total = a + b
-    story = (f"{n1} tiene {a} {item} y {n2} tiene {b} {item}. ¿Cuántos {item} tienen entre los dos?" if c.variant == "juntar"
-             else f"{n1} tenía {a} {item} y le regalaron {b} más. ¿Cuántos {item} tiene ahora?")
+    story = (f"{n1} tiene {a} {item} y {n2} tiene {b} {item}. ¿{how_many} {item} tienen entre los dos?" if c.variant == "juntar"
+             else f"{n1} tenía {a} {item} y le regalaron {b} más. ¿{how_many} {item} tiene ahora?")
     c.step("Comprender el enunciado", "Se pregunta por una cantidad total.", procedure="Resolución de problemas")
     c.step("Identificar datos e incógnita", f"Datos: {a} y {b}. Incógnita: el total.")
     c.step("Elegir la operación", "Juntar o agregar cantidades → **suma**.")
@@ -311,18 +312,30 @@ def concepto_suma(c: Ctx):
 
 def _explain_column_sub(c: Ctx, a: int, b: int, interactive: bool = True) -> int:
     diff, cols = column_sub(a, b)
+    orig = digits_rev(a)
     c.step("Identificar la operación", f"Es una **resta**: minuendo {a}, sustraendo {b}.", procedure="Resta de números naturales")
     c.step("Organizar los números", "El minuendo arriba y el sustraendo abajo, alineados por la derecha.", procedure="Resta vertical")
     for col in cols:
         pname = place_name(col.index)
-        if col.borrowed:
+        if col.borrowed and orig[col.index + 1] == 0:
+            j = col.index + 1
+            while orig[j] == 0:
+                j += 1
+            txt = (f"Arriba hay {col.top} y abajo {col.bottom}: como {col.top} < {col.bottom}, hay que **desagrupar**, pero en las "
+                   f"{place_name(col.index + 1)} hay 0. Pedimos a las {place_name(j)}: 1 {place_name(j, 1)} se convierte en 10 "
+                   f"{place_name(j - 1)}; de ellas prestamos 1 hacia la derecha, así que cada 0 intermedio queda en **9**. "
+                   f"Ahora tenemos {col.effective_top}. ${col.effective_top} - {col.bottom} = {col.write}$.")
+            why = "Desagrupar a través de un cero: 1 de un orden = 10 del orden siguiente; se presta 1 y quedan 9."
+            proc = "Resta con desagrupación a través de ceros"
+        elif col.borrowed:
             txt = (f"Arriba hay {col.top} y abajo {col.bottom}: como {col.top} < {col.bottom}, **desagrupamos**: tomamos 1 de "
                    f"las {place_name(col.index + 1)} (que valen 10 {pname}). Ahora tenemos {col.effective_top}. "
                    f"${col.effective_top} - {col.bottom} = {col.write}$.")
             why = f"1 {place_name(col.index + 1, 1)} = 10 {pname}."
             proc = "Resta con desagrupación (préstamo)"
         else:
-            txt = f"${col.top} - {col.bottom} = {col.write}$."
+            note = f" (el {orig[col.index]} original quedó en {col.top} por la desagrupación)" if col.top != orig[col.index] else ""
+            txt = f"${col.top} - {col.bottom} = {col.write}$.{note}"
             why, proc = "", "Resta de una columna"
         c.step(f"Resolver las {pname}", txt, why=why, procedure=proc,
                prompt=f"¿Qué cifra escribes en las {pname}?" if interactive else None,

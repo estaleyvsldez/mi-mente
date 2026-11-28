@@ -46,7 +46,7 @@ def concepto_fraccion(c: Ctx):
     c.step("Dividir entre el denominador", f"${total} \\div {d} = {total // d}$ (una parte)", procedure="Fracción de una cantidad",
            prompt=f"¿Cuánto es 1/{d} de {total}?", answer=A_int(total // d))
     c.step("Multiplicar por el numerador", f"${total // d} \\times {n} = {total // d * n}$", prompt="¿Resultado?", answer=A_int(total // d * n))
-    c.mistake("al_reves", "Multiplicaste por el denominador", "Se divide entre el denominador y se multiplica por el numerador.", total * d // n if (total * d) % n == 0 else -1, 0)
+    c.mistake("al_reves", "Multiplicaste por el denominador", "Se divide entre el denominador y se multiplica por el numerador.", total * d // n if (total * d) % n == 0 else None, 0)
     return c.build(name="Fracción de una cantidad", procedure="Fracción de una cantidad (÷ denominador, × numerador)",
                    prompt=f"¿Cuánto es ${tex_frac(n, d)}$ de {total}?", answer=A_int(total // d * n), final=str(total // d * n))
 
@@ -103,8 +103,10 @@ def mixtos(c: Ctx):
         c.mistake("sin_multiplicar", "Sumaste el entero sin multiplicarlo", "El entero se convierte primero en partes: entero × denominador.",
                   F(w + r, d), 0)
         return c.build(name="Mixto a impropia", procedure="Conversión de número mixto a fracción impropia",
-                       prompt=f"Convierte el número mixto ${w}\\,{tex_frac(r, d)}$ en fracción impropia.", answer=A_frac(F(n, d), "any"),
+                       prompt=f"Convierte el número mixto ${w}\\,{tex_frac(r, d)}$ en fracción impropia.", answer=A_frac(F(n, d), "fraction"),
                        final=f"{n}/{d}")
+    if gcd(r, d) != 1:
+        c.retry()  # así el mixto es único (la parte fraccionaria ya está simplificada)
     c.step("Dividir numerador entre denominador", f"${n} \\div {d} = {w}$, residuo {r}", procedure="Conversión de fracción impropia a número mixto",
            prompt=f"¿Cociente de {n} ÷ {d}?", answer=A_int(w))
     c.step("Escribir el mixto", f"Entero = cociente ({w}); fracción = residuo/denominador (${tex_frac(r, d)}$).")
@@ -189,7 +191,9 @@ def comparar_fracciones(c: Ctx):
         d = c.randint(3, 15)
         a, b = c.sample(range(1, 2 * d), 2)
         x, y = F(a, d), F(b, d)
-        c.step("Mismo denominador", "Es mayor la que tiene mayor numerador.", procedure="Comparación con igual denominador")
+        shown = (tex_frac(a, d), tex_frac(b, d))  # se muestran sin simplificar: mismo denominador
+        c.step("Mismo denominador", f"Ambas tienen denominador {d}: es mayor la que tiene mayor numerador ({max(a, b)}).",
+               procedure="Comparación con igual denominador")
     else:
         x, y = _proper(c, 12), _proper(c, 12)
         if x == y:
@@ -198,13 +202,13 @@ def comparar_fracciones(c: Ctx):
                f"${y.numerator} \\times {x.denominator} = {y.numerator * x.denominator}$", procedure="Comparación por productos cruzados")
     sym = "<" if x < y else (">" if x > y else "=")
     ans = A_choice_fixed(["<", "=", ">"], sym)
-    if x.numerator != y.numerator and x.denominator != y.denominator:
+    if c.variant != "igual_den" and x.numerator != y.numerator and x.denominator != y.denominator:
         wrong = "<" if x.denominator < y.denominator else ">"
         if wrong != sym:
             from ._common import cid
 
             c.mistake("compara_denominadores", "Comparaste sólo los denominadores", "Un denominador mayor significa partes MÁS PEQUEÑAS.", cid(ans, wrong), 0)
-    return c.build(name="Comparación de fracciones", procedure="Comparación de fracciones", prompt=f"Elige el símbolo: ${ftex(x)} \\;\\square\\; {ftex(y)}$",
+    return c.build(name="Comparación de fracciones", procedure="Comparación de fracciones", prompt=f"Elige el símbolo: ${shown[0] if c.variant == 'igual_den' else ftex(x)} \\;\\square\\; {shown[1] if c.variant == 'igual_den' else ftex(y)}$",
                    answer=ans, final=sym)
 
 
@@ -240,7 +244,7 @@ def _sum_steps(c: Ctx, xt: tuple[int, int], yt: tuple[int, int], op: str) -> Fra
         c.step("Operar numeradores", f"${xt[0]} {op} {yt[0]} = {n}$", prompt="¿Nuevo numerador?", answer=A_int(n))
         c.step("Simplificar si se puede", f"${tex_frac(n, d)} = {ftex(res)}$")
         c.mistake("opera_denominadores", f"{'Sumaste' if op == '+' else 'Restaste'} también los denominadores",
-                  "Con igual denominador, el denominador se conserva.", F(n, 2 * d) if op == "+" else F(-999), 1)
+                  "Con igual denominador, el denominador se conserva.", F(n, 2 * d) if op == "+" else None, 1)
     else:
         L = lcm(xt[1], yt[1])
         xa, ya = xt[0] * (L // xt[1]), yt[0] * (L // yt[1])

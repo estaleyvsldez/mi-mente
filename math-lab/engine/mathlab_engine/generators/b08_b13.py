@@ -20,7 +20,7 @@ from ..algorithms.numtheory import (
 )
 from ..core.registry import Ctx, generator, mc
 from ..core.types import AnswerSpec
-from ..numbers.fmt import signed_tex
+from ..numbers.fmt import frac_text, signed_tex
 from ._common import NAMES, A_choice_fixed, A_int, A_list, A_multi
 
 # ===================================================== PROPIEDADES (B08) ===
@@ -75,7 +75,7 @@ def neutro_inverso(c: Ctx):
     c.mistake("opuesto", "Diste el opuesto, no el recíproco", "El inverso de la multiplicación es 1/a.", Fraction(-a), 0)
     return c.build(name="Inverso multiplicativo (recíproco)", procedure="Elemento inverso de la multiplicación",
                    prompt=f"¿Por qué número hay que multiplicar ${a}$ para obtener 1? (puedes escribir una fracción)",
-                   answer=AnswerSpec(kind="number", value=Fraction(1, a)), final=f"1/{a}")
+                   answer=AnswerSpec(kind="number", value=Fraction(1, a)), final=f"{frac_text(Fraction(1, a))}")
 
 
 _OPS_PROPS = [
@@ -217,6 +217,8 @@ def orden_operaciones(c: Ctx):
     expr, val, steps = _make_expression(c, [c.variant])
     from ..algorithms.expr import render
 
+    if len(steps) > 1 and steps[0].rule == steps[1].rule:
+        c.retry()  # dos operaciones independientes del mismo rango: «cuál va primero» sería ambiguo
     first = steps[0].operation.split("=")[0].strip()
     others = list({s.operation.split("=")[0].strip() for s in steps[1:]})
     if not others:
@@ -298,11 +300,11 @@ def criterios_divisibilidad(c: Ctx):
         return c.build(name=f"Divisibilidad entre {k}", procedure=f"Criterio de divisibilidad del {k}", prompt=f"¿Es {n} divisible entre {k}? (usa el criterio, sin dividir)",
                        answer=A_choice_fixed(["Sí", "No"], "Sí" if yes else "No"), final="Sí" if yes else "No")
     opts = [2, 3, 4, 5, 6, 8, 9, 10]
-    good = [str(k) for k in opts if n % k == 0]
+    good = [str(k) for k in opts if n % k == 0] or ["Ninguno"]
     c.step("Revisar cada criterio", "; ".join(f"{k}: {'sí' if n % k == 0 else 'no'}" for k in opts), procedure="Criterios de divisibilidad")
     c.step("Suma de cifras", f"{' + '.join(str(n))} = {sum(map(int, str(n)))}", prompt="¿Cuánto suman sus cifras?", answer=A_int(sum(map(int, str(n)))))
     return c.build(name="Criterios de divisibilidad", procedure="Aplicación de varios criterios",
-                   prompt=f"Marca todos los números entre los que **{n}** es divisible.", answer=A_multi([str(k) for k in opts], good),
+                   prompt=f"Marca todos los números entre los que **{n}** es divisible.", answer=A_multi([*(str(k) for k in opts), "Ninguno"], good),
                    final=", ".join(good) or "ninguno")
 
 
@@ -326,7 +328,7 @@ def problemas_divisibilidad(c: Ctx):
     ds = [d for d in divisors(n) if 1 < d < n]
     c.step("Pensar en divisores", f"Las filas deben ser iguales: el número de filas divide a {n}.", procedure="Aplicación de divisores")
     c.step("Contar", f"Divisores de {n} distintos de 1 y {n}: {', '.join(map(str, ds))}", prompt="¿Cuántas opciones hay?", answer=A_int(len(ds)))
-    return c.build(name="Problema de divisores", procedure="Búsqueda de divisores", prompt=f"Se quieren ordenar {n} sillas en filas iguales, con más de una fila y más de una silla por fila. ¿De cuántas maneras se puede hacer?",
+    return c.build(name="Problema de divisores", procedure="Búsqueda de divisores", prompt=f"Se quieren ordenar {n} sillas en filas iguales, con más de una fila y más de una silla por fila. ¿Cuántas distribuciones distintas hay? (2 filas de 15 y 15 filas de 2 cuentan como distintas)",
                    answer=A_int(len(ds)), final=str(len(ds)))
 
 
@@ -378,11 +380,11 @@ def criba(c: Ctx):
     c.step("Escribir los números del 2 al " + str(n), "Empezamos con todos sin tachar.", procedure="Criba de Eratóstenes")
     for p, crossed in trace:
         c.step(f"Tachar múltiplos de {p}", f"Desde {p * p}: {', '.join(map(str, crossed[:8]))}{'…' if len(crossed) > 8 else ''}",
-               why=f"Los múltiplos menores de {p * p} ya fueron tachados por primos más pequeños.")
+               why=(f"Los múltiplos de {p} menores que {p * p} ya fueron tachados por primos más pequeños." if p > 2 else "Se empieza en 4 = 2 × 2: el 2 mismo es primo."))
     c.step("Los que quedan son primos", ", ".join(map(str, primes)), prompt=f"¿Cuántos primos hay entre {lo} y {n}?", answer=A_int(len(wanted)))
     return c.build(name="Criba de Eratóstenes", procedure="Criba de Eratóstenes",
                    prompt=f"Usa la criba de Eratóstenes y escribe todos los números primos mayores que {lo} y menores o iguales que {n}.",
-                   answer=A_list(wanted), final="; ".join(map(str, wanted)), workspace={"type": "sieve", "n": n})
+                   answer=A_list(wanted, ordered=False), final="; ".join(map(str, wanted)), workspace={"type": "sieve", "n": n})
 
 
 @generator("b11.factorizacion", "Descomposición en factores primos", {1: ["pequeno"], 2: ["mediano"], 3: ["grande"]})

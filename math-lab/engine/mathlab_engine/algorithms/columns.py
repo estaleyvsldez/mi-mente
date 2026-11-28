@@ -55,7 +55,8 @@ def add_without_carry(nums: list[int]) -> int:
     out = 0
     for i in range(width):
         s = sum(digits_rev(n)[i] if i < len(str(n)) else 0 for n in nums)
-        out += (s % 10) * 10**i
+        # en la última columna se escribe el total completo (como haría el estudiante)
+        out += (s if i == width - 1 else s % 10) * 10**i
     return out
 
 
@@ -148,9 +149,10 @@ def mul_one_digit_trace(a: int, d: int) -> list[tuple[int, int, int, int, int]]:
 
 
 def mul_one_digit_no_carry(a: int, d: int) -> int:
+    ds = digits_rev(a)
     out = 0
-    for i, x in enumerate(digits_rev(a)):
-        out += ((x * d) % 10) * 10**i
+    for i, x in enumerate(ds):
+        out += ((x * d) if i == len(ds) - 1 else (x * d) % 10) * 10**i
     return out
 
 

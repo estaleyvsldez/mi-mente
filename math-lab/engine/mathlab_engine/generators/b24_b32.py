@@ -80,7 +80,7 @@ def operaciones_relativos(c: Ctx):
         expr = f"{signed_tex(a)} - {signed_tex(b)} + {signed_tex(d)}"
         c.step("Restar = sumar el opuesto", f"${signed_tex(a)} + {signed_tex(-b)} + {signed_tex(d)}$", procedure="Suma algebraica de enteros")
         c.step("Sumar", f"$= {val}$", prompt="¿Resultado?", answer=A_int(val))
-        c.mistake("sin_opuesto", "No cambiaste el signo al restar", "a − (−b) = a + b.", a + b + d, 0)
+        c.mistake("sin_opuesto", "No cambiaste el signo al restar", "Restar es sumar el opuesto: a − b = a + (−b), y a − (−b) = a + b.", a + b + d, 0)
     elif c.variant == "mult_div":
         val = a * d
         expr = f"{signed_tex(a * d * b)} \\div {signed_tex(b)}" if b else ""
@@ -134,10 +134,10 @@ def redondeo_naturales(c: Ctx):
     n = c.randint(place * 2, place * 100)
     r = ((n + place // 2) // place) * place
     nxt = (n // (place // 10)) % 10
-    c.step("Mirar la cifra de la derecha", f"La cifra siguiente a las {c.variant} es {nxt}.", procedure="Redondeo de naturales", prompt="¿Cifra siguiente?", answer=A_int(nxt))
+    c.step("Mirar la cifra de la derecha", f"La cifra siguiente a las {c.variant if c.variant != 'millares' else 'unidades de millar'} es {nxt}.", procedure="Redondeo de naturales", prompt="¿Cifra siguiente?", answer=A_int(nxt))
     c.step("Decidir", f"{nxt} {'≥ 5 → sube' if nxt >= 5 else '< 5 → se queda'}: {r}")
     c.mistake("truncar", "Truncaste", "Si la cifra siguiente es 5 o más, se redondea hacia arriba.", n // place * place, 1)
-    return c.build(name="Redondeo de naturales", procedure="Redondeo", prompt=f"Redondea {n} a las {c.variant if c.variant != 'millares' else 'unidades de millar'}.",
+    return c.build(name="Redondeo de naturales", procedure="Redondeo", prompt=f"Redondea {n} a las {c.variant if c.variant != 'millares' else 'unidades de millar'}.".replace("las unidades de millar", "las unidades de millar"),
                    answer=A_int(r), final=str(r))
 
 
@@ -611,7 +611,7 @@ def creciente_decreciente(c: Ctx):
     if len(seq) < 4:
         c.retry()
     c.step("Comparar cada término con el siguiente", "Si siempre aumenta → creciente; si siempre disminuye → decreciente.", procedure="Monotonía de sucesiones")
-    return c.build(name="Monotonía", procedure="Comparación de términos consecutivos", prompt="¿Cómo es la sucesión " + ", ".join(map(str, seq)) + ", …?",
+    return c.build(name="Monotonía", procedure="Comparación de términos consecutivos", prompt="Observa los términos " + ", ".join(map(str, seq)) + ". ¿Cómo es esta sucesión?",
                    answer=A_choice_fixed(["Creciente", "Decreciente", "Ni creciente ni decreciente"], kind), final=kind)
 
 
@@ -749,13 +749,11 @@ def concepto_modulo(c: Ctx):
 @generator("b30.principio_multiplicativo", "Principio multiplicativo", {1: ["dos"], 2: ["tres"], 3: ["codigos"]})
 def principio_multiplicativo(c: Ctx):
     if c.variant == "codigos":
-        L, d = c.randint(2, 4), c.randint(1, 3)
-        total = 26**L * 10**d if L <= 2 else 26**L
-        if L > 2:
-            d = 0
+        L, d = c.randint(2, 3), c.randint(1, 3)
+        total = 26**L * 10**d
         c.step("Opciones por posición", f"{L} letras (26 opciones cada una) y {d} cifras (10 opciones).", procedure="Principio multiplicativo")
         c.step("Multiplicar", f"$26^{{{L}}} \\times 10^{{{d}}} = {total}$")
-        return c.build(name="Conteo de códigos", procedure="Principio multiplicativo", prompt=f"¿Cuántos códigos distintos hay formados por {L} letras (26 posibles, pueden repetirse) seguidas de {d} cifras?",
+        return c.build(name="Conteo de códigos", procedure="Principio multiplicativo", prompt=f"¿Cuántos códigos distintos hay formados por {L} letras (26 posibles, pueden repetirse) seguidas de {d} {'cifra' if d == 1 else 'cifras'} (0–9, pueden repetirse)?",
                        answer=A_int(total), final=str(total))
     k = 2 if c.variant == "dos" else 3
     opts = [c.randint(2, 6) for _ in range(k)]
@@ -795,9 +793,14 @@ def diagrama_arbol(c: Ctx):
         return c.build(name="Lanzar monedas", procedure="Diagrama de árbol", prompt=f"Se lanza una moneda {n} veces. ¿Cuántos resultados posibles (secuencias de cara/cruz) hay?",
                        answer=A_int(2**n), final=str(2**n), workspace={"type": "tree", "levels": [2] * n})
     if c.variant == "dado_moneda":
-        c.step("Ramas", "6 ramas del dado y, de cada una, 2 de la moneda: 12", procedure="Diagrama de árbol")
-        return c.build(name="Dado y moneda", procedure="Diagrama de árbol", prompt="Se lanza un dado y luego una moneda. ¿Cuántos resultados posibles hay?", answer=A_int(12), final="12",
-                       workspace={"type": "tree", "levels": [6, 2]})
+        faces = c.choice([4, 6, 8, 10, 12])
+        coins = c.choice([1, 2])
+        total = faces * 2**coins
+        c.step("Ramas", f"{faces} ramas del dado y, de cada una, 2 por cada moneda: ${faces} \\times {' \\times '.join(['2'] * coins)} = {total}$",
+               procedure="Diagrama de árbol")
+        return c.build(name="Dado y monedas", procedure="Diagrama de árbol",
+                       prompt=f"Se lanza un dado de {faces} caras y luego {'una moneda' if coins == 1 else 'dos monedas'}. ¿Cuántos resultados posibles hay?",
+                       answer=A_int(total), final=str(total), workspace={"type": "tree", "levels": [faces] + [2] * coins})
     lv = [c.randint(2, 4) for _ in range(3)]
     total = lv[0] * lv[1] * lv[2]
     c.step("Contar hojas", " × ".join(map(str, lv)) + f" = {total}", procedure="Conteo de ramas finales")
@@ -866,7 +869,7 @@ def conteo_posibilidades(c: Ctx):
         ways = sum(1 for a in range(1, 7) for b in range(1, 7) if a + b == target)
         c.step("Listar pares (dado 1, dado 2)", ", ".join(f"({a},{b})" for a in range(1, 7) for b in range(1, 7) if a + b == target), procedure="Conteo sistemático")
         return c.build(name="Conteo con condición", procedure="Listado sistemático", prompt=f"Se lanzan dos dados. ¿En cuántos resultados la suma es {target}?", answer=A_int(ways), final=str(ways))
-    digits = c.sample(range(1, 10), 3)
+    digits = c.sample(range(1, 10), c.by_level(3, 4, 4))
     nums = sorted({a * 10 + b for a in digits for b in digits if a != b})
     c.step("Listar sistemáticamente", ", ".join(map(str, nums)), procedure="Conteo por listado")
     return c.build(name="Contar listando", procedure="Listado sistemático", prompt=f"¿Cuántos números de dos cifras distintas se pueden formar con las cifras {', '.join(map(str, digits))}?",
@@ -991,7 +994,7 @@ def compras_ventas(c: Ctx):
     cost = c.randint(20, 200)
     m = c.choice([20, 25, 30, 40, 50])
     sale = F(cost * (100 + m), 100)
-    c.step("Precio de venta = costo + margen", f"{cost} × {tex(F(100 + m, 100))} = {num(sale)}", procedure="Margen comercial")
+    c.step("Precio de venta = costo + margen", f"{cost} × {num(F(100 + m, 100))} = {num(sale)}", procedure="Margen comercial")
     return c.build(name="Precio de venta", procedure="Aumento porcentual", prompt=f"Un comercio compra un artículo a {cost} pesos y quiere ganar un {m} % sobre el costo. ¿A qué precio debe venderlo?",
                    answer=A_num(sale, unit="pesos"), final=f"{num(sale)} pesos")
 
@@ -1033,13 +1036,13 @@ def finanzas_personales(c: Ctx):
     if c.variant == "interes":
         C, r = c.choice([5000, 10000]), c.choice([5, 10])
         M = C * F(100 + r, 100) ** 2
-        c.step("Interés compuesto 2 años", f"{C} × {tex(F(100 + r, 100))}² = {num(M)}", procedure="Interés compuesto")
+        c.step("Interés compuesto 2 años", f"{C} × {num(F(100 + r, 100))}² = {num(M)}", procedure="Interés compuesto")
         return c.build(name="Inversión a dos años", procedure="Interés compuesto", prompt=f"Inviertes {C} pesos al {r} % anual compuesto. ¿Cuánto tendrás a los 2 años?", answer=A_num(M, unit="pesos"),
                        final=f"{num(M)} pesos")
     d = c.choice([1000, 2000, 5000])
     r = c.choice([2, 3, 5])
     M = d * F(100 + r, 100)
-    c.step("Interés de un mes", f"{d} × {tex(F(100 + r, 100))} = {num(M)}", procedure="Costo de una deuda")
+    c.step("Interés de un mes", f"{d} × {num(F(100 + r, 100))} = {num(M)}", procedure="Costo de una deuda")
     return c.build(name="Costo de una deuda", procedure="Aumento porcentual", prompt=f"Una tarjeta cobra un {r} % mensual. Si debes {d} pesos y no pagas, ¿cuánto deberás al mes siguiente?",
                    answer=A_num(M, unit="pesos"), final=f"{num(M)} pesos")
 
@@ -1052,7 +1055,7 @@ def medidas(c: Ctx):
         area = 2 * (a + a) * b
         latas = -(-area // rend)
         c.step("Área de las paredes", f"Perímetro {4 * a} m × alto {b} m = {area} m²", procedure="Áreas y rendimientos", prompt="¿Área?", answer=A_int(area))
-        c.step("Latas", f"{area} ÷ {rend} → {latas} (hacia arriba)")
+        c.step("Litros (redondeando hacia arriba)", f"{area} ÷ {rend} → {latas} L")
         return c.build(name="Pintar una habitación", procedure="Área, división y redondeo hacia arriba", prompt=f"Una habitación cuadrada de {a} m de lado tiene paredes de {b} m de alto. Cada litro de pintura cubre {rend} m². ¿Cuántos litros (enteros) necesitas para las 4 paredes?",
                        answer=A_int(latas, "L"), final=f"{latas} L")
     if c.variant == "baldosas":
@@ -1095,11 +1098,11 @@ def problemas_reales(c: Ctx):
         cons = c.choice([5, 6, 7, 8])
         price = F(c.randint(100, 250), 10)
         litros = F(km * cons, 100)
-        cost = litros * price
+        cost = round_half_up(litros * price, 2)
         c.step("Litros", f"{km} km × {cons} L/100 km = {num(litros)} L", procedure="Problema integrador (proporciones y decimales)", prompt="¿Litros?", answer=A_num(litros))
         c.step("Costo", f"{num(litros)} × {decimal_str(price) if price.denominator > 1 else price} = {num(cost)}")
         return c.build(name="Costo de un viaje", procedure="Proporcionalidad y multiplicación de decimales",
-                       prompt=f"Un coche consume {cons} L cada 100 km y la gasolina cuesta {num(price)} pesos el litro. ¿Cuánto cuesta en gasolina un viaje de {km} km?",
+                       prompt=f"Un coche consume {cons} L cada 100 km y la gasolina cuesta {num(price)} pesos el litro. ¿Cuánto cuesta en gasolina un viaje de {km} km? (redondea a centésimas)",
                        answer=A_num(cost, unit="pesos"), final=f"{num(cost)} pesos")
     p = c.randint(10, 40)
     porc = c.choice([2, 3])

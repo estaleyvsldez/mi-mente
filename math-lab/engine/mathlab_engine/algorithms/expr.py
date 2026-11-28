@@ -193,12 +193,15 @@ def _one_step(tokens: list[Token], ltr: bool = False) -> tuple[list[Token], str,
     if len(new_inner) == 1 and not (a > 0 and tokens[a - 1] in ("√", "∛")):
         # el grupo quedó con un solo número: se quitan los signos de agrupación
         kind = {"(": "paréntesis", "[": "corchetes", "{": "llaves"}[tokens[a]]  # type: ignore[index]
-        rule = f"Primero lo que está dentro de los {kind} más internos. {rule}" if rule else rule
+        rule = f"Primero lo que está dentro de {_ART[kind]} {kind} más internos. {rule}" if rule else rule
         return tokens[:a] + new_inner + tokens[b + 1:], desc, rule, val
     kind = {"(": "paréntesis", "[": "corchetes", "{": "llaves"}[tokens[a]]  # type: ignore[index]
     if rule:
-        rule = f"Primero lo que está dentro de los {kind} más internos. {rule}"
+        rule = f"Primero lo que está dentro de {_ART[kind]} {kind} más internos. {rule}"
     return tokens[: a + 1] + new_inner + tokens[b:], desc, rule, val
+
+
+_ART = {"paréntesis": "los", "corchetes": "los", "llaves": "las"}
 
 
 def evaluate_steps(expr: str) -> tuple[Fraction, list[ExprStep]]:

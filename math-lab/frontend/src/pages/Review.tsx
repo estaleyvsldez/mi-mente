@@ -14,7 +14,7 @@ export default function Review() {
   const [run, setRun] = useState(false);
   if (error) return <ErrorBox error={error} />;
   if (!data) return <Loading />;
-  if (run) return <AssessmentRunner kind="repaso" scope="mat01" onDone={() => void reload()} />;
+  if (run) return <AssessmentRunner kind="repaso" scope="mat01" onDone={() => void reload()} onClose={() => setRun(false)} closeLabel="Volver al Repaso" />;
   return (
     <div>
       <PageHeader

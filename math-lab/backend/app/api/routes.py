@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from mathlab_engine.core.bank import BANK_PREFIX
 
 from ..curriculum.loader import Topic, get_curriculum
-from ..db.models import Assessment, ChallengeRun, IssuedExercise
+from ..db.models import Assessment, Attempt, ChallengeRun, IssuedExercise
 from ..db.session import get_session
 from ..services import exercises as exs
 from ..services import flow, stats
@@ -51,17 +51,18 @@ def get_topic(uid: str, s: Session = Depends(get_session)) -> dict[str, Any]:
     prev = get_curriculum().previous(uid)
     lesson = t.lesson.model_dump() if t.lesson else None
     if lesson:
-        for sec in lesson["sections"]:
-            sec["check"] = {k: v for k, v in sec["check"].items() if k not in ("answer", "explanation")}
+        for i, sec in enumerate(lesson["sections"]):
+            perm = flow.section_perm(uid, i, len(sec["check"]["options"]))
+            sec["check"] = {"question": sec["check"]["question"], "options": [sec["check"]["options"][j] for j in perm]}
         lesson.pop("practice", None)
     example = None
     if t.gens:  # Fase C: ejemplo resuelto generado y verificado por el motor
         ex = exs.build_exercise(t, 1, random.Random(f"ejemplo:{uid}"))
         example = {"prompt": ex.prompt, "solution": exs.solution_view(ex)}
-    elif t.lesson and t.lesson.practice:
-        q = t.lesson.practice[0]
-        example = {"prompt": q.question, "solution": {"steps": [{"title": "Razonamiento", "explanation": q.explanation, "why": "", "procedure": "", "property": ""}],
-                                                       "final": q.options[q.answer], "exercise_name": "Pregunta de comprensión",
+    elif t.lesson and t.lesson.sections:
+        e0 = t.lesson.sections[0].examples[0]
+        example = {"prompt": e0.problem, "solution": {"steps": [{"title": "Razonamiento", "explanation": e0.solution, "why": "", "procedure": "", "property": ""}],
+                                                       "final": "Ver el razonamiento anterior.", "exercise_name": "Ejemplo resuelto",
                                                        "procedure_name": "Razonamiento conceptual", "properties": [], "workspace": None}}
     state = flow.flow_state(s, UID, t)
     s.commit()
@@ -109,6 +110,7 @@ class NextIn(BaseModel):
     topic_uid: str | None = None
     mode: str = Field(pattern="^(academia|practica|desafio)$")
     level: int | None = Field(default=None, ge=1, le=3)
+    generator: str | None = None  # «probar uno más sencillo» desde el Modo Ayuda
 
 
 @router.post("/exercises/next")
@@ -124,11 +126,27 @@ def next_exercise(body: NextIn, s: Session = Depends(get_session)) -> dict[str, 
     if body.mode == "academia":
         if p.stage not in ("guiada", "independiente"):
             raise HTTPException(409, f"En la etapa «{flow.STAGE_LABELS[p.stage]}» no hay práctica libre.")
+        pending = s.scalar(select(IssuedExercise).where(
+            IssuedExercise.user_id == UID, IssuedExercise.topic_uid == t.uid, IssuedExercise.mode == "academia",
+            IssuedExercise.stage == p.stage, IssuedExercise.answered.is_(False), IssuedExercise.assessment_id.is_(None))
+            .order_by(IssuedExercise.created_at.desc()))
+        if pending is not None and not body.generator:
+            # no se puede «saltar» un ejercicio difícil recargando la página
+            return exs.public_view(pending, exs.rebuild(pending), t)
         level, prefer = flow.choose_level(s, UID, t, p)
         stage = p.stage
     else:
         level = body.level or (p.level if body.mode == "practica" else 1)
         stage = None
+    if body.generator:
+        if body.generator not in {g.gen_id for g in t.gens}:
+            raise HTTPException(422, "Generador ajeno a este tema")
+        if body.mode == "academia":
+            for old in s.scalars(select(IssuedExercise).where(IssuedExercise.user_id == UID, IssuedExercise.topic_uid == t.uid,
+                                                               IssuedExercise.answered.is_(False), IssuedExercise.mode == "academia")):
+                old.answered = True  # el ejercicio anterior quedó resuelto con la solución completa
+        prefer = (body.generator, None)
+        level = min(level, body.level or level)
     try:
         rec, ex = exs.issue(s, UID, t, level, body.mode, stage=stage, prefer=prefer)
     except exs.TopicHasNoExercises as e:
@@ -306,7 +324,11 @@ def assessment_next(aid: int, s: Session = Depends(get_session)) -> dict[str, An
     pending = flow.pending_assessment_exercise(s, a)
     if pending:
         t = _topic(pending.topic_uid)
-        return exs.public_view(pending, exs.rebuild(pending), t)
+        view = exs.public_view(pending, exs.rebuild(pending), t)
+        recs = s.scalars(select(IssuedExercise.id).where(IssuedExercise.assessment_id == a.id).order_by(IssuedExercise.created_at)).all()
+        view["position"] = recs.index(pending.id) + 1
+        view["total"] = a.total
+        return view
     item = flow.next_assessment_item(s, a)
     if item is None:
         raise HTTPException(409, "Responde la pregunta de procedimiento pendiente.")
@@ -323,21 +345,49 @@ def assessment_next(aid: int, s: Session = Depends(get_session)) -> dict[str, An
 # --------------------------------------------------------------- desafío ---
 
 
-class ChallengeIn(BaseModel):
+CHALLENGE_SECONDS = 180
+
+
+class ChallengeStartIn(BaseModel):
     scope: str
-    score: int = Field(ge=0)
-    max_level: int = Field(ge=1, le=3)
+
+
+@router.post("/challenge/start")
+def challenge_start(body: ChallengeStartIn, s: Session = Depends(get_session)) -> dict[str, Any]:
+    if body.scope not in get_curriculum().blocks:
+        raise HTTPException(404, "Bloque inexistente")
+    run = ChallengeRun(user_id=UID, scope=body.scope, score=-1, max_level=1)
+    s.add(run)
+    s.commit()
+    return {"run_id": run.id, "seconds": CHALLENGE_SECONDS}
+
+
+class ChallengeIn(BaseModel):
+    run_id: int
 
 
 @router.post("/challenge/finish")
 def challenge_finish(body: ChallengeIn, s: Session = Depends(get_session)) -> dict[str, Any]:
-    s.add(ChallengeRun(user_id=UID, scope=body.scope, score=body.score, max_level=body.max_level))
+    """La puntuación la calcula el servidor con los intentos reales dentro del tiempo."""
+    from datetime import timedelta
+
+    run = s.get(ChallengeRun, body.run_id)
+    if run is None or run.user_id != UID or run.score >= 0:
+        raise HTTPException(409, "Partida inexistente o ya cerrada")
+    end = run.created_at + timedelta(seconds=CHALLENGE_SECONDS + 10)
+    block = get_curriculum().blocks[run.scope]
+    uids = {t.uid for t in block.topics}
+    atts = [a for a in s.scalars(select(Attempt).where(Attempt.user_id == UID, Attempt.mode == "desafio",
+                                                        Attempt.created_at >= run.created_at, Attempt.created_at <= end))
+            if a.topic_uid in uids]
+    run.score = sum(1 for a in atts if a.correct)
+    run.max_level = max([a.level for a in atts], default=1)
     s.flush()
-    events = [gm.award(s, UID, body.score * 2, "Modo Desafío")] if body.score else []
+    events = [gm.award(s, UID, run.score, "Modo Desafío (bonificación)")] if run.score else []
     events.extend(gm.check_achievements(s, UID))
-    best = s.scalar(select(func.max(ChallengeRun.score)).where(ChallengeRun.user_id == UID, ChallengeRun.scope == body.scope))
+    best = s.scalar(select(func.max(ChallengeRun.score)).where(ChallengeRun.user_id == UID, ChallengeRun.scope == run.scope))
     s.commit()
-    return {"best": best, "events": [e for e in events if e]}
+    return {"score": run.score, "max_level": run.max_level, "best": best, "events": [e for e in events if e]}
 
 
 # ----------------------------------------------------- panel, stats, repaso ---

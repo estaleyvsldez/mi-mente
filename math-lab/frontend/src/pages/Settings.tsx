@@ -36,8 +36,8 @@ export default function Settings() {
           <label className="text-sm font-semibold" htmlFor="nm">
             Tu nombre
           </label>
-          <div className="mt-2 flex gap-2">
-            <input id="nm" className="focus-ring flex-1 rounded-xl border border-line bg-surface-2 px-3 py-2" value={name} onChange={(e) => setName(e.target.value)} />
+          <div className="mt-2 flex flex-wrap gap-2">
+            <input id="nm" className="focus-ring min-w-0 flex-1 rounded-xl border border-line bg-surface-2 px-3 py-2" value={name} onChange={(e) => setName(e.target.value)} />
             <Button onClick={async () => setData(await api.put<S>("/api/settings", { name }))}>Guardar</Button>
           </div>
         </Card>

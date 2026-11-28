@@ -23,7 +23,16 @@ export default function Exams() {
   const [run, setRun] = useState<{ kind: string; scope: string } | null>(null);
   if (error) return <ErrorBox error={error} />;
   if (!data) return <Loading />;
-  if (run) return <AssessmentRunner kind={run.kind} scope={run.scope} onDone={() => void reload()} />;
+  if (run)
+    return (
+      <AssessmentRunner
+        kind={run.kind}
+        scope={run.scope}
+        onDone={() => void reload()}
+        onClose={() => setRun(null)}
+        closeLabel="Volver a Exámenes"
+      />
+    );
   return (
     <div>
       <PageHeader title="Modo Examen" subtitle="Evaluaciones por bloque y del módulo completo. El examen de cada tema está en su ruta de la Academia." />

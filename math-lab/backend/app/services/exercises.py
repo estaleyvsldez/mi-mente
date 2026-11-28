@@ -123,6 +123,9 @@ def public_view(rec: IssuedExercise, ex: Exercise, topic: Topic) -> dict[str, An
         "level": ex.level, "mode": rec.mode, "stage": rec.stage, "prompt": ex.prompt, "answer": spec_public(ex.answer),
         "exercise_name": ex.exercise_name, "hints_available": len(ex.hints) + len(ex.solution), "workspace": ws,
         "help_level": rec.help_level, "assessment_id": rec.assessment_id,
+        # Evaluación reanudada con la pregunta «¿qué procedimiento usaste?» pendiente:
+        "pending_followup": procedure_question(ex, rec.seed)
+        if rec.answered and rec.followup_required and rec.correct and rec.followup_correct is None else None,
     }
 
 
@@ -214,7 +217,8 @@ def help_rung(rec: IssuedExercise) -> dict[str, Any]:
                 nxt = {"step_index": j, "title": steps[j].title, "prompt": steps[j].prompt, "answer": spec_public(steps[j].answer)}
                 break
         return {"kind": "step", "help_level": lvl, "revealed": shown, "your_turn": nxt, "total_steps": len(steps),
-                "message": "Te muestro este paso y te explico por qué. Intenta tú el siguiente." if nxt else "Este es el último paso."}
+                "message": "Te muestro este paso y te explico por qué. Intenta tú el siguiente." if nxt
+                else ("Este es el último paso." if k == len(steps) - 1 else "Sigue leyendo los pasos.")}
     return {"kind": "solution", "help_level": lvl, "solution": solution_view(ex),
             "simpler": {"generator": ex.simpler[0], "level": ex.simpler[1]} if ex.simpler else None,
             "message": "Aquí tienes la solución completa. Después te propondré un ejercicio parecido y más sencillo."}
@@ -225,11 +229,21 @@ def check_step(s: Session, rec: IssuedExercise, step_index: int, answer: Any) ->
     if not 0 <= step_index < len(ex.solution) or ex.solution[step_index].answer is None:
         raise ValueError("Paso no interactivo")
     res = validate_step(ex, step_index, answer)
-    s.add(StepAttempt(exercise_id=rec.id, step_index=step_index, answer_raw=_raw_text(answer), correct=res.correct))
+    from sqlalchemy import func
+
+    fails = s.scalar(select(func.count()).select_from(StepAttempt).where(
+        StepAttempt.exercise_id == rec.id, StepAttempt.step_index == step_index, StepAttempt.correct.is_(False))) or 0
+    if res.parsed:
+        s.add(StepAttempt(exercise_id=rec.id, step_index=step_index, answer_raw=_raw_text(answer), correct=res.correct))
     st = ex.solution[step_index]
-    return {"parsed": res.parsed, "correct": res.correct, "message": res.message if res.parsed else res.message,
+    wrong = res.parsed and not res.correct
+    return {"parsed": res.parsed, "correct": res.correct,
+            "message": ("Todavía no. Vuelve a leer el paso anterior y fíjate en el «por qué»; inténtalo otra vez."
+                        if wrong and fails == 0 else res.message),
             "step": {"title": st.title, "explanation": st.explanation, "why": st.why} if res.correct else None,
-            "expected": canonical_input(st.answer) if (res.parsed and not res.correct) else None}
+            # el valor esperado sólo se muestra a partir del segundo intento fallido
+            "expected": canonical_input(st.answer) if (wrong and fails >= 1) else None,
+            "attempts": fails + (1 if wrong else 0)}
 
 
 # -------------------------------------------------- pregunta de procedimiento ---

@@ -25,8 +25,18 @@ function expectedCarries(operands: string[], width: number): string[] {
   return out;
 }
 
+/** Alinea por la coma: completa con ceros la parte decimal (5,19 y 0,1 → 5,19 y 0,10). */
+function alignDecimals(xs: string[]): string[] {
+  const places = Math.max(0, ...xs.map((x) => (x.includes(",") ? x.split(",")[1].length : 0)));
+  if (!places) return xs;
+  return xs.map((x) => {
+    const [w, f = ""] = x.split(",");
+    return `${w},${f.padEnd(places, "0")}`;
+  });
+}
+
 function ColumnGrid({ ws, solved }: { ws: Workspace; solved?: Workspace | null }) {
-  const operands = (ws.operands ?? []).map(digitsOf);
+  const operands = alignDecimals((ws.operands ?? []).map(digitsOf));
   const op = ws.op ?? "+";
   const isMul = op === "×";
   const width = Math.max(...operands.map((o) => o.length)) + (isMul ? operands[1]?.length ?? 1 : 1) + 1;
@@ -35,7 +45,7 @@ function ColumnGrid({ ws, solved }: { ws: Workspace; solved?: Workspace | null }
   const [carry, setCarry] = useState<string[]>(Array(width).fill(""));
   const [cells, setCells] = useState<string[][]>(Array.from({ length: rows }, () => Array(width).fill("")));
   const [checked, setChecked] = useState(false);
-  const result = solved?.result !== undefined ? String(solved.result) : null;
+  const result = solved?.result !== undefined ? alignDecimals([...operands, String(solved.result)]).pop()! : null;
   const resultPadded = result ? result.padStart(width, " ").split("") : null;
   const carries = op === "+" ? expectedCarries(operands, width) : null;
 
@@ -51,7 +61,7 @@ function ColumnGrid({ ws, solved }: { ws: Workspace; solved?: Workspace | null }
       className={cx(
         cellCls,
         "focus-ring rounded-md border bg-surface-2",
-        small && "h-6 text-xs sm:h-7 text-accent",
+        small && "!h-6 !text-xs text-accent sm:!h-7",
         state === "ok" ? "border-ok" : state === "bad" ? "border-bad" : "border-line",
       )}
     />
@@ -64,7 +74,7 @@ function ColumnGrid({ ws, solved }: { ws: Workspace; solved?: Workspace | null }
             {carry.map((v, i) => (
               <div key={i}>
                 {editable(v, (x) => setCarry((c) => c.map((y, j) => (j === i ? x : y))),
-                  checked && carries ? ((carries[i] ?? "") === v.trim() ? undefined : "bad") : undefined, true)}
+                  checked && carries && !operands.some((o) => o.includes(",")) ? ((carries[i] ?? "") === v.trim() ? undefined : "bad") : undefined, true)}
               </div>
             ))}
           </div>
@@ -106,7 +116,11 @@ function ColumnGrid({ ws, solved }: { ws: Workspace; solved?: Workspace | null }
           Borrar
         </Button>
         <span className="self-center text-xs text-muted">
-          {isMul ? "Escribe los productos parciales y el resultado." : "Fila pequeña superior: llevadas. Última fila: resultado."}
+          {isMul
+            ? "Escribe los productos parciales y el resultado."
+            : op === "-"
+              ? "Fila pequeña superior: lo que queda tras desagrupar. Última fila: resultado."
+              : "Fila pequeña superior: llevadas. Última fila: resultado."}
         </span>
       </div>
     </div>
@@ -200,6 +214,7 @@ export function Whiteboard({ workspace, solved }: { workspace: Workspace | null;
   const hasGrid = workspace && (workspace.type === "column" || workspace.type === "division");
   const [tab, setTab] = useState<"grid" | "canvas">(hasGrid ? "grid" : "canvas");
   const key = useMemo(() => JSON.stringify(workspace), [workspace]);
+  useEffect(() => setTab(hasGrid ? "grid" : "canvas"), [hasGrid, key]);
   return (
     <div className="rounded-2xl border border-line bg-surface p-4">
       <div className="mb-3 flex items-center gap-2">
