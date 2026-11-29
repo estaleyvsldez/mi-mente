@@ -1,7 +1,22 @@
 // Estructura general: navegación lateral (escritorio) / inferior (móvil) y rutas.
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { NavLink, Route, Routes } from "react-router-dom";
 import { Loading, cx } from "./components/ui";
+import { IS_WEB, onSaveState, type SaveState } from "./lib/webBridge";
+
+const SAVE_LABEL: Record<SaveState, string> = {
+  local: "Progreso guardado en este dispositivo",
+  saving: "Guardando tu progreso…",
+  saved: "✓ Progreso guardado",
+  error: "No se pudo guardar: revisa tu conexión",
+};
+
+function SaveBadge() {
+  const [s, setS] = useState<SaveState>("local");
+  useEffect(() => (IS_WEB ? onSaveState(setS) : undefined), []);
+  if (!IS_WEB) return null;
+  return <div className={cx("text-xs", s === "error" ? "text-bad" : s === "saved" ? "text-ok" : "text-muted")} role="status">{SAVE_LABEL[s]}</div>;
+}
 const Achievements = lazy(() => import("./pages/Achievements"));
 const BlockPage = lazy(() => import("./pages/BlockPage"));
 const Challenge = lazy(() => import("./pages/Challenge"));
@@ -81,11 +96,17 @@ export default function App() {
             </NavLink>
           ))}
         </nav>
+        <div className="mt-auto px-3 pt-4">
+          <SaveBadge />
+        </div>
       </aside>
       <div className="min-w-0 flex-1">
         <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-bg/90 px-4 py-3 backdrop-blur lg:hidden">
           <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-accent to-accent-2 font-black text-white">Σ</div>
           <span className="font-black">MATH LAB</span>
+          <span className="ml-2 min-w-0 truncate">
+            <SaveBadge />
+          </span>
           <NavLink to="/ajustes" className="ml-auto text-sm text-muted">
             ⚙
           </NavLink>

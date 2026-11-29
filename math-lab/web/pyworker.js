@@ -45,6 +45,11 @@ async function idbSet(key, value) {
 
 let py = null;
 let handle = null;
+// El hilo principal envía primero {type:"init", restore, cloud}: el guardado
+// restaurado (de claude.ai o null) y si se usa la nube para guardar.
+let initResolve;
+const initMsg = new Promise((r) => (initResolve = r));
+let useCloud = false;
 const progress = (msg) => postMessage({ type: "progress", msg });
 
 const ready = (async () => {
@@ -59,7 +64,9 @@ const ready = (async () => {
   const app = await (await fetch(base + "mathlab.wasm")).arrayBuffer();
   py.unpackArchive(app, "zip", { extractDir: "/app" });
   py.FS.mkdirTree("/data");
-  const saved = await idbGet("db");
+  const init = await initMsg;
+  useCloud = !!init.cloud;
+  const saved = init.restore || (useCloud ? null : await idbGet("db"));
   if (saved) py.FS.writeFile(DB_PATH, new Uint8Array(saved));
   progress("Preparando el currículo (280 temas)…");
   const bridge = await (await fetch(base + "bridge.py.txt")).text();
@@ -70,12 +77,15 @@ const ready = (async () => {
 
 let saving = Promise.resolve();
 onmessage = async (ev) => {
+  if (ev.data && ev.data.type === "init") return initResolve(ev.data);
   const { id, method, url, body } = ev.data;
   await ready;
   if (!handle) return postMessage({ id, status: 503, data: { detail: "El motor no pudo arrancar." } });
   const out = JSON.parse(handle(method, url, body === undefined ? "" : JSON.stringify(body)));
   postMessage({ id, status: out.status, data: out.data });
   if (method !== "GET") {
-    saving = saving.then(() => idbSet("db", py.FS.readFile(DB_PATH)));
+    const bytes = py.FS.readFile(DB_PATH);
+    if (useCloud) postMessage({ type: "db", bytes });
+    saving = saving.then(() => idbSet("db", bytes)); // copia local de respaldo
   }
 };
