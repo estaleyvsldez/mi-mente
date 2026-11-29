@@ -20,6 +20,8 @@ _Última actualización: 2026-11-28_
   pruebas del backend de extremo a extremo, TypeScript, e2e en navegador),
   CI en GitHub Actions y mesa de críticos (ronda 1 en `docs/quality/`).
 
+- **Versión web**: la app completa funciona dentro del navegador (Pyodide), publicada como enlace de claude.ai; `scripts/build_web.sh`.
+
 ## Pendiente / ideas (requieren tu aprobación)
 - Diferenciar más los niveles 1–3 en algunos generadores conceptuales (menor).
 - Observaciones de orden del pensum detectadas por los autores (no cambiadas):

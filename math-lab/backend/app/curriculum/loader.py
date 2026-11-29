@@ -79,6 +79,12 @@ class Curriculum:
 
 
 def _load_yaml(path: Path) -> dict:
+    # La versión web precompila el currículo a JSON (mucho más rápido en el navegador).
+    pre = path.with_suffix(".json")
+    if pre.exists():
+        import json
+
+        return json.loads(pre.read_text(encoding="utf-8"))
     with path.open(encoding="utf-8") as f:
         return yaml.safe_load(f)
 
@@ -90,7 +96,7 @@ def load(root: Path = ROOT) -> Curriculum:
     _ensure_loaded()
     cur = Curriculum()
     order = 0
-    for mod_dir in sorted(p for p in root.iterdir() if (p / "pensum.yaml").exists()):
+    for mod_dir in sorted(p for p in root.iterdir() if (p / "pensum.yaml").exists() or (p / "pensum.json").exists()):
         pensum = Pensum.model_validate(_load_yaml(mod_dir / "pensum.yaml"))
         mid = pensum.module.id
         cur.modules[mid] = pensum.module.model_dump()
@@ -98,7 +104,7 @@ def load(root: Path = ROOT) -> Curriculum:
         for bi, b in enumerate(pensum.blocks, start=1):
             lf = lessons_dir / f"{b.id}.yaml"
             bl = None
-            if lf.exists():
+            if lf.exists() or lf.with_suffix(".json").exists():
                 try:
                     bl = BlockLessons.model_validate(_load_yaml(lf))
                 except Exception as e:  # noqa: BLE001 — se informa el archivo exacto y se sigue validando

@@ -12,3 +12,5 @@ dist/
 engine/scratch_check.py
 frontend/test-results/
 frontend/playwright-report/
+web/dist/
+web/.cache/

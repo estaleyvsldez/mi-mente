@@ -1,4 +1,5 @@
 // Cliente HTTP y tipos de la API. Toda la comunicación con el backend pasa por aquí.
+import { IS_WEB, bridgeRequest } from "./webBridge";
 
 export class ApiError extends Error {
   status: number;
@@ -9,6 +10,14 @@ export class ApiError extends Error {
 }
 
 async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
+  if (IS_WEB) {
+    const r = await bridgeRequest(method, url, body);
+    if (r.status >= 400) {
+      const detail = (r.data as { detail?: unknown })?.detail;
+      throw new ApiError(r.status, typeof detail === "string" ? detail : "Error en el motor");
+    }
+    return r.data as T;
+  }
   const res = await fetch(url, {
     method,
     headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
