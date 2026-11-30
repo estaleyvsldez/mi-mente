@@ -19,7 +19,7 @@
 - **`stanley.contracts`:** `Protocol` de CORE, Model Router, Memory, Mission Engine, COMPUTER, DEV, QUANT, MEDIA y BRAIN LAB, más `ModuleRegistry`, que verifica el contrato. Ninguno está implementado (`not_implemented`).
 - **CLI:** `stanley backend serve | migrate | status`.
 - **`stanley dev verify`:** nueva comprobación «Backend (migraciones + escritura/lectura)».
-- **47 pruebas nuevas en `tests/backend/`**, incluida `test_server_process.py`: arranca uvicorn real, guarda, se reinicia y recupera los datos.
+- **46 pruebas nuevas en `tests/backend/`** (150 en total), incluida `test_server_process.py`: arranca uvicorn real, guarda, se reinicia y recupera los datos.
 - **Documentación:** `API_DOCUMENTATION.md`, `DATABASE.md`, `bloque-05/INFORME-BLOQUE-05.md` y `bloque-05/DEMOSTRACION.md`.
 - **CI:** `pip-audit` también sobre `runtime.lock.txt`.
 
@@ -35,6 +35,8 @@
 - Conexiones SQLite sin cerrar si el arranque fallaba; el apagado ahora tolera la caída de la base de datos.
 - Orden de los listados sin desempate (posible fallo intermitente en Windows).
 - Ejecución creada como `running` con `started_at` anterior a `created_at`.
+- **Windows:** las zonas horarias distintas de UTC se rechazaban porque Windows no trae la base de datos IANA. Se añade `tzdata` (solo en Windows, PEP 615). La CI de Windows lo detectó.
+- ruff 0.17 formatea también el código dentro de Markdown: se corrigió el ejemplo de `DATABASE.md` y el hook de formato de pre-commit ahora revisa también Markdown.
 
 ## [0.3.0] — 2026-11-30 · Bloque 4: herramientas de desarrollo e infraestructura
 
