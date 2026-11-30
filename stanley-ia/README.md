@@ -14,7 +14,9 @@ Plataforma personal de inteligencia artificial. Este directorio contiene el paqu
 
 ## Estado
 
-Bloque 3, etapa **E0** completada: núcleo mínimo con configuración, permisos N0–N3, auditoría encadenada, almacenamiento SQLite y línea de comandos. Ver [`docs/dev/arquitectura.md`](docs/dev/arquitectura.md).
+Bloque 3:
+- **E0** completada: núcleo mínimo con configuración, permisos N0–N3, auditoría encadenada, almacenamiento SQLite y línea de comandos. Ver [`docs/dev/arquitectura.md`](docs/dev/arquitectura.md).
+- **E1** completada: registro de 16 lenguajes, detección real de herramientas y plugins. Ver [`docs/dev/lenguajes.md`](docs/dev/lenguajes.md).
 
 ## Uso
 
@@ -30,6 +32,8 @@ python -m pip install -e ".[dev]"
 stanley dev doctor       # comprueba el núcleo
 stanley permissions      # acciones y niveles
 stanley audit verify     # integridad de la auditoría
+stanley dev languages    # capacidades reales de cada lenguaje
+stanley dev tools        # herramientas detectadas
 ```
 
 Los datos locales se guardan en `~/.stanley` (se puede cambiar con `STANLEY_HOME`). **Nunca** se suben al repositorio, que es público.

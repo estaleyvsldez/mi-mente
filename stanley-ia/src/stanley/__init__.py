@@ -1,6 +1,6 @@
 """STANLEY IA.
 
-Bloque 3 · Etapa E0: núcleo mínimo (configuración, permisos, auditoría y almacenamiento).
+Bloque 3 · E0: núcleo mínimo. E1: registro de lenguajes y herramientas.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

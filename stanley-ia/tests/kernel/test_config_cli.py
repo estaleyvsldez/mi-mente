@@ -74,3 +74,16 @@ def test_module_entrypoint_version() -> None:
     )
     assert result.returncode == 0
     assert __version__ in result.stdout
+
+
+def test_cli_languages_and_tools(capsys: pytest.CaptureFixture[str]) -> None:
+    import json
+
+    assert main(["dev", "languages", "--json"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    python = next(item for item in data if item["id"] == "python")
+    assert python["state"] in {"completo", "parcial"}  # quien ejecuta las pruebas tiene Python
+    assert len(data) == 16
+    assert main(["dev", "tools"]) == 0
+    out = capsys.readouterr().out
+    assert "sqlite" in out and "Instantánea guardada" in out
