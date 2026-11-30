@@ -74,8 +74,13 @@ stanley backend status                   # revisión actual frente a head
 ```python
 from alembic import command
 from stanley.backend.db.migrate import alembic_config
-command.revision(alembic_config("sqlite:///ruta/temporal.db"), message="descripción",
-                 autogenerate=True, rev_id="0002_descripcion")
+
+command.revision(
+    alembic_config("sqlite:///ruta/temporal.db"),
+    message="descripción",
+    autogenerate=True,
+    rev_id="0002_descripcion",
+)
 ```
 
 Después:

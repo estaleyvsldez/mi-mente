@@ -24,10 +24,10 @@ repos:
         stages: [pre-commit]
 
       - id: ruff-format
-        name: Formato (ruff format)
+        name: Formato (ruff format, también bloques de código en Markdown)
         entry: python -m ruff format --check --force-exclude
         language: system
-        types: [python]
+        types_or: [python, markdown]
         files: ^stanley-ia/
         stages: [pre-commit]
 
