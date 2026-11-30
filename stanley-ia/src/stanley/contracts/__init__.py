@@ -1,0 +1,204 @@
+"""Contratos de comunicación entre los módulos de STANLEY (versión 0.1).
+
+Solo **interfaces** (``Protocol``) y objetos de datos. **Ningún módulo está implementado**: el
+registro empieza vacío y la API informa de cada uno como ``not_implemented``. Cada bloque futuro
+implementará su contrato y lo registrará con :meth:`ModuleRegistry.register`; el registro
+comprueba que la implementación cumple la interfaz.
+
+Los contratos no dependen de FastAPI ni de la base de datos, para que los módulos puedan
+ejecutarse dentro del backend o como procesos aparte.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any, Literal, Protocol, runtime_checkable
+
+CONTRACT_VERSION = "0.1"
+
+
+# --- objetos de datos -----------------------------------------------------------------------
+@dataclass(frozen=True)
+class Message:
+    role: Literal["user", "assistant", "system", "tool"]
+    content: str
+
+
+@dataclass(frozen=True)
+class AssistantReply:
+    conversation_id: str
+    content: str
+    metadata: Mapping[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class CompletionRequest:
+    messages: Sequence[Message]
+    purpose: str = "general"
+    max_tokens: int = 1024
+    metadata: Mapping[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class CompletionResult:
+    content: str
+    model: str
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float | None = None
+
+
+@dataclass(frozen=True)
+class MemoryItem:
+    content: str
+    kind: str = "fact"
+    id: str | None = None
+    metadata: Mapping[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class MissionSpec:
+    title: str
+    goal: str
+    project_id: str | None = None
+    budget_usd: float | None = None
+
+
+@dataclass(frozen=True)
+class MissionStatus:
+    mission_id: str
+    state: Literal["draft", "approved", "running", "waiting_approval", "done", "failed"]
+    detail: str = ""
+
+
+@dataclass(frozen=True)
+class ComputerAction:
+    name: str
+    arguments: Mapping[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class ActionResult:
+    ok: bool
+    output: str = ""
+    error: str = ""
+
+
+@dataclass(frozen=True)
+class Report:
+    """Informe genérico (análisis, backtest, investigación, evaluación)."""
+
+    title: str
+    summary: str
+    data: Mapping[str, Any] = field(default_factory=dict)
+
+
+# --- contratos ------------------------------------------------------------------------------
+@runtime_checkable
+class CoreAssistant(Protocol):
+    def handle_message(self, conversation_id: str, text: str) -> AssistantReply: ...
+
+
+@runtime_checkable
+class ModelRouter(Protocol):
+    def complete(self, request: CompletionRequest) -> CompletionResult: ...
+    def available_models(self) -> Sequence[str]: ...
+
+
+@runtime_checkable
+class MemorySystem(Protocol):
+    def remember(self, item: MemoryItem) -> str: ...
+    def recall(self, query: str, limit: int = 5) -> Sequence[MemoryItem]: ...
+    def forget(self, item_id: str) -> bool: ...
+
+
+@runtime_checkable
+class MissionEngine(Protocol):
+    def submit(self, spec: MissionSpec) -> str: ...
+    def status(self, mission_id: str) -> MissionStatus: ...
+    def cancel(self, mission_id: str) -> bool: ...
+
+
+@runtime_checkable
+class ComputerAgent(Protocol):
+    def execute(self, action: ComputerAction) -> ActionResult: ...
+
+
+@runtime_checkable
+class DevService(Protocol):
+    def analyze(self, path: str) -> Report: ...
+    def run_tests(self, path: str) -> Report: ...
+
+
+@runtime_checkable
+class QuantService(Protocol):
+    def backtest(self, strategy: str, parameters: Mapping[str, Any]) -> Report: ...
+
+
+@runtime_checkable
+class MediaService(Protocol):
+    def research(self, topic: str) -> Report: ...
+
+
+@runtime_checkable
+class BrainLabService(Protocol):
+    def evaluate(self, model_name: str, suite: str) -> Report: ...
+
+
+@dataclass(frozen=True)
+class ModuleSpec:
+    name: str
+    description: str
+    contract: type[Any]
+
+
+MODULES: tuple[ModuleSpec, ...] = (
+    ModuleSpec("core", "STANLEY CORE: asistente, conversación y coordinación", CoreAssistant),
+    ModuleSpec("model_router", "Model Router: selección de modelos y presupuesto", ModelRouter),
+    ModuleSpec("memory", "Memory System: memoria a largo plazo", MemorySystem),
+    ModuleSpec("mission_engine", "Mission Engine: misiones de varios pasos", MissionEngine),
+    ModuleSpec("computer", "COMPUTER: agente de Windows", ComputerAgent),
+    ModuleSpec("dev", "STANLEY DEV: ingeniería de software", DevService),
+    ModuleSpec("quant", "STANLEY QUANT: análisis cuantitativo", QuantService),
+    ModuleSpec("media", "STANLEY MEDIA: investigación y contenido", MediaService),
+    ModuleSpec("brain_lab", "STANLEY BRAIN LAB: modelos propios", BrainLabService),
+)
+
+
+@dataclass(frozen=True)
+class ModuleInfo:
+    name: str
+    description: str
+    contract: str
+    status: Literal["not_implemented", "available"]
+
+
+class ModuleRegistry:
+    """Registro de implementaciones. Vacío en el Bloque 5: nada está implementado."""
+
+    def __init__(self, specs: Sequence[ModuleSpec] = MODULES) -> None:
+        self._specs = {spec.name: spec for spec in specs}
+        self._implementations: dict[str, object] = {}
+
+    def register(self, name: str, implementation: object) -> None:
+        spec = self._specs.get(name)
+        if spec is None:
+            raise KeyError(f"Módulo desconocido: {name!r}")
+        if not isinstance(implementation, spec.contract):
+            raise TypeError(f"La implementación no cumple el contrato {spec.contract.__name__}")
+        self._implementations[name] = implementation
+
+    def get(self, name: str) -> object | None:
+        return self._implementations.get(name)
+
+    def modules(self) -> list[ModuleInfo]:
+        return [
+            ModuleInfo(
+                spec.name,
+                spec.description,
+                f"{spec.contract.__name__} v{CONTRACT_VERSION}",
+                "available" if spec.name in self._implementations else "not_implemented",
+            )
+            for spec in self._specs.values()
+        ]

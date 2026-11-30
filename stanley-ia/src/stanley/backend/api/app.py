@@ -1,0 +1,126 @@
+"""Fábrica de la aplicación FastAPI.
+
+Al arrancar: aplica las migraciones pendientes (si ``auto_migrate``), comprueba que el esquema está
+al día y registra un evento ``startup`` en la base de datos y en la auditoría del núcleo.
+Al parar: registra ``shutdown`` y cierra las conexiones.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+
+from stanley import __version__
+from stanley.backend.api.errors import install_error_handlers
+from stanley.backend.api.middleware import install_middleware
+from stanley.backend.api.routers import configuration, projects, runs, system, users
+from stanley.backend.api.state import AppState
+from stanley.backend.config import API_VERSION, BackendSettings
+from stanley.backend.db import Database
+from stanley.backend.db.migrate import current_revision, head_revision, upgrade
+from stanley.backend.services.system import SystemEventService
+from stanley.contracts import ModuleRegistry
+from stanley.kernel import AuditLog, ConfigError
+
+API_PREFIX = f"/api/{API_VERSION}"
+logger = logging.getLogger("stanley.backend")
+
+
+def _startup(state: AppState) -> None:
+    if state.settings.auto_migrate:
+        upgrade(state.db)
+    revision, head = current_revision(state.db), head_revision()
+    if revision != head:
+        raise ConfigError(
+            f"El esquema de la base de datos ({revision}) no está al día ({head}). "
+            "Ejecuta: stanley backend migrate"
+        )
+    with state.db.transaction() as session:
+        events = SystemEventService(session)
+        count = events.count("startup") + 1
+        details = {"version": __version__, "schema": revision, "startup_number": count}
+        events.record("startup", "Backend iniciado", details)
+    state.audit.append("backend.start", "backend", {"version": __version__, "schema": revision})
+
+
+def _shutdown(state: AppState) -> None:
+    """Apagado tolerante a fallos: aunque la BD no responda, se cierran las conexiones."""
+    try:
+        with state.db.transaction() as session:
+            uptime = round(state.uptime_seconds, 1)
+            details = {"uptime_s": uptime}
+            SystemEventService(session).record("shutdown", "Backend detenido", details)
+    except Exception:  # la BD puede haber caído: se registra y se sigue cerrando
+        logger.exception("No se pudo registrar el evento de parada")
+    finally:
+        state.audit.append("backend.stop", "backend", {})
+        state.db.dispose()
+
+
+def create_app(settings: BackendSettings | None = None) -> FastAPI:
+    cfg = settings or BackendSettings.load()
+    cfg.kernel.ensure_dirs()
+    state = AppState(
+        settings=cfg,
+        db=Database(cfg.database_url),
+        audit=AuditLog(cfg.kernel.audit_path),
+        modules=ModuleRegistry(),
+    )
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        try:
+            _startup(state)
+        except BaseException:
+            state.db.dispose()  # no dejar conexiones abiertas si el arranque falla
+            raise
+        try:
+            yield
+        finally:
+            _shutdown(state)
+
+    app = FastAPI(
+        title="STANLEY IA — backend",
+        version=__version__,
+        description="API REST del backend de STANLEY IA (Bloque 5).",
+        docs_url="/api/docs",
+        redoc_url=None,
+        openapi_url="/api/openapi.json",
+        lifespan=lifespan,
+    )
+    app.state.stanley = state
+
+    install_error_handlers(app)
+    install_middleware(
+        app,
+        rate_limit_per_minute=cfg.rate_limit_per_minute,
+        max_body_bytes=cfg.max_body_bytes,
+        api_token=cfg.api_token,
+        audit=state.audit,
+    )
+    if cfg.cors_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=list(cfg.cors_origins),
+            allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+            allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+            allow_credentials=False,
+            max_age=600,
+        )
+
+    for module in (system, users, projects, runs, configuration):
+        app.include_router(module.router, prefix=API_PREFIX)
+
+    @app.get("/api", tags=["sistema"], summary="Versiones de la API disponibles")
+    def api_versions(request: Request) -> dict[str, Any]:
+        return {
+            "data": {"versions": [API_VERSION], "current": API_VERSION, "docs": "/api/docs"},
+            "meta": {"request_id": getattr(request.state, "request_id", None)},
+        }
+
+    return app

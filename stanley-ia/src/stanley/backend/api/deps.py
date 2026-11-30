@@ -1,0 +1,60 @@
+"""Dependencias de FastAPI.
+
+IMPORTANTE (comprobado en FastAPI 0.165): el código de salida de una dependencia con ``yield`` se
+ejecuta DESPUÉS de enviar la respuesta. Por eso las transacciones NO se confirman en una
+dependencia: cada endpoint usa ``with uow.transaction() as session:`` y el commit ocurre antes de
+construir la respuesta. Así, un fallo al guardar nunca produce un falso 2xx.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from typing import Annotated
+
+from fastapi import Depends, Query, Request
+from sqlalchemy.orm import Session
+
+from stanley.backend.api.state import AppState
+from stanley.backend.repositories import MAX_LIMIT
+from stanley.backend.services.context import RequestContext
+
+
+def get_state(request: Request) -> AppState:
+    state: AppState = request.app.state.stanley
+    return state
+
+
+@dataclass
+class UnitOfWork:
+    state: AppState
+    ctx: RequestContext
+
+    @contextmanager
+    def transaction(self) -> Iterator[Session]:
+        with self.state.db.transaction() as session:
+            yield session
+
+
+def get_uow(request: Request, state: Annotated[AppState, Depends(get_state)]) -> UnitOfWork:
+    ctx = RequestContext(actor="api", request_id=getattr(request.state, "request_id", None))
+    return UnitOfWork(state, ctx)
+
+
+@dataclass(frozen=True)
+class Pagination:
+    limit: int
+    offset: int
+
+
+def get_pagination(
+    limit: Annotated[int, Query(ge=1, le=MAX_LIMIT, description="Máximo de elementos")] = 50,
+    offset: Annotated[int, Query(ge=0, le=1_000_000, description="Elementos a saltar")] = 0,
+) -> Pagination:
+    return Pagination(limit, offset)
+
+
+UoW = Annotated[UnitOfWork, Depends(get_uow)]
+Page = Annotated[Pagination, Depends(get_pagination)]
+State = Annotated[AppState, Depends(get_state)]

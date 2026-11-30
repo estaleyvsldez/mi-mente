@@ -1,6 +1,7 @@
-# CI de STANLEY IA (Bloque 4).
+# CI de STANLEY IA (Bloques 4 y 5).
 #   quality  · Ubuntu y Windows × Python 3.12 y 3.13: dependencias bloqueadas, lint, formato,
-#              tipos, pruebas con cobertura (umbral 85 %) e informes como artefactos.
+#              tipos, pruebas con cobertura (umbral 85 %) e informes como artefactos. Incluye
+#              la prueba del backend REAL: arranca uvicorn, guarda, reinicia y recupera datos.
 #   security · auditoría de vulnerabilidades (pip-audit) y detección de secretos.
 #   setup    · ejecuta de verdad los scripts de instalación en Windows y Linux.
 name: stanley-ci
@@ -83,8 +84,10 @@ jobs:
           python-version: "3.12"
       - name: Instalar dependencias bloqueadas
         run: python -m pip install --require-hashes -r stanley-ia/requirements/dev.lock.txt
-      - name: Vulnerabilidades conocidas (pip-audit)
-        run: python -m pip_audit --strict --require-hashes -r stanley-ia/requirements/dev.lock.txt --progress-spinner off
+      - name: Vulnerabilidades conocidas (pip-audit, desarrollo + ejecución)
+        run: |
+          python -m pip_audit --strict --require-hashes -r stanley-ia/requirements/dev.lock.txt --progress-spinner off
+          python -m pip_audit --strict --require-hashes -r stanley-ia/requirements/runtime.lock.txt --progress-spinner off
       - name: Secretos (detect-secrets sobre todos los archivos rastreados)
         run: python -m pre_commit run detect-secrets --all-files
 

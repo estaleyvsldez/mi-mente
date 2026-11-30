@@ -253,6 +253,33 @@ class Verifier:
                 return Check("kernel", "Núcleo (almacenamiento + auditoría)", Status.OK, "OK")
         return Check("kernel", "Núcleo (almacenamiento + auditoría)", Status.FAIL, "falló")
 
+    def check_backend(self) -> Check:
+        """Migra una BD temporal y guarda y lee un registro con los servicios del backend."""
+        from stanley.backend.db import Database
+        from stanley.backend.db.migrate import current_revision, head_revision, upgrade
+        from stanley.backend.schemas.system import SettingWrite
+        from stanley.backend.services.context import RequestContext
+        from stanley.backend.services.system import SettingService
+
+        title = "Backend (migraciones + escritura/lectura)"
+        with tempfile.TemporaryDirectory(prefix="stanley-verify-db-") as tmp:
+            db = Database(f"sqlite:///{(Path(tmp) / 'verify.db').as_posix()}")
+            try:
+                upgrade(db)
+                with db.transaction() as session:
+                    SettingService(session, RequestContext("verify")).put(
+                        "verify.probe", SettingWrite(value={"ok": True})
+                    )
+                with db.transaction() as session:
+                    value = SettingService(session, RequestContext("verify")).get("verify.probe")
+                    stored = value.value
+                revision = current_revision(db)
+            finally:
+                db.dispose()
+        if stored == {"ok": True} and revision == head_revision():
+            return Check("backend", title, Status.OK, f"esquema {revision}")
+        return Check("backend", title, Status.FAIL, f"esquema {revision}, lectura {stored!r}")
+
     def quality_checks(self) -> list[Check]:
         commands = (
             ("ruff", "Lint (ruff)", ["ruff", "check", "."]),
@@ -286,6 +313,7 @@ class Verifier:
             self.check_hooks(),
             self.check_env_file(),
             self.check_kernel(),
+            self.check_backend(),
         ]
         if self.full:
             checks.extend(self.quality_checks())

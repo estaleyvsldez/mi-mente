@@ -15,18 +15,26 @@ Comandos de la etapa E1:
 Bloque 4:
 
 * ``stanley dev verify [--full] [--json] [--report RUTA]`` validación del entorno de desarrollo
+
+Bloque 5 (backend):
+
+* ``stanley backend serve [--host H] [--port P]`` arranca la API (Ctrl+C para detenerla)
+* ``stanley backend migrate [--revision R]``       aplica migraciones de la base de datos
+* ``stanley backend status``                       revisión del esquema y filas por tabla
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from stanley import __version__
+from stanley.backend.config import BackendSettings
 from stanley.devenv.verify import Status, Verifier, find_project_dir, summarize, to_markdown
 from stanley.kernel import Kernel, StanleyError
 from stanley.kernel.env import default_env_file, load_dotenv
@@ -142,6 +150,64 @@ def _cmd_verify(kernel: Kernel, args: argparse.Namespace) -> int:
     return 1 if totals[Status.FAIL.value] else 0
 
 
+def _backend_settings(args: argparse.Namespace) -> BackendSettings:
+    overrides = {
+        key: str(value)
+        for key, value in (
+            ("STANLEY_API_HOST", getattr(args, "host", None)),
+            ("STANLEY_API_PORT", getattr(args, "port", None)),
+        )
+        if value is not None
+    }
+    return BackendSettings.load({**os.environ, **overrides})
+
+
+def _cmd_backend_serve(kernel: Kernel, args: argparse.Namespace) -> int:
+    from stanley.backend.server import serve
+
+    settings = _backend_settings(args)
+    print(f"STANLEY backend en http://{settings.host}:{settings.port}  (docs: /api/docs)")
+    serve(settings)
+    return 0
+
+
+def _cmd_backend_migrate(kernel: Kernel, args: argparse.Namespace) -> int:
+    from stanley.backend.db import Database
+    from stanley.backend.db.migrate import current_revision, upgrade
+
+    db = Database(_backend_settings(args).database_url)
+    try:
+        before = current_revision(db)
+        upgrade(db, args.revision)
+        after = current_revision(db)
+    finally:
+        db.dispose()
+    kernel.audit.append("backend.migrate", "cli", {"from": before, "to": after})
+    print(f"Migración: {before or '(vacía)'} -> {after}")
+    return 0
+
+
+def _cmd_backend_status(kernel: Kernel, args: argparse.Namespace) -> int:
+    from stanley.backend.db import Database
+    from stanley.backend.db.migrate import current_revision, head_revision
+    from stanley.backend.services.system import table_counts
+
+    settings = _backend_settings(args)
+    db = Database(settings.database_url)
+    try:
+        latency = db.ping()
+        revision, head = current_revision(db), head_revision()
+        print(f"Base de datos : {settings.public_view()['database_engine']} ({latency:.1f} ms)")
+        print(f"Esquema       : {revision or '(sin migrar)'} / head {head}")
+        if revision == head:
+            with db.transaction() as session:
+                for table, count in table_counts(session).items():
+                    print(f"  {table:<16} {count}")
+    finally:
+        db.dispose()
+    return 0 if revision == head else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="stanley", description="STANLEY IA")
     parser.add_argument("--version", action="version", version=f"stanley {__version__}")
@@ -163,6 +229,14 @@ def build_parser() -> argparse.ArgumentParser:
     audit_sub = audit.add_subparsers(dest="audit_command")
     audit_sub.add_parser("verify", help="Verifica la integridad del registro")
     sub.add_parser("permissions", help="Lista las acciones y sus niveles")
+    backend = sub.add_parser("backend", help="Backend: API y base de datos")
+    backend_sub = backend.add_subparsers(dest="backend_command")
+    serve = backend_sub.add_parser("serve", help="Arranca la API")
+    serve.add_argument("--host", help="Interfaz (por defecto 127.0.0.1)")
+    serve.add_argument("--port", type=int, help="Puerto (por defecto 8765)")
+    migrate = backend_sub.add_parser("migrate", help="Aplica migraciones")
+    migrate.add_argument("--revision", default="head", help="Revisión destino (head)")
+    backend_sub.add_parser("status", help="Estado de la base de datos")
     return parser
 
 
@@ -174,10 +248,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         ("dev", "languages"): _cmd_languages,
         ("dev", "tools"): _cmd_tools,
         ("dev", "verify"): _cmd_verify,
+        ("backend", "serve"): _cmd_backend_serve,
+        ("backend", "migrate"): _cmd_backend_migrate,
+        ("backend", "status"): _cmd_backend_status,
         ("audit", "verify"): _cmd_audit_verify,
         ("permissions", None): _cmd_permissions,
     }
-    key = (args.command, getattr(args, "dev_command", None) or getattr(args, "audit_command", None))
+    sub_command = (
+        getattr(args, "dev_command", None)
+        or getattr(args, "audit_command", None)
+        or getattr(args, "backend_command", None)
+    )
+    key = (args.command, sub_command)
     handler = handlers.get(key)
     if handler is None:
         parser.print_help()
