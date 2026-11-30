@@ -1,0 +1,50 @@
+# CI de STANLEY IA: pruebas en Linux y Windows con Python 3.12 y 3.13.
+# Solo se ejecuta cuando cambian archivos de stanley-ia/ o este flujo.
+name: stanley-ci
+
+on:
+  push:
+    paths:
+      - "stanley-ia/**"
+      - ".github/workflows/stanley-ci.yml"
+  pull_request:
+    paths:
+      - "stanley-ia/**"
+      - ".github/workflows/stanley-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} · Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.12", "3.13"]
+    defaults:
+      run:
+        working-directory: stanley-ia
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Instalar el paquete y las herramientas de desarrollo
+        run: python -m pip install -e ".[dev]"
+      - name: Lint (ruff)
+        run: python -m ruff check .
+      - name: Formato (ruff format)
+        run: python -m ruff format --check .
+      - name: Tipos (mypy estricto)
+        run: python -m mypy
+      - name: Pruebas (pytest)
+        run: python -m pytest -q
+      - name: Comprobación del núcleo (stanley dev doctor)
+        run: stanley dev doctor
+        env:
+          STANLEY_HOME: ${{ runner.temp }}/stanley-home
