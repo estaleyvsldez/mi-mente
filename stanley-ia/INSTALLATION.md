@@ -93,6 +93,17 @@ stanley dev languages       # lenguajes con soporte real en tu equipo
 
 En el Dell es normal que `stanley dev languages` muestre muchos lenguajes como **sin herramienta**: solo se instalarán las que un bloque necesite.
 
+### Probar el backend (Bloque 5)
+
+```powershell
+stanley backend serve            # deja esta ventana abierta; Ctrl+C para detenerlo
+# en otra ventana de PowerShell:
+Invoke-RestMethod http://127.0.0.1:8765/api/v1/health
+start http://127.0.0.1:8765/api/docs   # documentación interactiva en el navegador
+```
+
+La base de datos se crea sola en `%UserProfile%\.stanley\stanley-backend.db`. El backend solo escucha en `127.0.0.1`: no es accesible desde otros equipos. Detalles en [API_DOCUMENTATION.md](API_DOCUMENTATION.md) y [DATABASE.md](DATABASE.md).
+
 ## 6. Ajustes recomendados para el Dell (no se aplican automáticamente)
 
 - **Calor:**

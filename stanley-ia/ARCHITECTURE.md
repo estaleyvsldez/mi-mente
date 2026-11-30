@@ -2,7 +2,7 @@
 
 Índice técnico del proyecto: qué existe hoy, cómo encaja y cómo crecerá. El diseño completo y razonado está en [`bloque-01/INFORME-BLOQUE-01.md`](bloque-01/INFORME-BLOQUE-01.md); el detalle de cada subsistema, en [`docs/dev/`](docs/dev/).
 
-## 1. Estado actual (versión 0.3.0)
+## 1. Estado actual (versión 0.4.0)
 
 | Subsistema | Módulo | Estado | Documento |
 |---|---|---|---|
@@ -10,16 +10,28 @@
 | Carga de `.env` | `stanley.kernel.env` | Implementado y probado (Bloque 4) | [DEVELOPMENT.md §5](DEVELOPMENT.md) |
 | Catálogo de lenguajes y herramientas, plugins y detección | `stanley.catalog`, `stanley.languages`, `stanley.tools`, `stanley.plugins` | Implementado y probado (Bloque 3, E1) | [docs/dev/lenguajes.md](docs/dev/lenguajes.md) |
 | Validación del entorno | `stanley.devenv` | Implementado y probado (Bloque 4) | [DEVELOPMENT.md](DEVELOPMENT.md) |
-| CLI | `stanley.cli` | `--version`, `dev doctor/languages/tools/verify`, `audit verify`, `permissions` | [README.md](README.md) |
+| **Backend: API REST v1** | `stanley.backend.api` | Implementado y probado con el servidor real (Bloque 5) | [API_DOCUMENTATION.md](API_DOCUMENTATION.md) |
+| **Backend: persistencia** | `stanley.backend.db`, `repositories`, `services` | 10 tablas, Alembic, transacciones (Bloque 5) | [DATABASE.md](DATABASE.md) |
+| **Contratos entre módulos** | `stanley.contracts` | Solo interfaces: los 9 módulos aparecen como `not_implemented` | [API_DOCUMENTATION.md §6](API_DOCUMENTATION.md) |
+| CLI | `stanley.cli` | `--version`, `dev doctor/languages/tools/verify`, `audit verify`, `permissions`, `backend serve/migrate/status` | [README.md](README.md) |
 | Sandbox, análisis, pruebas, edición, depuración, evaluación, modelos | — | **Pendiente** (Bloque 3, E2–E8) | [bloque-03/PLAN-BLOQUE-03.md](bloque-03/PLAN-BLOQUE-03.md) |
-| Backend, frontend, memoria, Model Router, agentes, departamentos | — | **Pendiente** (bloques posteriores) | Bloque 1 |
+| Frontend, memoria, Model Router, agentes, departamentos | — | **Pendiente**: sus contratos ya existen | Bloque 1 |
 
 ```mermaid
 flowchart TB
+  CLIENT[Cliente HTTP / futuro frontend] -->|HTTPS local + JSON| API
   CLI[stanley CLI] --> DEV[devenv: verify]
   CLI --> SVC[tools.service]
+  CLI -->|backend serve/migrate/status| API
+  subgraph BE[backend]
+    API[api: routers v1 + middleware + errores] --> SERV[services: lógica + actividad]
+    SERV --> REPO[repositories: SQLAlchemy]
+    REPO --> DB[(SQLite → PostgreSQL)]
+    MIG[Alembic] --> DB
+    API --> CON[contracts: 9 módulos, not_implemented]
+  end
   SVC --> CAT[catalog + languages + plugins]
-  SVC --> DISC[tools.discovery]
+  API --> K
   DEV --> K
   SVC --> K
   subgraph K[kernel]
@@ -28,6 +40,19 @@ flowchart TB
     STO[(DocumentStore: SQLite)]
   end
 ```
+
+Capas del backend y responsabilidad única de cada una:
+
+| Capa | Paquete | Responsabilidad |
+|---|---|---|
+| API | `backend/api/routers/*` | HTTP: rutas, validación (Pydantic), códigos de estado, sobre de respuesta |
+| Middleware | `backend/api/middleware.py` | `request_id`, cabeceras de seguridad, límite de peticiones, token, tamaño del cuerpo |
+| Errores | `backend/api/errors.py`, `backend/errors.py` | Traducción centralizada a `{"error": …}` sin filtrar datos |
+| Esquemas | `backend/schemas/*` | Contratos de entrada y salida; rechazo de secretos y de campos desconocidos |
+| Servicios | `backend/services/*` | Reglas de negocio, borrado controlado, máquina de estados, registro de actividad |
+| Repositorios | `backend/repositories/*` | Consultas sin SQL escrito a mano; integridad → 409 |
+| Base de datos | `backend/db/*`, `backend/migrations/*` | Modelos, sesiones, transacciones, migraciones |
+| Configuración | `backend/config.py` | `BackendSettings` sobre `kernel.Settings` + `.env`; vista pública sin secretos |
 
 **Principios** (vigentes desde el Bloque 1):
 1. Monolito modular.
@@ -55,14 +80,15 @@ Cada incorporación entra por un **punto de extensión ya definido**, sin rehace
 
 | Elemento futuro | Punto de extensión | Condición previa / restricción del Dell |
 |---|---|---|
-| **Servicios locales (backend)** | Paquete `stanley.api` (FastAPI) que usa `Kernel` para permisos, auditoría y almacenamiento | Ligero: un proceso de pocos cientos de MB |
-| **Bases de datos** | Nueva implementación de `DocumentStore` (`PostgresStore`, `jsonb`) + migración | PostgreSQL nativo o en WSL2; mismas pruebas de contrato que `SQLiteStore` |
+| **Servicios locales (backend)** | **Hecho (Bloque 5):** `stanley.backend`. Un proceso uvicorn ligero en `127.0.0.1` | Medido en el contenedor: arranque en menos de 1 s |
+| **Bases de datos** | `STANLEY_DATABASE_URL=postgresql+psycopg://…` + `pip install .[postgres]` + `stanley backend migrate`. El núcleo: `PostgresStore` para `DocumentStore` | PostgreSQL nativo o en WSL2. **No probado aún contra un servidor real** |
 | **Modelos de IA** | Interfaz de modelos y Model Router (Bloque 3, E7, y Bloque 1) | Inferencia por API o en la nube. En local, solo modelos pequeños cuantizados y en sesiones cortas (riesgo térmico) |
 | **GPU / CUDA** | Proveedores de cómputo remoto (alquiler por horas) detrás de la misma interfaz | **La Iris Xe no admite CUDA.** No se instala CUDA en el Dell. Se activará solo si hay una GPU NVIDIA compatible (comprobable con `stanley dev tools` → `nvidia-smi`) |
 | **Contenedores** | Motor de sandbox intercambiable (`bwrap` / `docker` / `local`, Bloque 3 E2) | **Docker no se instala** hasta que se demuestre necesario: consume RAM y genera calor. Primero bubblewrap en WSL2 |
 | **APIs externas** | Adaptadores detrás de interfaces + secretos en `.env` / almacén de credenciales; acciones externas = N3 | Límites de gasto en el router; nunca claves en Git |
 | **Sistemas distribuidos** | Cola de trabajos en PostgreSQL (`SKIP LOCKED`) e idempotencia | Sin Redis ni Kafka hasta que haya una necesidad medida |
-| **Agentes autónomos** | Contratos de STANLEY CODER (Bloque 3, E7) + motor de agentes (bloque posterior) sobre `PermissionGuard` | Toda acción con efecto pasa por permisos y auditoría |
+| **Agentes autónomos** | `stanley.contracts` (CORE, Mission Engine, COMPUTER…) + contratos de STANLEY CODER (Bloque 3, E7) sobre `PermissionGuard` | Toda acción con efecto pasa por permisos y auditoría |
+| **Módulos de STANLEY** | Implementar el `Protocol` de `stanley.contracts` y registrarlo con `ModuleRegistry.register()` (comprueba el contrato) | Cada módulo en su bloque |
 | **Nuevos lenguajes y herramientas** | Plugins (`stanley.plugins`) | Ya disponible: [docs/dev/nuevo-lenguaje.md](docs/dev/nuevo-lenguaje.md) |
 
 ## 4. Restricciones de hardware asumidas

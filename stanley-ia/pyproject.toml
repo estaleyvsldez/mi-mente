@@ -16,6 +16,8 @@ dependencies = [
     "sqlalchemy>=2.1",
     "alembic>=1.13",
     "uvicorn>=0.30",
+    # Windows no trae la base de datos de zonas horarias IANA: zoneinfo la toma de tzdata (PEP 615)
+    "tzdata>=2024.1; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]

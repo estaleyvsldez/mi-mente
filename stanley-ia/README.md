@@ -10,12 +10,15 @@ Plataforma personal de inteligencia artificial. Este directorio contiene el paqu
 | `src/stanley/` | Código del paquete |
 | `tests/` | Pruebas automáticas |
 | `bloque-04/` | Informe del entorno de desarrollo |
+| `bloque-05/` | Informe y demostración del backend |
 | `docs/dev/` | Documentación técnica por subsistema |
 | `scripts/` | Instalación del entorno (`setup-dev.ps1`, `setup-dev.sh`) |
-| `requirements/dev.lock.txt` | Dependencias de desarrollo bloqueadas (con hashes) |
+| `requirements/*.lock.txt` | Dependencias bloqueadas con hashes (`dev` y `runtime`) |
 | [`INSTALLATION.md`](INSTALLATION.md) | Cómo instalar el entorno (Windows / Linux) |
 | [`DEVELOPMENT.md`](DEVELOPMENT.md) | Estándares, Git, dependencias, pruebas, depuración, recuperación |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Arquitectura actual y puntos de extensión |
+| [`API_DOCUMENTATION.md`](API_DOCUMENTATION.md) | API REST v1: convenciones, errores, 39 endpoints, contratos |
+| [`DATABASE.md`](DATABASE.md) | Tablas, relaciones, transacciones, migraciones, copias de seguridad |
 | [`CHANGELOG.md`](CHANGELOG.md) | Registro de cambios |
 
 ## Estado
@@ -26,6 +29,13 @@ Bloque 3:
 - E2–E8 pendientes (ver [`bloque-03/PLAN-BLOQUE-03.md`](bloque-03/PLAN-BLOQUE-03.md)).
 
 Bloque 4: entorno de desarrollo reproducible, con dependencias bloqueadas, hooks de Git, CI ampliada, protección de secretos y `stanley dev verify`. Ver [`bloque-04/INFORME-BLOQUE-04.md`](bloque-04/INFORME-BLOQUE-04.md).
+
+Bloque 5: **backend** con FastAPI, SQLAlchemy 2.1, Alembic y SQLite (PostgreSQL preparado):
+- API REST v1 con 39 endpoints y 10 tablas;
+- contratos para 9 módulos futuros, todos marcados como no implementados;
+- **demostración real**: arranca, guarda, se reinicia y recupera los datos.
+
+Ver [`bloque-05/INFORME-BLOQUE-05.md`](bloque-05/INFORME-BLOQUE-05.md).
 
 ## Uso rápido
 
@@ -46,6 +56,10 @@ stanley dev languages        # capacidades reales de cada lenguaje
 stanley dev tools            # herramientas detectadas
 stanley permissions          # acciones y niveles de permiso
 stanley audit verify         # integridad de la auditoría
+
+stanley backend serve        # API en http://127.0.0.1:8765  (docs: /api/docs; Ctrl+C para parar)
+stanley backend migrate      # migraciones de la base de datos
+stanley backend status       # esquema y filas por tabla
 ```
 
 Los datos locales se guardan en `~/.stanley` (se puede cambiar con `STANLEY_HOME`). **Nunca** se suben al repositorio, que es público. La configuración local va en `.env` (plantilla: `.env.example`).

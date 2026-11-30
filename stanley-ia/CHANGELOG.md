@@ -1,5 +1,41 @@
 # Registro de cambios
 
+## [0.4.0] — 2026-11-30 · Bloque 5: backend y sistema de bases de datos
+
+### Añadido
+- **Dependencias de ejecución** (las primeras del paquete): FastAPI 0.165, Pydantic 2.14, SQLAlchemy 2.1, Alembic 1.20 y Uvicorn 0.55. Extra opcional `[postgres]`; httpx en desarrollo. Nuevo `requirements/runtime.lock.txt`.
+- **`stanley.backend.config`:** `BackendSettings` sobre `kernel.Settings` y `.env`. Valida el host (sin token no se escucha fuera de `127.0.0.1`), el token (24 caracteres como mínimo), CORS (sin `*`), los límites y la URL de la base de datos. Ofrece una vista pública sin secretos.
+- **`stanley.backend.db`:**
+  - 10 tablas: configuración, usuarios, perfiles, proyectos, tareas, ejecuciones, resultados, actividad, configuración de modelos y eventos del sistema;
+  - UUID, fechas UTC (`UTCDateTime`), enums con CHECK, claves foráneas con `CASCADE`/`RESTRICT`/`SET NULL`, índices y convención de nombres;
+  - `Database`: SQLite con claves foráneas, WAL y `busy_timeout`; transacciones con *rollback*; errores de conexión → `DatabaseUnavailableError`.
+- **Alembic:** migración `0001_inicial` (generada automáticamente y revisada), uso programático (`upgrade`, `downgrade`, `current_revision`, `head_revision`) y `env.py` con *batch mode* para SQLite.
+- **Capas:** `repositories` (genérico, sin SQL manual, integridad → 409), `schemas` (Pydantic: `extra="forbid"`, límites, rechazo de secretos, JSON de 64 KB como máximo) y `services` (borrado controlado, máquina de estados de ejecuciones, actividad en la misma transacción).
+- **API REST v1** (`/api/v1`, 39 endpoints):
+  - salud, versión, estado, módulos, actividad, eventos, usuarios y perfiles, proyectos, tareas, ejecuciones y resultados, configuración y configuración de modelos;
+  - OpenAPI en `/api/docs`;
+  - sobre `{data, meta}` y errores `{error, meta}` centralizados.
+- **Middleware:** `X-Request-ID`, cabeceras de seguridad, límite de peticiones por cliente (429 + `Retry-After`), token Bearer opcional (comparación en tiempo constante, fallos auditados) y límite de tamaño del cuerpo (413/411).
+- **`stanley.contracts`:** `Protocol` de CORE, Model Router, Memory, Mission Engine, COMPUTER, DEV, QUANT, MEDIA y BRAIN LAB, más `ModuleRegistry`, que verifica el contrato. Ninguno está implementado (`not_implemented`).
+- **CLI:** `stanley backend serve | migrate | status`.
+- **`stanley dev verify`:** nueva comprobación «Backend (migraciones + escritura/lectura)».
+- **47 pruebas nuevas en `tests/backend/`**, incluida `test_server_process.py`: arranca uvicorn real, guarda, se reinicia y recupera los datos.
+- **Documentación:** `API_DOCUMENTATION.md`, `DATABASE.md`, `bloque-05/INFORME-BLOQUE-05.md` y `bloque-05/DEMOSTRACION.md`.
+- **CI:** `pip-audit` también sobre `runtime.lock.txt`.
+
+### Cambiado
+- `.env.example` incluye las variables del backend.
+- README, ARCHITECTURE y DEVELOPMENT actualizados.
+
+### Corregido (durante el bloque)
+- **Commit tras la respuesta:** en FastAPI 0.165 el cierre de una dependencia con `yield` se ejecuta después de responder; un commit fallido habría devuelto un 200 falso. Ahora se confirma en el endpoint antes de responder.
+- Métodos `list` que tapaban el tipo `list` (detectado por mypy): renombrados a `page` y `list_page`.
+- Tipado de `Select` en SQLAlchemy 2.1; requisito subido a `sqlalchemy>=2.1`.
+- La migración autogenerada referenciaba un tipo propio sin importarlo; ahora usa `sa.DateTime(timezone=True)`.
+- Conexiones SQLite sin cerrar si el arranque fallaba; el apagado ahora tolera la caída de la base de datos.
+- Orden de los listados sin desempate (posible fallo intermitente en Windows).
+- Ejecución creada como `running` con `started_at` anterior a `created_at`.
+
 ## [0.3.0] — 2026-11-30 · Bloque 4: herramientas de desarrollo e infraestructura
 
 ### Añadido

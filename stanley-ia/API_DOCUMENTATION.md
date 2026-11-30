@@ -1,0 +1,178 @@
+# Documentación de la API — STANLEY IA backend
+
+**Versión de la API:** `v1` · **Paquete:** 0.4.0 · **Base:** `http://127.0.0.1:8765/api/v1`
+
+La documentación interactiva se genera sola desde el código:
+- **Swagger UI:** `http://127.0.0.1:8765/api/docs`
+- **Esquema OpenAPI:** `http://127.0.0.1:8765/api/openapi.json`
+
+Este documento resume las convenciones. La tabla de endpoints se generó a partir de ese esquema OpenAPI.
+
+## 1. Iniciar, detener y comprobar
+
+```bash
+stanley backend serve                 # http://127.0.0.1:8765 (Ctrl+C para detener)
+stanley backend serve --port 9000     # otro puerto
+stanley backend migrate               # aplica migraciones (también se hace al arrancar)
+stanley backend status                # esquema y filas por tabla (con el servidor parado o en marcha)
+curl http://127.0.0.1:8765/api/v1/health
+```
+
+Ctrl+C hace una **parada ordenada**: registra el evento `shutdown` en la base de datos y cierra las conexiones.
+
+## 2. Convenciones
+
+### Versionado
+- Todas las rutas van bajo `/api/v1`. `GET /api` lista las versiones disponibles.
+- Un cambio incompatible creará `/api/v2` sin romper `v1`.
+
+### Respuestas correctas
+
+```json
+{
+  "data": { "...": "..." },
+  "meta": { "request_id": "8653aade…", "api_version": "v1", "total": 12, "limit": 50, "offset": 0 }
+}
+```
+
+`total`, `limit` y `offset` solo tienen valor en los listados.
+
+### Errores (siempre la misma forma)
+
+```json
+{
+  "error": { "code": "not_found", "message": "Proyecto no encontrado", "details": { "id": "…" } },
+  "meta": { "request_id": "266deb86…", "api_version": "v1" }
+}
+```
+
+| HTTP | `code` | Cuándo |
+|---|---|---|
+| 401 | `unauthorized` | Token ausente o inválido (solo si hay `STANLEY_API_TOKEN`) |
+| 404 | `not_found` | Recurso o ruta inexistente (los registros borrados también devuelven 404) |
+| 405 | `method_not_allowed` | Método no admitido en esa ruta |
+| 409 | `conflict` | Duplicado, borrado con dependencias, transición de estado no permitida, proyecto archivado |
+| 411 | `length_required` | Cuerpo sin `Content-Length` (*chunked*) |
+| 413 | `payload_too_large` | Cuerpo mayor que `STANLEY_MAX_BODY_BYTES` (1 MB por defecto) |
+| 422 | `validation_error` | Datos inválidos; `details.errors` = `[{loc, msg, type}]`, **sin repetir el valor enviado** |
+| 429 | `rate_limited` | Más de `STANLEY_RATE_LIMIT_PER_MINUTE` peticiones por minuto; incluye la cabecera `Retry-After` |
+| 500 | `internal_error` | Error inesperado: mensaje genérico, sin trazas. El detalle queda en el registro del servidor con el `request_id` |
+| 503 | `database_unavailable` | La base de datos no responde |
+
+### Cabeceras
+- **`X-Request-ID`:** si envías uno válido (`[A-Za-z0-9-]{1,64}`) se respeta; si no, se genera. Aparece en la respuesta, en `meta.request_id`, en el registro del servidor y en `activity_log`.
+- **Seguridad**, en todas las respuestas: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` y `Cache-Control: no-store`.
+- **Paginación:** `?limit=` (1–200, 50 por defecto) y `?offset=` (0 o más).
+
+### Autenticación
+- **Por defecto no hay token**, pero la API solo escucha en `127.0.0.1`, es decir, solo es accesible desde el propio equipo.
+- Si defines `STANLEY_API_TOKEN` (mínimo 24 caracteres, en `.env`), todas las rutas salvo `/api` y `/api/v1/health` exigen `Authorization: Bearer <token>`. Cada fallo queda en la auditoría del núcleo, sin el token.
+- **Escuchar en otra interfaz** (por ejemplo, `0.0.0.0`) **sin token está prohibido**: el backend no arranca.
+
+### CORS
+Desactivado por defecto. `STANLEY_CORS_ORIGINS=http://localhost:5173` habilita orígenes concretos. `*` está prohibido.
+
+### Datos que la API NO acepta ni expone
+- **No acepta:** claves con nombre de secreto (`api_key`, `token`, `password`, `secret`, `authorization`, `credential`, `private_key`), a cualquier profundidad, en configuración, parámetros, preferencias o resultados. Devuelve 422: los secretos van en `.env`.
+- **No expone:** la ruta de la base de datos, `STANLEY_HOME`, el token ni trazas internas. `GET /status` solo muestra la configuración pública: motor de base de datos, si se exige token, límite de peticiones y orígenes CORS.
+
+## 3. Endpoints (39)
+
+| Método | Ruta | Grupo | Parámetros de consulta | Cuerpo |
+|---|---|---|---|---|
+| `GET` | `/api` | sistema | | |
+| `GET` | `/api/v1/health` | sistema | | |
+| `GET` | `/api/v1/version` | sistema | | |
+| `GET` | `/api/v1/status` | sistema | | |
+| `GET` | `/api/v1/modules` | sistema | | |
+| `GET` | `/api/v1/activity` | sistema | entity_type, entity_id, limit, offset | |
+| `GET` | `/api/v1/system/events` | sistema | kind, limit, offset | |
+| `POST` | `/api/v1/users` | usuarios | | sí |
+| `GET` | `/api/v1/users` | usuarios | limit, offset | |
+| `GET` | `/api/v1/users/{user_id}` | usuarios | | |
+| `PATCH` | `/api/v1/users/{user_id}` | usuarios | | sí |
+| `DELETE` | `/api/v1/users/{user_id}` | usuarios | | |
+| `GET` | `/api/v1/users/{user_id}/profile` | usuarios | | |
+| `PUT` | `/api/v1/users/{user_id}/profile` | usuarios | | sí |
+| `POST` | `/api/v1/projects` | proyectos y tareas | | sí |
+| `GET` | `/api/v1/projects` | proyectos y tareas | status, limit, offset | |
+| `GET` | `/api/v1/projects/{project_id}` | proyectos y tareas | | |
+| `PATCH` | `/api/v1/projects/{project_id}` | proyectos y tareas | | sí |
+| `DELETE` | `/api/v1/projects/{project_id}` | proyectos y tareas | cascade | |
+| `POST` | `/api/v1/projects/{project_id}/tasks` | proyectos y tareas | | sí |
+| `GET` | `/api/v1/projects/{project_id}/tasks` | proyectos y tareas | status, limit, offset | |
+| `GET` | `/api/v1/tasks/{task_id}` | proyectos y tareas | | |
+| `PATCH` | `/api/v1/tasks/{task_id}` | proyectos y tareas | | sí |
+| `DELETE` | `/api/v1/tasks/{task_id}` | proyectos y tareas | | |
+| `POST` | `/api/v1/runs` | ejecuciones | | sí |
+| `GET` | `/api/v1/runs` | ejecuciones | project_id, task_id, status, limit, offset | |
+| `GET` | `/api/v1/runs/{run_id}` | ejecuciones | | |
+| `PATCH` | `/api/v1/runs/{run_id}` | ejecuciones | | sí |
+| `POST` | `/api/v1/runs/{run_id}/results` | ejecuciones | | sí |
+| `GET` | `/api/v1/runs/{run_id}/results` | ejecuciones | limit, offset | |
+| `GET` | `/api/v1/settings` | configuración | limit, offset | |
+| `GET` | `/api/v1/settings/{key}` | configuración | | |
+| `PUT` | `/api/v1/settings/{key}` | configuración | | sí |
+| `DELETE` | `/api/v1/settings/{key}` | configuración | | |
+| `POST` | `/api/v1/model-configs` | configuración | | sí |
+| `GET` | `/api/v1/model-configs` | configuración | limit, offset | |
+| `GET` | `/api/v1/model-configs/{config_id}` | configuración | | |
+| `PATCH` | `/api/v1/model-configs/{config_id}` | configuración | | sí |
+| `DELETE` | `/api/v1/model-configs/{config_id}` | configuración | | |
+
+`POST` devuelve **201**. `PUT /settings/{key}` devuelve **201** si crea y **200** si actualiza. Los `DELETE` devuelven 200 con `{"id": …, "deleted": true, …}`.
+
+## 4. Reglas de negocio
+
+| Recurso | Regla |
+|---|---|
+| Usuarios | `username` único (`[a-z0-9_.-]{3,50}`), `email` único. `DELETE` = borrado lógico (`deleted_at` + `is_active=false`) |
+| Perfiles | Relación 1:1 con el usuario; `timezone` debe existir (IANA); `language` del tipo `es` o `es-ES` |
+| Proyectos | `slug` único (`[a-z0-9-]`). `DELETE` se **niega (409)** si hay tareas abiertas, salvo `?cascade=true` (borra también sus tareas). Borrado lógico |
+| Tareas | Prioridad 1–5 (validada también por la base de datos). No se crean en proyectos archivados (409). Borrado lógico |
+| Ejecuciones | Máquina de estados: `queued → running → succeeded / failed / cancelled` (o `queued → cancelled`). Los estados finales son inmutables (409). `started_at` y `finished_at` se rellenan solos. **No se borran** (historial) |
+| Resultados | `outcome`: `pass`, `fail`, `error`, `skip` o `info`. Se borran solo con su ejecución |
+| Configuración | Clave `[a-z][a-z0-9_.]{1,99}`; el valor es JSON (máximo 64 KB); sin secretos |
+| Configuración de modelos | **Solo configuración**: no conecta ni ejecuta ningún modelo (bloque posterior). `enabled=false` por defecto |
+| Actividad | Cada creación, modificación o borrado añade una entrada **en la misma transacción**. Registra nombres de campos, nunca valores |
+| Módulos | `GET /modules` informa de los 9 contratos (CORE, Model Router, Memory, Mission Engine, COMPUTER, DEV, QUANT, MEDIA, BRAIN LAB) como **`not_implemented`**: no se simula ninguno |
+
+## 5. Ejemplos
+
+```bash
+B=http://127.0.0.1:8765/api/v1
+curl -s -X POST $B/projects -H 'Content-Type: application/json' \
+     -d '{"slug":"stanley-core","name":"STANLEY CORE"}'
+curl -s -X POST $B/projects/<id>/tasks -H 'Content-Type: application/json' \
+     -d '{"title":"Diseñar la memoria","priority":1}'
+curl -s -X POST $B/runs -H 'Content-Type: application/json' \
+     -d '{"kind":"tests","triggered_by":"stanley","task_id":"<task_id>","status":"running"}'
+curl -s -X PATCH $B/runs/<run_id> -H 'Content-Type: application/json' \
+     -d '{"status":"succeeded","exit_code":0}'
+curl -s "$B/activity?entity_type=project&limit=10"
+```
+
+En PowerShell, usa `Invoke-RestMethod` (o `curl.exe`, no el alias `curl`):
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8765/api/v1/projects `
+  -ContentType 'application/json' -Body '{"slug":"demo","name":"Demo"}'
+```
+
+## 6. Contratos para los módulos futuros
+
+Están en `src/stanley/contracts/__init__.py`, versión **0.1**. Son `Protocol` de Python, independientes de FastAPI:
+
+| Módulo | Contrato | Métodos |
+|---|---|---|
+| core | `CoreAssistant` | `handle_message(conversation_id, text) -> AssistantReply` |
+| model_router | `ModelRouter` | `complete(CompletionRequest) -> CompletionResult`, `available_models()` |
+| memory | `MemorySystem` | `remember(MemoryItem) -> id`, `recall(query, limit)`, `forget(id)` |
+| mission_engine | `MissionEngine` | `submit(MissionSpec) -> id`, `status(id)`, `cancel(id)` |
+| computer | `ComputerAgent` | `execute(ComputerAction) -> ActionResult` |
+| dev | `DevService` | `analyze(path) -> Report`, `run_tests(path) -> Report` |
+| quant | `QuantService` | `backtest(strategy, parameters) -> Report` |
+| media | `MediaService` | `research(topic) -> Report` |
+| brain_lab | `BrainLabService` | `evaluate(model_name, suite) -> Report` |
+
+Cada módulo se conectará con `ModuleRegistry.register(nombre, implementación)`, que **comprueba que cumple el contrato**. Entonces `/modules` lo mostrará como `available`. Los endpoints propios de cada módulo se añadirán en su bloque.

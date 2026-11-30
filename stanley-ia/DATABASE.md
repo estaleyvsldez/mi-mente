@@ -1,0 +1,119 @@
+# Base de datos — STANLEY IA backend
+
+**Motor actual:** SQLite (archivo local) · **Futuro:** PostgreSQL · **ORM:** SQLAlchemy 2.1 · **Migraciones:** Alembic · **Esquema:** `0001_inicial`
+
+## 1. Ubicación y configuración
+
+| Variable | Por defecto | Notas |
+|---|---|---|
+| `STANLEY_DATABASE_URL` | `sqlite:///<STANLEY_HOME>/stanley-backend.db` | Ruta absoluta. Con PostgreSQL: `postgresql+psycopg://usuario@host/stanley` (requiere `pip install .[postgres]`) |
+| `STANLEY_AUTO_MIGRATE` | `1` | Si es `0`, el backend **no arranca** con migraciones pendientes y pide `stanley backend migrate` |
+
+SQLite se configura en cada conexión con:
+- `foreign_keys=ON`: las claves foráneas se respetan;
+- `journal_mode=WAL`: lecturas concurrentes y más resistencia a cortes;
+- `busy_timeout=5000`: espera ante bloqueos.
+
+> **Sobre el núcleo:** `~/.stanley/stanley.db` (el `DocumentStore` del Bloque 3, con las instantáneas de herramientas) es **otra base de datos** que gestiona el núcleo. Se mantienen separadas por ahora para no mezclar migraciones. Con PostgreSQL convivirán en la misma base de datos (ver la sección 8).
+
+## 2. Tablas (10 + `alembic_version`)
+
+```mermaid
+erDiagram
+  users ||--o| user_profiles : "1:1 (CASCADE)"
+  users ||--o{ projects : "owner (SET NULL)"
+  projects ||--o{ tasks : "RESTRICT"
+  projects ||--o{ execution_runs : "RESTRICT"
+  tasks ||--o{ execution_runs : "RESTRICT"
+  execution_runs ||--o{ run_results : "CASCADE"
+```
+
+| Tabla | Contenido | Clave | Restricciones e índices |
+|---|---|---|---|
+| `system_settings` | Configuración del sistema (clave → valor JSON) | `key` | — |
+| `users` | Usuarios | `id` (UUID) | `username` único, `email` único, `role` ∈ {owner, member, viewer} (CHECK) |
+| `user_profiles` | Perfil 1:1 (idioma, zona horaria, preferencias JSON) | `user_id` → `users.id` | FK con `ON DELETE CASCADE` |
+| `projects` | Proyectos | `id` (UUID) | `slug` único; `status` ∈ {active, paused, archived} (CHECK); `owner_id` → `users` (`SET NULL`); índices `owner_id` y `(status, deleted_at)` |
+| `tasks` | Tareas de un proyecto | `id` (UUID) | `project_id` → `projects` (`RESTRICT`); `priority BETWEEN 1 AND 5` (CHECK); `status` (CHECK); índice `(project_id, status)` |
+| `execution_runs` | Historial de ejecuciones | `id` (UUID) | FK a `projects` y `tasks` (`RESTRICT`); `status` (CHECK); `finished_at >= started_at` (CHECK); índices `status`, `task_id` y `(project_id, created_at)` |
+| `run_results` | Resultados de cada ejecución | `id` (UUID) | `run_id` → `execution_runs` (`CASCADE`); `outcome` (CHECK); índice `run_id` |
+| `activity_log` | Registro de actividad (solo añadir) | `id` (autoincremental) | Índices `ts` y `(entity_type, entity_id)` |
+| `model_configs` | Configuración de modelos de IA (sin claves) | `id` (UUID) | `name` único |
+| `system_events` | Información operativa: arranques, paradas, errores | `id` (autoincremental) | Índices `ts` y `kind` |
+
+Decisiones de diseño:
+- **UUID como texto de 36 caracteres:** portable a PostgreSQL; las URL no revelan cuántos registros hay.
+- **Fechas en UTC con zona:** tipo `UTCDateTime`, porque SQLite no guarda zonas; se normaliza al escribir y al leer.
+- **Enums como texto + CHECK:** portables; la base de datos rechaza valores inválidos aunque se salte la API.
+- **Convención de nombres** de restricciones (`pk_`, `fk_`, `uq_`, `ck_`, `ix_`): migraciones deterministas.
+- **La memoria inteligente no está aquí:** corresponde a un bloque posterior.
+
+## 3. Operaciones de persistencia
+
+| Operación | Cómo |
+|---|---|
+| Crear tablas | Migración Alembic `0001_inicial` (automática al arrancar o con `stanley backend migrate`) |
+| Leer / escribir / actualizar | Servicios → repositorios (expresiones de SQLAlchemy con parámetros enlazados; **sin SQL concatenado**) |
+| **Borrado controlado** | **Lógico** (`deleted_at`) en usuarios, proyectos y tareas: deja de verse pero se conserva. Proyecto con tareas abiertas → 409 salvo `cascade`. Historial de ejecuciones: **sin borrado**. Configuración y configuración de modelos: borrado físico |
+| Transacciones | Una por petición. Se confirma **antes** de responder; cualquier error → `rollback` completo. La entrada de actividad va en la misma transacción |
+| Errores de conexión | `OperationalError` → 503 `database_unavailable`; `/health` pasa a `degraded`; el arranque y la parada toleran la caída de la base de datos |
+| Integridad | Unicidad, claves foráneas o CHECK violados → 409 `conflict` (sin exponer valores) |
+
+**Por qué el commit no está en una dependencia de FastAPI:** comprobado en FastAPI 0.165, el cierre de una dependencia con `yield` se ejecuta **después** de enviar la respuesta. Un commit fallido devolvería un 200 falso. Por eso cada endpoint usa `with uow.transaction() as session:` y el commit ocurre antes de construir la respuesta.
+
+## 4. Migraciones
+
+```bash
+stanley backend migrate                  # hasta la última (head)
+stanley backend migrate --revision base  # deshace todo (¡borra las tablas!)
+stanley backend status                   # revisión actual frente a head
+```
+
+**Crear una migración nueva** (tras cambiar `src/stanley/backend/db/models.py`):
+
+```python
+from alembic import command
+from stanley.backend.db.migrate import alembic_config
+command.revision(alembic_config("sqlite:///ruta/temporal.db"), message="descripción",
+                 autogenerate=True, rev_id="0002_descripcion")
+```
+
+Después:
+1. **Revisa el archivo generado.** Sustituye los tipos propios por los estándar (por ejemplo, `UTCDateTime` → `sa.DateTime(timezone=True)`).
+2. Pruébalo con `test_migrations_up_and_down`.
+3. **Nunca edites una migración ya publicada:** se añade otra.
+
+## 5. Copias de seguridad y recuperación
+
+| Situación | Procedimiento |
+|---|---|
+| Copia de seguridad | **Con el backend detenido**, copia `stanley-backend.db` (y, si existen, `-wal` y `-shm`). En caliente: `sqlite3 stanley-backend.db ".backup copia.db"` o la API `backup()` del módulo `sqlite3` de Python |
+| Restaurar | Detén el backend, sustituye el archivo y ejecuta `stanley backend status` |
+| Esquema desactualizado | `stanley backend migrate` |
+| Archivo corrupto | Restaura la copia. SQLite: `PRAGMA integrity_check;` |
+
+## 6. Pruebas que lo verifican
+
+`tests/backend/test_persistence.py`, `test_server_process.py`, `test_crud.py` y `test_validation_errors.py`:
+- persistencia tras reiniciar (en el mismo proceso **y con el servidor real en procesos separados**);
+- *rollback* ante un error a mitad de la transacción;
+- claves foráneas y CHECK aplicadas por la base de datos;
+- migraciones en ambos sentidos;
+- fechas UTC;
+- 503 con la base de datos caída;
+- borrado controlado.
+
+## 7. Seguridad de los datos
+
+- **Sin secretos en la base de datos:** la validación rechaza claves con nombre de secreto.
+- El archivo de la base de datos está en `STANLEY_HOME`, excluido de Git (`*.db` en `.gitignore` y comprobado por `stanley dev verify`).
+- Los errores de integridad no devuelven valores; la actividad registra nombres de campos, no valores.
+
+## 8. Paso a PostgreSQL (futuro)
+
+1. Instala PostgreSQL y el driver: `pip install .[postgres]`.
+2. Define `STANLEY_DATABASE_URL=postgresql+psycopg://stanley@localhost/stanley`, con la contraseña en `.env` o, mejor, en `~/.pgpass`.
+3. Ejecuta `stanley backend migrate`: el mismo esquema, sin cambios de código.
+4. Migra los datos de SQLite con un script de exportación e importación, que se hará en el bloque que active PostgreSQL.
+
+**No se ha probado contra un servidor PostgreSQL real** en este bloque: es un pendiente.

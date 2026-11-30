@@ -17,7 +17,10 @@ Desde `stanley-ia/`, con `.venv` activado:
 | `python -m pytest --junitxml=reports/junit.xml` | Informe JUnit (el mismo que guarda la CI) |
 | `stanley dev verify [--full] [--report reports/verify.md]` | Validación completa del entorno |
 | `python -m pre_commit run --all-files` | Ejecuta todos los hooks a mano |
-| `python -m pip_audit --strict --require-hashes -r requirements/dev.lock.txt` | Vulnerabilidades conocidas en las dependencias |
+| `python -m pip_audit --strict --require-hashes -r requirements/dev.lock.txt` | Vulnerabilidades conocidas en las dependencias (también `runtime.lock.txt`) |
+| `stanley backend serve` | Arranca el backend en `127.0.0.1:8765` (**Ctrl+C** para detenerlo de forma ordenada) |
+| `stanley backend migrate` / `status` | Migraciones / estado del esquema y filas por tabla |
+| `python -m pytest tests/backend/test_server_process.py` | Prueba con el **servidor real**: guarda, reinicia y recupera |
 
 ## 2. Estándares de código
 
@@ -72,15 +75,16 @@ No se ha activado automáticamente porque cambia la configuración del repositor
 
 ## 4. Gestión de dependencias
 
-- `pyproject.toml` declara los **rangos** (`dependencies` para ejecución, que hoy está vacío; `[dev]` para desarrollo).
-- `requirements/dev.lock.txt` fija **versiones exactas y hashes** para Windows, Linux y macOS, y es lo que instalan la CI y los scripts.
+- `pyproject.toml` declara los **rangos**: `dependencies` para ejecución (FastAPI, Pydantic, SQLAlchemy, Alembic, Uvicorn desde el Bloque 5), `[dev]` para desarrollo y `[postgres]` para el driver futuro.
+- `requirements/dev.lock.txt` (todo) y `requirements/runtime.lock.txt` (solo ejecución) fijan **versiones exactas y hashes** para Windows, Linux y macOS. El de desarrollo es el que instalan la CI y los scripts.
 
 Para añadir o actualizar una dependencia:
 
 ```bash
 # 1. Edita pyproject.toml.
-# 2. Regenera el lock (uv, solo hace falta para este paso):
+# 2. Regenera los locks (uv, solo hace falta para este paso):
 uv pip compile pyproject.toml --extra dev --universal --python-version 3.12 --generate-hashes -o requirements/dev.lock.txt
+uv pip compile pyproject.toml --universal --python-version 3.12 --generate-hashes -o requirements/runtime.lock.txt
 # 3. Restaura las 4 líneas de cabecera del lock (instrucciones de uso) si se perdieron.
 # 4. Comprueba vulnerabilidades e instala:
 python -m pip_audit --strict --require-hashes -r requirements/dev.lock.txt
@@ -116,6 +120,11 @@ Criterio: **no se añade ninguna dependencia** que la biblioteca estándar resue
 
 Las pruebas **nunca** escriben en el `~/.stanley` real: `tests/conftest.py` redirige `STANLEY_HOME` a un directorio temporal.
 
+**Backend (Bloque 5):**
+- `tests/backend/` usa `TestClient` (con arranque y parada de la aplicación) sobre una base SQLite temporal por prueba.
+- `test_server_process.py` arranca **uvicorn de verdad** en un proceso aparte, guarda por HTTP, lo detiene (SIGINT / Ctrl+Break), lo vuelve a arrancar y comprueba que los datos siguen ahí.
+- Regla del proyecto: **el backend solo se da por bueno si se demuestra que guarda y recupera datos con el servidor en marcha**.
+
 ## 7. Depuración
 
 - **VS Code:** `F5` con las configuraciones *STANLEY: dev doctor*, *STANLEY: dev verify*, *Pytest: archivo actual* y *Python: archivo actual*.
@@ -135,6 +144,7 @@ Las pruebas **nunca** escriben en el `~/.stanley` real: `tests/conftest.py` redi
 | Repositorio corrupto | `git fsck --full`; si falla, vuelve a clonar desde GitHub (copia remota) |
 | Entorno virtual roto | Borra `.venv` y ejecuta `scripts/setup-dev.ps1` (o `.sh`) |
 | Dependencias incoherentes | `python -m pip check` y reinstala desde el lock |
+| Base de datos del backend | Ver [DATABASE.md §5](DATABASE.md): copia con el backend detenido; `stanley backend migrate` si el esquema está desactualizado |
 | Datos locales (`~/.stanley`) | Con STANLEY detenido, copia la carpeta entera (auditoría + `stanley.db`) a un disco externo. Para restaurar, cópiala de vuelta y ejecuta `stanley audit verify` |
 | Auditoría alterada | `stanley audit verify` indica la línea del fallo; conserva el archivo como evidencia y restaura la copia de seguridad |
 
