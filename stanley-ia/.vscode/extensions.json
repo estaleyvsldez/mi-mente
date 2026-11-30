@@ -1,0 +1,10 @@
+{
+  // Extensiones recomendadas: VS Code las propone al abrir la carpeta stanley-ia.
+  "recommendations": [
+    "ms-python.python",
+    "ms-python.debugpy",
+    "charliermarsh.ruff",
+    "ms-python.mypy-type-checker",
+    "editorconfig.editorconfig"
+  ]
+}

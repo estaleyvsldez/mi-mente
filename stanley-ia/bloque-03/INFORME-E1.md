@@ -71,7 +71,14 @@ Prueba manual del plugin externo (`STANLEY_PLUGINS`): Zig aparece en la tabla, y
 
 ## Resultado de la CI
 
-_Se completa al terminar la ejecución de GitHub Actions._
+Ejecución `stanley-ci` id `46522415044` (commit `588087e`): **success**.
+
+| Trabajo | Resultado |
+|---|---|
+| ubuntu-latest · Python 3.13 | success |
+| ubuntu-latest · Python 3.12 | success |
+| windows-latest · Python 3.12 | success |
+| windows-latest · Python 3.13 | success |
 
 ## Correcciones respecto al plan
 

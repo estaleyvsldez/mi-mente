@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -8,8 +9,10 @@ from stanley.kernel import DocumentStore, SQLiteStore, StorageError
 
 
 @pytest.fixture
-def store() -> SQLiteStore:
-    return SQLiteStore(":memory:")
+def store() -> Iterator[SQLiteStore]:
+    db = SQLiteStore(":memory:")
+    yield db
+    db.close()
 
 
 def test_implements_protocol(store: SQLiteStore) -> None:
@@ -45,7 +48,8 @@ def test_persists_across_reopen(tmp_path: Path) -> None:
     first.close()
     second = SQLiteStore(path)
     doc = second.get("c", "1")
-    assert doc is not None and doc.data == {"v": 1}
+    assert doc is not None
+    assert doc.data == {"v": 1}
     assert second.schema_version == 1
     second.close()
 

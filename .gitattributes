@@ -1,2 +1,21 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Scripts de Windows: CRLF al extraerlos (cmd.exe y PowerShell 5.1 lo esperan)
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.psm1 text eol=crlf
+# Scripts de Linux/WSL: siempre LF (con CRLF fallan en bash)
+*.sh text eol=lf
+
+# Binarios: sin conversión ni diffs de texto
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.db binary
+*.sqlite3 binary

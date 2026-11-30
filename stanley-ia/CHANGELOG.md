@@ -1,5 +1,40 @@
 # Registro de cambios
 
+## [0.3.0] — 2026-11-30 · Bloque 4: herramientas de desarrollo e infraestructura
+
+### Añadido
+- **Protección de Git:**
+  - `.gitignore` en la **raíz** del repositorio: secretos, claves, `.env`, datos locales y diagnósticos en todo el repositorio.
+  - `.gitattributes`: CRLF para `.bat`/`.ps1`, LF para `.sh`, binarios.
+  - `.editorconfig`.
+- **Variables de entorno:**
+  - `.env.example`.
+  - `stanley.kernel.env`: cargador de `.env` sin dependencias, que nunca sobrescribe el entorno real; la CLI lo carga al arrancar.
+- **Dependencias reproducibles:** `requirements/dev.lock.txt` (versiones exactas + hashes SHA-256, multiplataforma, generado con uv).
+- **Nuevas dependencias de desarrollo:** pytest-cov, pip-audit, pre-commit y detect-secrets.
+- **Hooks de Git** (`.pre-commit-config.yaml`, solo locales):
+  - en cada commit: detect-secrets, ruff, ruff format y mypy;
+  - en cada push: pytest.
+- `.secrets.baseline` (vacío: no hay secretos en el repositorio).
+- **`stanley dev verify [--full] [--json] [--report]`:** valida Python, entorno virtual, dependencias, `pip check`, herramientas, archivos obligatorios, integridad de Git, exclusión de secretos, archivos sensibles rastreados, hooks, permisos de `.env` y núcleo; con `--full`, también lint, formato, tipos y pruebas con cobertura.
+- `scripts/setup-dev.ps1` (Windows, sin administrador) y `scripts/setup-dev.sh` (Linux/WSL).
+- **VS Code:** configuración compartida, extensiones recomendadas y configuraciones de depuración (`.vscode/`).
+- **CI:**
+  - trabajos `quality` (lock + `pip check` + cobertura + artefactos JUnit, coverage y verify), `security` (pip-audit + detect-secrets) y `setup` (ejecuta los scripts de instalación en Windows y Linux);
+  - se dispara también con cambios en los archivos de la raíz.
+- **Documentación:** `INSTALLATION.md`, `DEVELOPMENT.md`, `ARCHITECTURE.md`, `bloque-04/INFORME-BLOQUE-04.md`.
+
+### Cambiado
+- **ruff:** nuevas reglas `N` (nombres), `PT` (estilo pytest) y `RET` (retornos); `N818` ignorada de forma justificada.
+- **pytest:** `--strict-config` y `ResourceWarning` como error.
+- **Cobertura:** mínimo del 85 % (`fail_under`).
+- `project.license` como expresión SPDX (`LicenseRef-Propietario`); `setuptools>=77`.
+- Pruebas reescritas según las reglas `PT018`/`PT011` (sin cambio de comportamiento).
+
+### Corregido
+- La fixture `store` de las pruebas de almacenamiento no cerraba la conexión SQLite (`ResourceWarning`).
+- Prueba de ocultación de secretos: la clave falsa se marca como permitida para detect-secrets.
+
 ## [0.2.0] — 2026-11-30 · Bloque 3, etapa E1
 
 ### Añadido

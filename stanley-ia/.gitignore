@@ -16,3 +16,6 @@ htmlcov/
 *.jsonl
 diagnostico.txt
 .env
+
+# Informes generados (CI y stanley dev verify --report)
+reports/

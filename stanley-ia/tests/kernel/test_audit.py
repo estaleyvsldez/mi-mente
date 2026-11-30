@@ -23,7 +23,8 @@ def test_append_and_verify(audit: AuditLog) -> None:
     assert first.prev_hash == GENESIS_HASH
     assert second.prev_hash == first.hash
     result = audit.verify()
-    assert result.ok and result.records == 2
+    assert result.ok
+    assert result.records == 2
 
 
 def test_chain_continues_after_reopen(audit: AuditLog) -> None:
@@ -43,7 +44,9 @@ def test_detects_modified_content(audit: AuditLog) -> None:
     lines[1] = json.dumps(raw, sort_keys=True)
     _write(audit.path, lines)
     result = audit.verify()
-    assert not result.ok and result.error_line == 2 and result.reason == "contenido modificado"
+    assert not result.ok
+    assert result.error_line == 2
+    assert result.reason == "contenido modificado"
 
 
 @pytest.mark.parametrize("operation", ["delete", "reorder", "insert_copy"])
@@ -66,13 +69,14 @@ def test_detects_garbage_line(audit: AuditLog) -> None:
     with audit.path.open("a", encoding="utf-8") as handle:
         handle.write("esto no es json\n")
     result = audit.verify()
-    assert not result.ok and result.error_line == 2
+    assert not result.ok
+    assert result.error_line == 2
 
 
 def test_secrets_are_redacted(audit: AuditLog) -> None:
-    record = audit.append(
-        "login", "test", {"user": "s", "api_key": "sk-123", "nested": {"Password": "x"}}
-    )
+    fake_key = "sk-123"  # pragma: allowlist secret (clave falsa de prueba)
+    data = {"user": "s", "api_key": fake_key, "nested": {"Password": "x"}}
+    record = audit.append("login", "test", data)
     assert record.data == {"user": "s", "api_key": "***", "nested": {"Password": "***"}}
     assert "sk-123" not in audit.path.read_text(encoding="utf-8")
 

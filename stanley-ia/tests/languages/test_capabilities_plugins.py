@@ -76,7 +76,7 @@ def test_entry_point_plugins(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_load_reference_validation() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="modulo:funcion"):
         load_reference("sin-dos-puntos")
     with pytest.raises(TypeError):
         load_reference("stanley.plugins:ENV_PLUGINS")

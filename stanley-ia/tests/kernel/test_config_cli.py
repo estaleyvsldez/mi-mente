@@ -40,7 +40,8 @@ def test_kernel_open_creates_dirs(settings: Settings) -> None:
 def test_cli_doctor(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["dev", "doctor"]) == 0
     out = capsys.readouterr().out
-    assert "Almacenamiento: OK" in out and "Auditoría   : OK" in out
+    assert "Almacenamiento: OK" in out
+    assert "Auditoría   : OK" in out
 
 
 def test_cli_audit_verify_detects_tampering(capsys: pytest.CaptureFixture[str]) -> None:
@@ -86,4 +87,5 @@ def test_cli_languages_and_tools(capsys: pytest.CaptureFixture[str]) -> None:
     assert len(data) == 16
     assert main(["dev", "tools"]) == 0
     out = capsys.readouterr().out
-    assert "sqlite" in out and "Instantánea guardada" in out
+    assert "sqlite" in out
+    assert "Instantánea guardada" in out

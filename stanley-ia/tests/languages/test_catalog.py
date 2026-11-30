@@ -109,13 +109,13 @@ def test_problems_detects_broken_reference() -> None:
 def test_invalid_tool_specs(kwargs: dict[str, object]) -> None:
     base: dict[str, object] = {"name": "n", "roles": frozenset({ToolRole.LINTER})}
     base.update(kwargs)
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=r"(inválido|debe)"):
         ToolSpec(**base)  # type: ignore[arg-type]
 
 
 def test_invalid_language_specs() -> None:
     roles = frozenset({ToolRole.COMPILER})
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Extensión inválida"):
         LanguageSpec("x", "X", Tier.C, ("py",), (), roles, roles)  # extensión sin punto
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="esenciales"):
         LanguageSpec("x", "X", Tier.C, (".x",), (), roles, frozenset())  # esencial ⊄ esperado

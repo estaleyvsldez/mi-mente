@@ -14,7 +14,8 @@ def test_available_with_version(tmp_path: Path) -> None:
     status = ToolDiscovery(search_path=str(tmp_path)).probe(tool("fake", "Fake", ROLE, "faketool"))
     assert status.state is ToolState.AVAILABLE
     assert status.version == "1.2.3"
-    assert status.path is not None and "faketool" in status.path
+    assert status.path is not None
+    assert "faketool" in status.path
 
 
 def test_missing(tmp_path: Path) -> None:
@@ -35,7 +36,8 @@ def test_falls_back_to_next_candidate(tmp_path: Path) -> None:
     make_tool(tmp_path, "bueno", output="Bueno 2.0.1")
     spec = tool("b", "B", ROLE, "alias-roto", "bueno")
     status = ToolDiscovery(search_path=str(tmp_path)).probe(spec)
-    assert status.state is ToolState.AVAILABLE and status.version == "2.0.1"
+    assert status.state is ToolState.AVAILABLE
+    assert status.version == "2.0.1"
 
 
 def test_timeout_marks_broken(tmp_path: Path) -> None:
@@ -43,7 +45,8 @@ def test_timeout_marks_broken(tmp_path: Path) -> None:
     status = ToolDiscovery(search_path=str(tmp_path), timeout=0.5).probe(
         tool("l", "L", ROLE, "lenta")
     )
-    assert status.state is ToolState.BROKEN and status.detail == "tiempo agotado"
+    assert status.state is ToolState.BROKEN
+    assert status.detail == "tiempo agotado"
 
 
 def test_java_noise_lines_are_ignored(tmp_path: Path) -> None:
@@ -57,7 +60,8 @@ def test_no_version_command_means_available_if_found(tmp_path: Path) -> None:
     make_tool(tmp_path, "sinversion")
     spec = tool("s", "S", ROLE, "sinversion", version_args=())
     status = ToolDiscovery(search_path=str(tmp_path)).probe(spec)
-    assert status.state is ToolState.AVAILABLE and status.version is None
+    assert status.state is ToolState.AVAILABLE
+    assert status.version is None
 
 
 def test_python_modules() -> None:
@@ -65,9 +69,11 @@ def test_python_modules() -> None:
     sqlite = discovery.probe(
         py_module("sqlite", "SQLite", ROLE, "sqlite3", version_attr="sqlite_version")
     )
-    assert sqlite.state is ToolState.AVAILABLE and sqlite.version
+    assert sqlite.state is ToolState.AVAILABLE
+    assert sqlite.version
     pytest_status = discovery.probe(py_module("pytest", "pytest", ROLE, "pytest"))
-    assert pytest_status.state is ToolState.AVAILABLE and pytest_status.version
+    assert pytest_status.state is ToolState.AVAILABLE
+    assert pytest_status.version
     assert discovery.probe(py_module("z", "Z", ROLE, "modulo_que_no_existe")).state is (
         ToolState.MISSING
     )

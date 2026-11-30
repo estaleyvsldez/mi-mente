@@ -1,0 +1,41 @@
+{
+  // Configuraciones de depuración (F5). Requieren la extensión ms-python.debugpy.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "STANLEY: dev doctor",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "stanley",
+      "args": ["dev", "doctor"],
+      "cwd": "${workspaceFolder}",
+      "justMyCode": true
+    },
+    {
+      "name": "STANLEY: dev verify",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "stanley",
+      "args": ["dev", "verify"],
+      "cwd": "${workspaceFolder}",
+      "justMyCode": true
+    },
+    {
+      "name": "Pytest: archivo actual",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-q", "${file}"],
+      "cwd": "${workspaceFolder}",
+      "justMyCode": false
+    },
+    {
+      "name": "Python: archivo actual",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${file}",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ]
+}

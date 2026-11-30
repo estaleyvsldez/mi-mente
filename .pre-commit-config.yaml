@@ -1,0 +1,48 @@
+# Hooks de Git de STANLEY IA (https://pre-commit.com).
+# Solo hooks LOCALES: usan las herramientas instaladas desde stanley-ia/requirements/dev.lock.txt,
+# sin descargar código de terceros. Instalar una vez por clon:
+#   python -m pre_commit install --hook-type pre-commit --hook-type pre-push
+default_install_hook_types: [pre-commit, pre-push]
+fail_fast: false
+
+repos:
+  - repo: local
+    hooks:
+      - id: detect-secrets
+        name: Secretos (detect-secrets)
+        entry: detect-secrets-hook --baseline .secrets.baseline
+        language: system
+        exclude: '(^|/)requirements/.*\.lock\.txt$'
+        stages: [pre-commit]
+
+      - id: ruff-lint
+        name: Lint (ruff)
+        entry: python -m ruff check --force-exclude
+        language: system
+        types: [python]
+        files: ^stanley-ia/
+        stages: [pre-commit]
+
+      - id: ruff-format
+        name: Formato (ruff format)
+        entry: python -m ruff format --check --force-exclude
+        language: system
+        types: [python]
+        files: ^stanley-ia/
+        stages: [pre-commit]
+
+      - id: mypy
+        name: Tipos (mypy estricto)
+        entry: python stanley-ia/scripts/in_project.py mypy
+        language: system
+        pass_filenames: false
+        files: ^stanley-ia/(src|tests)/.*\.py$
+        stages: [pre-commit]
+
+      - id: pytest
+        name: Pruebas (pytest)
+        entry: python stanley-ia/scripts/in_project.py pytest -q
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

@@ -11,6 +11,10 @@ Comandos de la etapa E1:
 
 * ``stanley dev languages [--json]`` capacidades reales de cada lenguaje en esta máquina
 * ``stanley dev tools [--json]``     estado de cada herramienta (disponible, rota, ausente)
+
+Bloque 4:
+
+* ``stanley dev verify [--full] [--json] [--report RUTA]`` validación del entorno de desarrollo
 """
 
 from __future__ import annotations
@@ -20,9 +24,12 @@ import json
 import platform
 import sys
 from collections.abc import Callable, Sequence
+from pathlib import Path
 
 from stanley import __version__
+from stanley.devenv.verify import Status, Verifier, find_project_dir, summarize, to_markdown
 from stanley.kernel import Kernel, StanleyError
+from stanley.kernel.env import default_env_file, load_dotenv
 from stanley.tools.service import DiscoveryReport, build_catalog, discover
 
 _STATE_MARK = {"completo": "✔", "parcial": "◐", "sin herramienta": "✘"}
@@ -114,6 +121,27 @@ def _cmd_tools(kernel: Kernel, args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_verify(kernel: Kernel, args: argparse.Namespace) -> int:
+    project_dir = find_project_dir()
+    if project_dir is None:
+        print("No se encontró el proyecto stanley (pyproject.toml).", file=sys.stderr)
+        return 1
+    checks = Verifier(project_dir, full=args.full).run()
+    totals = summarize(checks)
+    kernel.audit.append("dev.verify", "cli", {"full": args.full, **totals})
+    if args.report:
+        report = Path(args.report)
+        report.parent.mkdir(parents=True, exist_ok=True)
+        report.write_text(to_markdown(checks), encoding="utf-8")
+    if args.json:
+        print(json.dumps([c.to_dict() for c in checks], ensure_ascii=False, indent=2))
+    else:
+        for check in checks:
+            print(f"{check.status.value:<8} {check.title:<40} {check.detail}")
+        print("Resumen: " + ", ".join(f"{k} {v}" for k, v in totals.items()))
+    return 1 if totals[Status.FAIL.value] else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="stanley", description="STANLEY IA")
     parser.add_argument("--version", action="version", version=f"stanley {__version__}")
@@ -127,6 +155,10 @@ def build_parser() -> argparse.ArgumentParser:
     ):
         cmd = dev_sub.add_parser(name, help=text)
         cmd.add_argument("--json", action="store_true", help="Salida en JSON")
+    verify = dev_sub.add_parser("verify", help="Valida el entorno de desarrollo")
+    verify.add_argument("--full", action="store_true", help="Incluye lint, tipos y pruebas")
+    verify.add_argument("--json", action="store_true", help="Salida en JSON")
+    verify.add_argument("--report", metavar="RUTA", help="Guarda un informe Markdown")
     audit = sub.add_parser("audit", help="Registro de auditoría")
     audit_sub = audit.add_subparsers(dest="audit_command")
     audit_sub.add_parser("verify", help="Verifica la integridad del registro")
@@ -141,6 +173,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ("dev", "doctor"): _cmd_doctor,
         ("dev", "languages"): _cmd_languages,
         ("dev", "tools"): _cmd_tools,
+        ("dev", "verify"): _cmd_verify,
         ("audit", "verify"): _cmd_audit_verify,
         ("permissions", None): _cmd_permissions,
     }
@@ -150,6 +183,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.print_help()
         return 1
     try:
+        load_dotenv(default_env_file())  # nunca sobrescribe el entorno real
         with Kernel.open() as kernel:
             return handler(kernel, args)
     except StanleyError as exc:

@@ -1,5 +1,8 @@
-# CI de STANLEY IA: pruebas en Linux y Windows con Python 3.12 y 3.13.
-# Solo se ejecuta cuando cambian archivos de stanley-ia/ o este flujo.
+# CI de STANLEY IA (Bloque 4).
+#   quality  · Ubuntu y Windows × Python 3.12 y 3.13: dependencias bloqueadas, lint, formato,
+#              tipos, pruebas con cobertura (umbral 85 %) e informes como artefactos.
+#   security · auditoría de vulnerabilidades (pip-audit) y detección de secretos.
+#   setup    · ejecuta de verdad los scripts de instalación en Windows y Linux.
 name: stanley-ci
 
 on:
@@ -7,20 +10,28 @@ on:
     paths:
       - "stanley-ia/**"
       - ".github/workflows/stanley-ci.yml"
+      - ".gitignore"
+      - ".gitattributes"
+      - ".pre-commit-config.yaml"
+      - ".secrets.baseline"
   pull_request:
     paths:
       - "stanley-ia/**"
       - ".github/workflows/stanley-ci.yml"
+      - ".gitignore"
+      - ".gitattributes"
+      - ".pre-commit-config.yaml"
+      - ".secrets.baseline"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  test:
-    name: ${{ matrix.os }} · Python ${{ matrix.python }}
+  quality:
+    name: quality · ${{ matrix.os }} · Python ${{ matrix.python }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -34,17 +45,72 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - name: Instalar el paquete y las herramientas de desarrollo
-        run: python -m pip install -e ".[dev]"
+      - name: Instalar dependencias bloqueadas (hashes verificados)
+        run: |
+          python -m pip install --require-hashes -r requirements/dev.lock.txt
+          python -m pip install -e . --no-deps
+      - name: Coherencia de dependencias (pip check)
+        run: python -m pip check
       - name: Lint (ruff)
         run: python -m ruff check .
       - name: Formato (ruff format)
         run: python -m ruff format --check .
       - name: Tipos (mypy estricto)
         run: python -m mypy
-      - name: Pruebas (pytest)
-        run: python -m pytest -q
-      - name: Comprobación del núcleo (stanley dev doctor)
-        run: stanley dev doctor
+      - name: Pruebas + cobertura
+        run: python -m pytest -q --cov --cov-report=term --cov-report=xml:reports/coverage.xml --junitxml=reports/junit.xml
+      - name: Validación del entorno (stanley dev verify)
+        if: always()
+        run: stanley dev verify --report reports/verify.md
+        env:
+          STANLEY_HOME: ${{ runner.temp }}/stanley-home
+      - name: Guardar informes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: informes-${{ matrix.os }}-py${{ matrix.python }}
+          path: stanley-ia/reports/
+          retention-days: 30
+
+  security:
+    name: security · dependencias y secretos
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias bloqueadas
+        run: python -m pip install --require-hashes -r stanley-ia/requirements/dev.lock.txt
+      - name: Vulnerabilidades conocidas (pip-audit)
+        run: python -m pip_audit --strict --require-hashes -r stanley-ia/requirements/dev.lock.txt --progress-spinner off
+      - name: Secretos (detect-secrets sobre todos los archivos rastreados)
+        run: python -m pre_commit run detect-secrets --all-files
+
+  setup:
+    name: setup · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: scripts/setup-dev.ps1 (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        working-directory: stanley-ia
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-dev.ps1
+        env:
+          STANLEY_HOME: ${{ runner.temp }}\stanley-home
+      - name: scripts/setup-dev.sh (Linux)
+        if: runner.os == 'Linux'
+        working-directory: stanley-ia
+        run: bash scripts/setup-dev.sh
         env:
           STANLEY_HOME: ${{ runner.temp }}/stanley-home

@@ -1,18 +1,26 @@
 [build-system]
-requires = ["setuptools>=69"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "stanley"
-version = "0.2.0"
+version = "0.3.0"
 description = "STANLEY IA: plataforma personal de inteligencia artificial (núcleo y herramientas de desarrollo)"
 readme = "README.md"
 requires-python = ">=3.12"
-license = { text = "Propietario" }
+license = "LicenseRef-Propietario"
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10"]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=5",
+    "ruff>=0.6",
+    "mypy>=1.10",
+    "pip-audit>=2.7",
+    "pre-commit>=3.7",
+    "detect-secrets>=1.5",
+]
 
 [project.scripts]
 stanley = "stanley.cli:main"
@@ -26,7 +34,8 @@ stanley = ["py.typed"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-addopts = "-ra --strict-markers"
+addopts = "-ra --strict-markers --strict-config"
+filterwarnings = ["error::ResourceWarning"]
 
 [tool.ruff]
 line-length = 100
@@ -35,8 +44,13 @@ src = ["src", "tests"]
 extend-exclude = ["bloque-*"]  # informes de cada bloque: no se reformatean
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "S", "C90", "SIM", "RUF"]
-ignore = ["RUF001", "RUF002", "RUF003"]  # se permiten tildes y caracteres del español
+# E/W/F errores · I imports · N nombres · B bugs · UP modernización · S seguridad · C90 complejidad
+# SIM simplificación · PT estilo pytest · RET retornos · RUF reglas de ruff
+select = ["E", "F", "W", "I", "N", "B", "UP", "S", "C90", "SIM", "PT", "RET", "RUF"]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # se permiten tildes y caracteres del español
+    "N818",  # PermissionDenied / ApprovalRequired son API pública estable (E0); no se renombran
+]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S603", "S607"]
@@ -49,3 +63,13 @@ python_version = "3.12"
 strict = true
 mypy_path = "src"
 packages = ["stanley"]
+
+[tool.coverage.run]
+source = ["stanley"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 85
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "\\.\\.\\."]

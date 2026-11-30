@@ -1,0 +1,41 @@
+# .gitignore de la raíz: protege TODO el repositorio (que es público).
+# Cada proyecto puede tener además su propio .gitignore (stanley-ia/, frente-de-ceniza/).
+
+# --- Secretos y credenciales: NUNCA se suben -------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+id_rsa*
+id_ed25519*
+*.ovpn
+credentials*.json
+secrets*.json
+*.secret
+
+# --- Datos locales de STANLEY y del equipo ---------------------------------------------------
+.stanley/
+diagnostico.txt
+*.db
+*.sqlite3
+*.jsonl
+
+# --- Sistema operativo y editores -----------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.idea/
+# .vscode/ se versiona en stanley-ia/.vscode (configuración compartida, sin secretos)
+
+# --- Python y Node (por si se crean fuera de los proyectos) ---------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
