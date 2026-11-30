@@ -55,7 +55,14 @@ Resultados obtenidos en el contenedor de desarrollo (Ubuntu 24.04):
 
 ## Resultado de la CI (GitHub Actions)
 
-_Pendiente de completar cuando termine la ejecución._
+Ejecución `stanley-ci` nº 1 (id `46521135605`, commit `7268fef`): **success**.
+
+| Sistema | Python 3.12 | Python 3.13 |
+|---|---|---|
+| ubuntu-latest | success | success |
+| windows-latest | success | success |
+
+Cada trabajo ejecutó: instalación, `ruff check`, `ruff format --check`, `mypy` estricto, `pytest` y `stanley dev doctor`. **La compatibilidad con Windows queda verificada en la CI.**
 
 ## Incidencias durante la etapa
 
