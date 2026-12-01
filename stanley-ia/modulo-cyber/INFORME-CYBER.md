@@ -63,7 +63,7 @@ Todas requieren evaluar su consumo en el Dell y disponer antes del sandbox.
 | mypy estricto | Sin errores (98 módulos) |
 | ruff | Sin errores |
 | CI `46552697319`, trabajos `quality` | Ubuntu 3.12 y 3.13: 218 aprobadas. Windows 3.12 y 3.13: 214 aprobadas + 4 omitidas (pruebas POSIX) |
-| CI `46552697319`, trabajo `security` | **Falló:** `detect-secrets` marcó la URL `http://usuario:clave@…` de una prueba que comprueba que esas URL **se rechazan**. Falso positivo: se marcó como permitido y el escaneo local da 0 hallazgos. El resultado de la nueva CI se anota en el mensaje de entrega |
+| CI `46552697319`, trabajo `security` | **Falló:** `detect-secrets` marcó una URL con usuario y contraseña incrustados en una prueba que comprueba que esas URL **se rechazan** (y después, la misma URL citada en este informe). Falso positivo: se marcó como permitido y el escaneo local da 0 hallazgos. El resultado de la nueva CI se anota en el mensaje de entrega |
 | `web_headers` sobre la API de STANLEY | 0 hallazgos |
 
 **Hallazgo real:** STANLEY CYBER detectó que la auditoría y las bases de datos de STANLEY se creaban con permisos 0644. Se corrigió en el núcleo (0700 para la carpeta y 0600 para los archivos) y se verificó con el propio CYBER.
