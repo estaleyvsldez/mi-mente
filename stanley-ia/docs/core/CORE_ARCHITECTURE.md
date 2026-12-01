@@ -8,7 +8,7 @@ STANLEY CORE es el cerebro central:
 - coordina los módulos **realmente registrados**;
 - supervisa la ejecución, se recupera de errores con límites y evalúa el resultado con evidencias.
 
-Hoy funciona con **reglas deterministas**: **no hay ningún proveedor de modelos conectado** y no se simula ninguno.
+Funciona con **reglas deterministas** y, desde el Bloque 8, puede consultar modelos de IA a través de **STANLEY MODEL ROUTER** ([docs/router](../router/MODEL_ROUTER.md)). El router solo ofrece las capacidades de modelos realmente utilizables. Hoy no hay ninguno conectado (no hay claves), así que CORE sigue con reglas y no simula modelos.
 
 ```mermaid
 flowchart TB
@@ -39,7 +39,7 @@ flowchart TB
 | Core Engine | `engine.py` | Ciclo completo: recibir → interpretar → planificar → ejecutar → evaluar → responder; aprobación, cancelación, persistencia |
 | Intent Analyzer | `intent.py` | Objetivos, entidades, módulos, restricciones, resultado esperado, acciones sensibles y aclaraciones |
 | Context Manager | `context.py` | Contexto **temporal** por misión: instrucción, conversación, objetivo, estado, resultados, restricciones y memoria (si existiera) |
-| Reasoning Coordinator | `reasoning.py` | Interfaz `ModelProvider` y peticiones por capacidad; 0 proveedores conectados |
+| Reasoning Coordinator | `reasoning.py` | Interfaz `ModelProvider` y peticiones por capacidad. Proveedor registrado: el Model Router (Bloque 8) |
 | Task Planner | `planner.py` | Objetivos → pasos con dependencias, prioridad, responsable y criterio de éxito; orden topológico; actualización ante fallos |
 | Decision Engine | `decisions.py` | Decide y **registra** con motivo: modelo, interpretación, plan, herramienta, módulo, aclaración, aprobación, reintento, parada |
 | Tool Manager | `tools.py` | Registro, esquema, validación, permisos, aprobación humana y ejecución con tiempo límite |

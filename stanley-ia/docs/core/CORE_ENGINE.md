@@ -70,7 +70,7 @@ Los objetivos compuestos se separan por `;`, `. `, «y luego», «después», «
 ## Modelos (Reasoning Coordinator)
 
 - **Interfaz:** `ModelProvider` (`name`, `capabilities`, `complete(ModelRequest) -> ModelResponse`). Capacidades: programación, análisis, investigación, razonamiento, escritura, matemáticas, trading y ciberseguridad.
-- **Proveedores conectados: 0.** La selección automática será el futuro STANLEY MODEL ROUTER (no se implementa aquí).
+- **Bloque 8:** el proveedor registrado es STANLEY MODEL ROUTER (`RouterModelProvider`). Elige el modelo concreto y aplica fallback, presupuesto y límites. Sus capacidades son dinámicas: hoy, sin claves, **ninguna**. `ModelRequest` admite además `strategy`, `model` e `important`, y `ModelResponse.metadata` trae el motivo, el costo y los cambios (cambio aditivo). Si el router falla, CORE sigue con reglas.
 - Si hubiera un proveedor con `analysis`, el Intent Analyzer solo lo consultaría para frases que las reglas no entienden. Su respuesta debe ser una intención de la **lista cerrada**; cualquier otra se descarta. El modelo **nunca** invoca herramientas.
 - Hay un presupuesto de llamadas por coordinador (`max_calls=20`).
 - Las pruebas usan `FakeProvider_SOLO_PRUEBAS`, identificado como tal.

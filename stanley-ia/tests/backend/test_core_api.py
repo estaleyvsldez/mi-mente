@@ -24,9 +24,10 @@ def test_core_registered_with_real_capabilities(client: TestClient) -> None:
     assert not [t for t in tools if "exec" in t or "delete" in t]  # sin ejecución arbitraria
     assert tools["projects.create"]["permission"] == "N1"
     assert tools["projects.create"]["verifies_evidence"] is True
-    assert caps["model_providers"] == []
+    # Bloque 8: el Model Router está conectado, pero sin modelos utilizables no ofrece capacidades
+    assert caps["model_providers"] == [{"name": "model_router", "capabilities": []}]
     available = {m["name"] for m in caps["modules"] if m["status"] == "available"}
-    assert available == {"core", "cyber"}
+    assert available == {"core", "cyber", "model_router"}
 
 
 def test_instruction_to_plan_execution_and_evaluation(client: TestClient) -> None:

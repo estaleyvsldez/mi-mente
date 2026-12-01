@@ -5,6 +5,7 @@ Bloque 4: entorno de desarrollo (validación, .env).
 Bloque 5: backend (FastAPI + SQLAlchemy + Alembic) y contratos entre módulos.
 Módulo especializado STANLEY CYBER (stanley.cyber): defensa y auditoría autorizada.
 Bloque 7: STANLEY CORE (stanley.core): cerebro central y orquestación.
+Bloque 8: STANLEY MODEL ROUTER (stanley.router): sistema multimodelo y enrutamiento.
 """
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"

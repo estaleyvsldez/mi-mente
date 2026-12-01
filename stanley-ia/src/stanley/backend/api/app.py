@@ -22,6 +22,7 @@ from stanley.backend.api.routers import (
     configuration,
     core,
     cyber,
+    model_router,
     projects,
     runs,
     system,
@@ -37,6 +38,8 @@ from stanley.contracts import ModuleRegistry
 from stanley.core import CoreEngine
 from stanley.cyber import CyberService
 from stanley.kernel import AuditLog, ConfigError
+from stanley.router import ModelRouter
+from stanley.router.core_bridge import RouterModelProvider
 
 API_PREFIX = f"/api/{API_VERSION}"
 logger = logging.getLogger("stanley.backend")
@@ -78,6 +81,9 @@ def _close_modules(state: AppState) -> None:
     core_engine = state.modules.get("core")
     if isinstance(core_engine, CoreEngine):
         core_engine.close()
+    router_module = state.modules.get("model_router")
+    if isinstance(router_module, ModelRouter):
+        router_module.close()
     cyber_service = state.modules.get("cyber")
     if isinstance(cyber_service, CyberService):
         cyber_service.close()
@@ -99,6 +105,11 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
     core_engine = CoreEngine.open(cfg.kernel, state.modules, audit=audit)
     register_backend_tools(core_engine.tools, state.db)
     state.modules.register("core", core_engine)
+    # STANLEY MODEL ROUTER (Bloque 8): implementación real del contrato ModelRouter, conectado a
+    # CORE como proveedor de modelos (solo ofrece capacidades de modelos realmente utilizables).
+    models = ModelRouter.open(cfg.kernel, audit=audit)
+    state.modules.register("model_router", models)
+    core_engine.reasoning.register(RouterModelProvider(models))
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -142,7 +153,7 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
             max_age=600,
         )
 
-    for module in (system, users, projects, runs, configuration, cyber, core):
+    for module in (system, users, projects, runs, configuration, cyber, core, model_router):
         app.include_router(module.router, prefix=API_PREFIX)
 
     @app.get("/api", tags=["sistema"], summary="Versiones de la API disponibles")

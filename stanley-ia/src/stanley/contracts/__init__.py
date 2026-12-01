@@ -3,7 +3,8 @@
 Solo **interfaces** (``Protocol``) y objetos de datos. El registro empieza vacío: cada módulo
 aparece como ``not_implemented`` hasta que su implementación REAL se registra con
 :meth:`ModuleRegistry.register`, que comprueba que cumple el contrato. El backend registra
-``cyber`` (módulo especializado STANLEY CYBER); el resto sigue sin implementar.
+``cyber`` (STANLEY CYBER), ``core`` (STANLEY CORE, Bloque 7) y ``model_router`` (STANLEY MODEL
+ROUTER, Bloque 8; contrato ``ModelRouter`` sin cambios); el resto sigue sin implementar.
 
 Los contratos no dependen de FastAPI ni de la base de datos, para que los módulos puedan
 ejecutarse dentro del backend o como procesos aparte.

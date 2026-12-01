@@ -43,6 +43,7 @@ def test_status_reports_services_and_modules_honestly(client: TestClient) -> Non
     by_name = {m["name"]: m["status"] for m in status["modules"]}
     assert by_name.pop("cyber") == "available"  # implementación real registrada
     assert by_name.pop("core") == "available"  # STANLEY CORE (Bloque 7)
+    assert by_name.pop("model_router") == "available"  # STANLEY MODEL ROUTER (Bloque 8)
     assert set(by_name.values()) == {"not_implemented"}
 
 

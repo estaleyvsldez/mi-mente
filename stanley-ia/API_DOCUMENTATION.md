@@ -1,6 +1,6 @@
 # Documentación de la API — STANLEY IA backend
 
-**Versión de la API:** `v1` · **Paquete:** 0.6.0 · **Base:** `http://127.0.0.1:8765/api/v1`
+**Versión de la API:** `v1` · **Paquete:** 0.7.0 · **Base:** `http://127.0.0.1:8765/api/v1`
 
 La documentación interactiva se genera sola desde el código:
 - **Swagger UI:** `http://127.0.0.1:8765/api/docs`
@@ -166,7 +166,7 @@ Están en `src/stanley/contracts/__init__.py`, versión **0.1**. Son `Protocol` 
 | Módulo | Contrato | Métodos |
 |---|---|---|
 | core | `CoreAssistant` | `handle_message(conversation_id, text) -> AssistantReply` (**`available`**: `stanley.core.CoreEngine`) |
-| model_router | `ModelRouter` | `complete(CompletionRequest) -> CompletionResult`, `available_models()` |
+| model_router | `ModelRouter` | `complete(CompletionRequest) -> CompletionResult`, `available_models()` (**`available`**: `stanley.router.ModelRouter`, Bloque 8) |
 | memory | `MemorySystem` | `remember(MemoryItem) -> id`, `recall(query, limit)`, `forget(id)` |
 | mission_engine | `MissionEngine` | `submit(MissionSpec) -> id`, `status(id)`, `cancel(id)` |
 | computer | `ComputerAgent` | `execute(ComputerAction) -> ActionResult` |
@@ -188,3 +188,13 @@ Cada módulo se conectará con `ModuleRegistry.register(nombre, implementación)
 ## 8. STANLEY CORE (`/api/v1/core`)
 
 7 endpoints: enviar instrucciones (201 terminada · **202** pendiente, en curso o esperando aprobación), listar y consultar misiones (plan, decisiones, eventos, evaluación), ejecutar, cancelar, aprobar un paso (**403 si aprueba una IA**) y capacidades reales. Referencia completa: [docs/core/CORE_ENGINE.md](docs/core/CORE_ENGINE.md).
+
+## 9. STANLEY MODEL ROUTER (`/api/v1/router`)
+
+15 endpoints:
+- estado, proveedores (sin claves) y Model Registry;
+- descubrimiento real de modelos y salud (ambos sin consumir tokens);
+- consumo, presupuesto (ampliarlo: **403 si lo pide una IA**) y configuración (`PUT` validado; **rechaza claves**);
+- `POST /complete`: 200 completada · 202 necesita aprobación de presupuesto · 413 entrada demasiado grande · 503 sin modelo disponible o todos fallaron.
+
+El contrato `ModelRouter` (`complete`, `available_models`) no cambia y pasa a `available`. Referencia completa: [docs/router/MODEL_ROUTER.md](docs/router/MODEL_ROUTER.md).

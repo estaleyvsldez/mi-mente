@@ -14,13 +14,15 @@ Plataforma personal de inteligencia artificial. Este directorio contiene el paqu
 | `modulo-cyber/` | Informe y demostración de STANLEY CYBER |
 | `bloque-07/` | Informe y demostración de STANLEY CORE |
 | `docs/core/` | Arquitectura y componentes de STANLEY CORE |
+| `bloque-08/` | Informe y demostración de STANLEY MODEL ROUTER |
+| `docs/router/` | Model Router: proveedores, registro, fallback, costos, seguridad |
 | `docs/dev/` | Documentación técnica por subsistema |
 | `scripts/` | Instalación del entorno (`setup-dev.ps1`, `setup-dev.sh`) |
 | `requirements/*.lock.txt` | Dependencias bloqueadas con hashes (`dev` y `runtime`) |
 | [`INSTALLATION.md`](INSTALLATION.md) | Cómo instalar el entorno (Windows / Linux) |
 | [`DEVELOPMENT.md`](DEVELOPMENT.md) | Estándares, Git, dependencias, pruebas, depuración, recuperación |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Arquitectura actual y puntos de extensión |
-| [`API_DOCUMENTATION.md`](API_DOCUMENTATION.md) | API REST v1: convenciones, errores, 39 endpoints base + CYBER (16) + CORE (7), contratos |
+| [`API_DOCUMENTATION.md`](API_DOCUMENTATION.md) | API REST v1: convenciones, errores, 39 endpoints base + CYBER (16) + CORE (7) + ROUTER (15), contratos |
 | [`DATABASE.md`](DATABASE.md) | Tablas, relaciones, transacciones, migraciones, copias de seguridad |
 | [`CHANGELOG.md`](CHANGELOG.md) | Registro de cambios |
 
@@ -49,9 +51,16 @@ Ver [`docs/dev/cyber.md`](docs/dev/cyber.md) y [`modulo-cyber/INFORME-CYBER.md`]
 Bloque 7: **STANLEY CORE** (`stanley.core`), cerebro central y orquestación.
 - Interpreta instrucciones en español, pide aclaración si son ambiguas o sensibles, planifica con dependencias y criterios de éxito, y ejecuta con herramientas controladas (permisos, tiempo límite, reintentos limitados).
 - Coordina los módulos realmente registrados (hoy CYBER); evalúa el resultado con evidencias; aprobación humana para lo sensible.
-- Funciona con reglas deterministas: **0 proveedores de modelos conectados**. API en `/api/v1/core`.
+- Funciona con reglas deterministas y consulta modelos a través del Model Router cuando hay alguno utilizable. API en `/api/v1/core`.
 
 Ver [`docs/core/CORE_ARCHITECTURE.md`](docs/core/CORE_ARCHITECTURE.md) y [`bloque-07/INFORME-BLOQUE-07.md`](bloque-07/INFORME-BLOQUE-07.md).
+
+Bloque 8: **STANLEY MODEL ROUTER** (`stanley.router`), sistema multimodelo.
+- Adaptadores a las APIs oficiales de OpenAI, Anthropic, Gemini, DeepSeek, Groq, OpenRouter y Ollama (y otros compatibles, solo con configuración).
+- Registro de modelos con el origen de cada dato, selección por tarea y prioridades, fallback controlado, cuotas, consumo, costos y presupuestos, salud y evaluación de respuestas.
+- **0 proveedores realmente conectados** (sin claves): nada se simula fuera de las pruebas. API en `/api/v1/router`, CLI `stanley router`.
+
+Ver [`docs/router/MODEL_ROUTER.md`](docs/router/MODEL_ROUTER.md) y [`bloque-08/INFORME-BLOQUE-08.md`](bloque-08/INFORME-BLOQUE-08.md).
 
 ## Uso rápido
 
@@ -80,6 +89,9 @@ stanley backend status       # esquema y filas por tabla
 stanley cyber status         # postura de seguridad (STANLEY CYBER)
 stanley cyber checks         # comprobaciones disponibles
 stanley cyber tools          # herramientas de seguridad detectadas
+stanley router status        # proveedores, modelos utilizables y presupuesto (Model Router)
+stanley router refresh       # descubre modelos de los proveedores habilitados (sin tokens)
+stanley router ask "hola"    # petición enrutada (consume tokens del proveedor)
 ```
 
 Los datos locales se guardan en `~/.stanley` (se puede cambiar con `STANLEY_HOME`). **Nunca** se suben al repositorio, que es público. La configuración local va en `.env` (plantilla: `.env.example`).

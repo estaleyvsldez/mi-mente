@@ -44,6 +44,7 @@ from stanley.backend.config import BackendSettings
 from stanley.devenv.verify import Status, Verifier, find_project_dir, summarize, to_markdown
 from stanley.kernel import Kernel, StanleyError
 from stanley.kernel.env import default_env_file, load_dotenv
+from stanley.router import cli as router_cli
 from stanley.tools.service import DiscoveryReport, build_catalog, discover
 
 _STATE_MARK = {"completo": "✔", "parcial": "◐", "sin herramienta": "✘"}
@@ -285,6 +286,7 @@ def build_parser() -> argparse.ArgumentParser:
         ("tools", "Herramientas externas"),
     ):
         cyber_sub.add_parser(name, help=text)
+    router_cli.add_parser(sub)
     return parser
 
 
@@ -304,12 +306,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         ("cyber", "tools"): _cmd_cyber_tools,
         ("audit", "verify"): _cmd_audit_verify,
         ("permissions", None): _cmd_permissions,
+        **router_cli.handlers(),
     }
     sub_command = (
         getattr(args, "dev_command", None)
         or getattr(args, "audit_command", None)
         or getattr(args, "backend_command", None)
         or getattr(args, "cyber_command", None)
+        or getattr(args, "router_command", None)
     )
     key = (args.command, sub_command)
     handler = handlers.get(key)

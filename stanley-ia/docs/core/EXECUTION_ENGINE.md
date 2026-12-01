@@ -58,4 +58,4 @@ Compara el objetivo original, el resultado esperado, el plan ejecutado (estado d
 - Instrucción de hasta 2 000 caracteres.
 - Tiempo límite por herramienta (como máximo 120 s) y por misión (120 s).
 - Como máximo 2 misiones en paralelo y 4 herramientas simultáneas.
-- Presupuesto de llamadas a modelos (20 por coordinador; hoy 0 proveedores).
+- Presupuesto de llamadas a modelos (20 por coordinador), además del presupuesto en USD del Model Router.

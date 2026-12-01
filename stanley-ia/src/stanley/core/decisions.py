@@ -38,14 +38,14 @@ class DecisionEngine:
                 "model",
                 "reglas deterministas",
                 f"No hay ningún proveedor conectado con la capacidad '{capability.value}' "
-                "(el Model Router aún no existe); no se inventan modelos.",
+                "(el Model Router no tiene modelos utilizables con ella); no se inventan modelos.",
             )
             return None
         self.record(
             mission,
             "model",
             providers[0],
-            f"Primer proveedor conectado con '{capability.value}'",
+            f"Proveedor con '{capability.value}' (el Model Router elige el modelo concreto)",
             tuple(providers[1:]),
         )
         return providers[0]

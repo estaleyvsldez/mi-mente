@@ -77,7 +77,7 @@ MISSION_TRANSITIONS: dict[MissionStatus, frozenset[MissionStatus]] = {
 
 
 class Capability(StrEnum):
-    """Capacidades que CORE puede solicitar a un modelo (las sirve el futuro Model Router)."""
+    """Capacidades que CORE puede solicitar a un modelo (las sirve STANLEY MODEL ROUTER)."""
 
     PROGRAMMING = "programming"
     ANALYSIS = "analysis"

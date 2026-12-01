@@ -1,5 +1,45 @@
 # Registro de cambios
 
+## [0.7.0] — 2026-12-01 · Bloque 8: STANLEY MODEL ROUTER
+
+### Añadido
+- **`stanley.router`:** sistema multimodelo con 12 componentes independientes: Model Registry, Provider Manager, Model Selector, Routing Engine, Fallback Manager, Rate Limit Manager, Token Usage Tracker, Cost Manager, Health Monitor, Capability Analyzer, Model Response Evaluator y Provider Configuration Manager. Incluye además la transferencia de contexto.
+- **Adaptadores a las APIs oficiales:**
+  - compatible con OpenAI (OpenAI, DeepSeek, Groq, OpenRouter y otros);
+  - Anthropic Messages;
+  - Gemini `generateContent`;
+  - Ollama (local).
+
+  Proveedores nuevos solo con configuración, o con un adaptador registrado (`register_adapter_kind`). Transporte HTTP con la biblioteca estándar (sin dependencias nuevas).
+- **Registro de modelos:** cada dato lleva su origen (proveedor, usuario o medido). El descubrimiento usa el listado oficial y no consume tokens. Los modelos descontinuados pasan a `retired`. No hay catálogo inventado.
+- **Selección por tarea y prioridades:**
+  - estrategias recomendado, específico, más barato, más rápido, mayor capacidad y multimodelo;
+  - la complejidad ajusta los pesos;
+  - la capacidad va primero, para no sacrificar calidad por economía.
+- **Fallback controlado:** clasificación de rate limits, cuotas, autenticación, errores temporales, caídas, timeouts, modelos descontinuados, contexto excedido y respuestas incompatibles. Reintentos y cambios de modelo limitados. El contexto se transfiere al nuevo modelo y cada cambio queda auditado.
+- **Cuotas y modelos gratuitos:** solo límites conocidos, enfriamiento con `Retry-After` o espera creciente, recuperación automática y cortacircuitos de salud. Sin rotación de cuentas.
+- **Costos:**
+  - tokens informados o estimados;
+  - costo real, estimado, gratuito, local o desconocido (nunca inventado);
+  - presupuestos diario y mensual con `stop` o `ask`; solo una persona puede ampliarlos.
+- **Evaluación de respuestas:** validez, JSON y claves, truncado, código Python, negativas. Al comparar modelos se elige por evaluación, no por precio.
+- **API `/api/v1/router`** (15 endpoints) y **CLI** `stanley router status|providers|models|refresh|health|usage|ask`.
+- **`model_router` aparece como `available`** (contrato `ModelRouter` sin cambios).
+- **Pruebas:** 81 nuevas, 353 en total, cobertura del 93 %. Los proveedores simulados existen solo en las pruebas (`SimulatedHttp_SOLO_PRUEBAS`). El transporte se prueba contra un servidor HTTP local real.
+- **Documentación:** `docs/router/` (6 documentos), `bloque-08/INFORME-BLOQUE-08.md` y `bloque-08/DEMOSTRACION-BLOQUE-08.md`. `.env.example` lista las variables `STANLEY_*_API_KEY`.
+
+### Cambiado
+- **CORE (aditivo):**
+  - el Reasoning Coordinator registra el router como proveedor;
+  - `ModelRequest` admite `strategy`, `model` e `important`;
+  - `ModelResponse` trae `metadata`;
+  - si el proveedor falla, CORE sigue con reglas en lugar de propagar el error;
+  - `ModelProvider.capabilities` pasa a ser una propiedad (las capacidades son dinámicas).
+- Las pruebas de módulos esperan `model_router` disponible.
+
+### Estado honesto
+- **0 proveedores realmente conectados:** no hay claves, la red del entorno de desarrollo bloquea las APIs y Ollama no está instalado. Ningún proveedor se declara probado en real.
+
 ## [0.6.0] — 2026-12-01 · Bloque 7: STANLEY CORE
 
 ### Añadido
