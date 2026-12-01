@@ -302,7 +302,14 @@ def test_7b_port_in_use_is_recovered_automatically(engine: ComputerEngine, run: 
                 },
             },
         )
-    assert task["status"] == "completed", task["errors"]
+    # Diagnóstico si falla (fallo intermitente observado 1 vez en 8 ejecuciones con cobertura):
+    # estado de los pasos y registro de actividad de la tarea
+    detail = {
+        "errors": task["errors"],
+        "steps": [(s.get("status"), s.get("attempts"), s.get("error")) for s in task["steps"]],
+        "history": [(h["status"], h["error"][:200]) for h in engine.history(task_id=task["id"])],
+    }
+    assert task["status"] == "completed", detail
     assert task["context"]["port"] != port  # se eligió otro puerto libre
     assert any(h["status"] == "retry" for h in engine.history(task_id=task["id"]))
     engine.processes.stop(task["context"]["process_id"])
