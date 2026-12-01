@@ -60,7 +60,7 @@ def explain(world: World, dev_id: str) -> str:
     for run in world.dev.runs(dev_id, "test", limit=1):
         details = run["details"]
         lines += [
-            f"CHECK {c['name']} {c['status']}: {c['output'][-1500:]}"
+            f"CHECK {c['name']} {c['status']}: {c['summary']} {c['output'][-1500:]}"
             for c in details.get("checks", [])
             if c["status"] != "passed"
         ]

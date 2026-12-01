@@ -346,6 +346,7 @@ class TestEngine:
                 "build",
                 "failed" if failed else "passed",
                 summary="; ".join(failed) or "sintaxis correcta",
+                output="\n".join(failed),
             )
         )
         if (root / "package.json").is_file() and '"test"' in (root / "package.json").read_text():
