@@ -66,6 +66,14 @@ Desde el Bloque 13 existe el módulo **`dev`** (STANLEY DEV). Sus niveles:
 
 Ver [docs/dev-engine/DEV_SECURITY.md](../dev-engine/DEV_SECURITY.md).
 
+Desde el Bloque 14 existe el módulo **`quant`** (STANLEY QUANT). Sus niveles:
+- READ para consultar y calcular sin guardar (indicadores, tamaño de posición, comparar, interpretar);
+- WRITE para importar datos, guardar estrategias, el diario y las reglas de alerta;
+- EXECUTE para backtests, walk-forward, estudios, órdenes **simuladas** y evaluar alertas;
+- ADMIN para fijar los límites de riesgo.
+
+Importar y enviar órdenes exige además un actor humano. La ejecución real está deshabilitada (no hay ningún adaptador de broker). Ver [docs/quant/QUANT_ENGINE.md §8](../quant/QUANT_ENGINE.md).
+
 Cómo se aplican:
 
 - `PUT /security/users/{id}/permissions` concede un nivel en un módulo, que sustituye al del rol solo en ese módulo.

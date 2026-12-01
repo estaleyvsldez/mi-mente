@@ -109,6 +109,17 @@ Bloque 13: **STANLEY DEV** (`stanley.dev`), ingeniería de software autónoma.
 
 Ver [`docs/dev-engine/DEV_ENGINE.md`](docs/dev-engine/DEV_ENGINE.md) y [`bloque-13/INFORME-BLOQUE-13.md`](bloque-13/INFORME-BLOQUE-13.md).
 
+Bloque 14: **STANLEY QUANT** (`stanley.quant`), laboratorio cuantitativo.
+- **Datos de mercado con procedencia:** importación de CSV (NinjaTrader, MetaTrader, brokers…) con zona horaria, validación, informe de calidad y SHA-256. **No hay ningún proveedor conectado ni datos en tiempo real**, y nunca se presentan como tales.
+- **Análisis verificable:** VWAP/AVWAP, EMA, SMA, RSI, MACD, ATR, Bollinger, Volume Profile (POC, VA, HVN, LVN), indicadores personalizados con un lenguaje seguro, estructura, sesiones y multitemporal sin look-ahead.
+- **Order flow** (observado frente a inferido), **opciones** (Black-Scholes, griegas, IV, sin inferir dirección) y **macro** (solo eventos importados con su fuente).
+- **Estrategias, backtesting** con costes, latencia y comprobación de look-ahead, **walk-forward** y **Research Lab** (9 pasos, la conclusión como asociación).
+- **Diario de trading** con patrones, **alertas** con evidencia y **gestión del riesgo** con límites que bloquean.
+- **Ejecución solo simulada:** el modo real está deshabilitado (no hay ningún broker conectado) y las IA no pueden enviar órdenes.
+- Sección **Quant** en `http://127.0.0.1:8765/quant`; API `/api/v1/quant`; desde CORE, «haz un backtest…».
+
+Ver [`docs/quant/QUANT_ENGINE.md`](docs/quant/QUANT_ENGINE.md) y [`bloque-14/INFORME-BLOQUE-14.md`](bloque-14/INFORME-BLOQUE-14.md).
+
 ## Uso rápido
 
 Instalación completa: [INSTALLATION.md](INSTALLATION.md). En resumen (Windows):

@@ -73,6 +73,17 @@ erDiagram
 | `dev_tasks` (Bloque 13) | Plan: clave jerárquica, nivel, título, etapa, estado, dependencias, pruebas, entregables, resultado, error e intentos | `id` | FK `CASCADE`; único `(dev_project_id, key)` |
 | `dev_runs` (Bloque 13) | Ejecuciones (pruebas, depuración, revisión, verificación) con resumen, detalle, commit y quién | `id` | FK `CASCADE`; índices `dev_project_id`, `ts` |
 | `dev_issues` (Bloque 13) | Errores: prueba, categoría, excepción, archivo, línea, causa raíz, estado, corrección y commit | `id` | FK `CASCADE`; `run_id` → `dev_runs` (`SET NULL`) |
+| `quant_instruments` (Bloque 14) | Instrumentos: símbolo, tick, valor del punto, divisa, zona | `id` | `symbol` único |
+| `quant_datasets` (Bloque 14) | Conjunto de datos con **procedencia**: tipo, temporalidad, fuente, origen, archivo, SHA-256, zona de la fuente, frescura (`historical`/`delayed`), sintético, periodo, filas, informe de calidad y quién lo importó | `id` (UUID) | FK a `quant_instruments` |
+| `quant_bars` / `quant_ticks` (Bloque 14) | Barras OHLCV (con volumen comprador/vendedor si lo hay) y ticks (precio, tamaño, bid, ask, lado) en UTC | `id` | FK `CASCADE`; índice `(dataset_id, ts)` |
+| `quant_option_quotes` (Bloque 14) | Cotizaciones de opciones: vencimiento, strike, tipo, bid/ask, volumen, OI, IV de la fuente, subyacente | `id` | FK `CASCADE` |
+| `quant_macro_events` (Bloque 14) | Calendario importado: código, fecha UTC, real, previsto, anterior, **fuente obligatoria** | `id` | — |
+| `quant_strategies` (Bloque 14) | Especificación validada y su huella SHA-256 | `id` (UUID) | — |
+| `quant_runs` (Bloque 14) | Backtests, walk-forward y estudios **reproducibles**: especificación, conjuntos con SHA-256, versión del código, resultado, avisos, sintético | `id` (UUID) | FK `SET NULL` a la estrategia |
+| `quant_journal_entries` (Bloque 14) | Diario de trading: operación, riesgo, resultado, contexto, emociones, errores y capturas | `id` (UUID) | índice `(owner, ts)` |
+| `quant_alert_rules` / `quant_alerts` (Bloque 14) | Reglas y alertas con condición, evidencia, instante del dato, entregas por canal y leída | `id` | FK `CASCADE`; sin duplicar `(regla, dato)` |
+| `quant_risk_limits` (Bloque 14) | Límites de riesgo por usuario | `owner` | — |
+| `quant_orders` / `quant_positions` (Bloque 14) | Órdenes **simuladas** con su control de riesgo, ejecución y nota; posiciones netas con P&L realizado | `id` | — |
 | `memory_fts` (Bloque 9, solo SQLite) | Índice FTS5 de palabras clave (`unicode61`, sin diacríticos) | `memory_id` | Lo mantiene el servicio en la misma transacción |
 
 Decisiones de diseño:
@@ -81,6 +92,7 @@ Decisiones de diseño:
 - **Enums como texto + CHECK:** portables; la base de datos rechaza valores inválidos aunque se salte la API.
 - **Convención de nombres** de restricciones (`pk_`, `fk_`, `uq_`, `ck_`, `ix_`): migraciones deterministas.
 - **`users` (Bloque 12):** `password_hash` (scrypt; nunca la contraseña), `is_service`, `failed_logins`, `locked_until`, `last_login_at`, `password_changed_at` (migración `0005_seguridad`).
+- **STANLEY QUANT (Bloque 14)** guarda sus 14 tablas aquí (migración aditiva `0007_quant`). En total, 46 tablas del backend más el índice FTS.
 - **STANLEY DEV (Bloque 13)** guarda sus tablas aquí (migración aditiva `0006_desarrollo`). Las bases de datos de las **aplicaciones generadas** son otras: cada una tiene la suya dentro de su proyecto, con sus propias migraciones.
 - **La memoria (Bloque 9) usa esta misma base de datos** (migración `0002_memoria`): no hay bases paralelas. Su configuración está en `system_settings` (clave `memory`). Ver [docs/memory/MEMORY_ARCHITECTURE.md](docs/memory/MEMORY_ARCHITECTURE.md).
 

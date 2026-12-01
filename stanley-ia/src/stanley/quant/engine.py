@@ -426,7 +426,9 @@ class QuantEngine:
                 insert(QuantOptionQuote),
                 [r | {"dataset_id": ds.id, "underlying": underlying.upper()} for r in rows],
             )
-            return {"id": ds.id, "rows": len(rows), "underlying": underlying.upper()}
+            result = {"id": ds.id, "rows": len(rows), "underlying": underlying.upper()}
+        self._audit("quant.import", actor, {"dataset": result["id"], "kind": "options"})
+        return result
 
     def options_chain(
         self, dataset_id: str, *, rate: float = 0.0, dividend: float = 0.0
@@ -915,11 +917,12 @@ class QuantEngine:
                 now=now,
                 tick_size=spec.tick_size if spec else 0.01,
             )
-            if found and self._store_alert(rule, found):
-                triggered.append(found | {"rule": rule["name"]})
+            if found and (deliveries := self._store_alert(rule, found)) is not None:
+                triggered.append(found | {"rule": rule["name"], "deliveries": deliveries})
         return triggered
 
-    def _store_alert(self, rule: dict[str, Any], found: dict[str, Any]) -> bool:
+    def _store_alert(self, rule: dict[str, Any], found: dict[str, Any]) -> dict[str, str] | None:
+        """Guarda la alerta y devuelve el estado de entrega por canal (None si ya existía)."""
         data_ts = datetime.fromisoformat(found["data_ts"]) if found.get("data_ts") else None
         with self.db.transaction() as s:
             same = s.scalars(
@@ -931,17 +934,26 @@ class QuantEngine:
             if row is not None:
                 row.last_checked_at = datetime.now(UTC)
             if same is not None:
-                return False  # misma regla y mismo dato: no se repite
+                return None  # misma regla y mismo dato: no se repite
+            deliveries = alert_engine.deliver(rule["channels"])
             s.add(
                 QuantAlert(
                     rule_id=rule["id"],
                     data_ts=data_ts,
                     condition=found["condition"],
                     evidence=found["evidence"],
-                    deliveries=alert_engine.deliver(rule["channels"]),
+                    deliveries=deliveries,
                 )
             )
-        return True
+        return deliveries
+
+    def mark_alerts_read(self) -> int:
+        """Marca todas las alertas como leídas; devuelve cuántas cambiaron."""
+        with self.db.transaction() as s:
+            rows = s.scalars(select(QuantAlert).where(QuantAlert.read.is_(False))).all()
+            for row in rows:
+                row.read = True
+            return len(rows)
 
     def alerts(self, limit: int = 200) -> list[dict[str, Any]]:
         with self.db.transaction() as s:

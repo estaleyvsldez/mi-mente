@@ -161,7 +161,8 @@ VIEWS.overview = async (box) => {
 
 VIEWS.data = async (box) => {
   const [providers, status] = await Promise.all([api("/quant/providers"), api("/quant/status")]);
-  const file = el("input", { type: "file", accept: ".csv,.txt", required: true });
+  const file = el("input", { type: "file", accept: ".csv,.txt" });
+  const localPath = el("input", { name: "path", placeholder: "C:\\datos\\ES_1m.csv o ~/datos/ES_1m.csv" });
   const form = el("form", { class: "form inline-grid" },
     el("label", {}, "Tipo", el("select", { name: "kind" }, ["bars", "ticks", "options", "macro"].map((k) => el("option", { value: k }, k)))),
     el("label", {}, "Símbolo / subyacente", el("input", { name: "symbol", placeholder: "ES, NQ, EURUSD, AAPL…" })),
@@ -169,17 +170,26 @@ VIEWS.data = async (box) => {
     el("label", {}, "Fuente (proveedor, plataforma)", el("input", { name: "source", required: true, placeholder: "NinjaTrader export, Kinetick…" })),
     el("label", {}, "Marca de tiempo de la barra", el("select", { name: "label" }, el("option", { value: "start" }, "inicio"), el("option", { value: "end" }, "cierre (NinjaTrader)"))),
     el("label", {}, "Temporalidad (opcional)", el("input", { name: "timeframe", placeholder: "1m, 5m, 1d" })),
-    el("label", {}, "Archivo CSV", file),
+    el("label", {}, "Archivo CSV (subida; hasta el límite del servidor, 1 MB por defecto)", file),
+    el("label", {}, "…o ruta en este ordenador (archivos grandes, hasta 200 MB; solo carpetas autorizadas)", localPath),
     el("button", { class: "primary", type: "submit" }, "Importar y validar"));
   const report = el("div");
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = new FormData(form);
-    const q = new URLSearchParams({ kind: f.get("kind"), timezone: f.get("timezone"), source: f.get("source"), label: f.get("label"), file_name: file.files[0].name });
-    if (f.get("symbol")) q.set("symbol", f.get("symbol"));
-    if (f.get("timeframe")) q.set("timeframe", f.get("timeframe"));
-    const body = await file.files[0].arrayBuffer();
-    const res = await guarded(() => window.StanleySession.raw(`/quant/data/import?${q}`, { method: "POST", body, headers: { "Content-Type": "text/csv" } }).then((r) => r.data), "Validando…");
+    const path = String(f.get("path") || "").trim();
+    if (!path && !file.files[0]) { toast("Elige un archivo o escribe su ruta"); return; }
+    const meta = { kind: f.get("kind"), timezone: f.get("timezone"), source: f.get("source"), label: f.get("label") };
+    if (f.get("symbol")) meta.symbol = f.get("symbol");
+    if (f.get("timeframe")) meta.timeframe = f.get("timeframe");
+    let res;
+    if (path) {
+      res = await guarded(() => send("POST", "/quant/data/import-file", { ...meta, path }), "Validando…");
+    } else {
+      const q = new URLSearchParams({ ...meta, file_name: file.files[0].name });
+      const body = await file.files[0].arrayBuffer();
+      res = await guarded(() => window.StanleySession.raw(`/quant/data/import?${q}`, { method: "POST", body, headers: { "Content-Type": "text/csv" } }).then((r) => r.data), "Validando…");
+    }
     if (!res) return;
     fill(report, el("h3", {}, "Informe de calidad"), el("pre", { class: "logs" }, JSON.stringify(res.quality || res, null, 2)));
     await loadDatasets();
@@ -519,6 +529,7 @@ VIEWS.risk = async (box) => {
 
 VIEWS.alerts = async (box) => {
   const [rules, alerts] = await Promise.all([api("/quant/alerts/rules"), api("/quant/alerts")]);
+  if (alerts.some((a) => !a.read)) await send("POST", "/quant/alerts/read").catch(() => null);
   const bars = byKind("bars");
   const form = el("form", { class: "form inline-grid" },
     el("label", {}, "Nombre", el("input", { name: "name", required: true, value: "Volumen fuerte" })),

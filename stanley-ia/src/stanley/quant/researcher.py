@@ -55,34 +55,35 @@ def verify_numbers(text: str, data: Any) -> dict[str, Any]:
         decimals = len(raw.split(".")[1]) if "." in raw else 0
         tol = 0.5 * 10**-decimals + 1e-9
         checked += 1
-        candidates = (value, value / 100, value * 100)  # 12 % frente a 0,12
-        if not any(
-            abs(k - c) <= tol * max(1, abs(c) if c == value / 100 else 1) or abs(k - c) <= tol
-            for k in known
-            for c in candidates
-        ):
+        # 12 % frente a 0,12: la tolerancia del redondeo escala con la conversión
+        candidates = ((value, tol), (value / 100, tol / 100), (value * 100, tol * 100))
+        if not any(abs(k - c) <= t for k in known for c, t in candidates):
             unverified.append(match.group(0))
     return {"checked": checked, "unverified": sorted(set(unverified))}
+
+
+def _num(value: Any, digits: int = 2) -> str:
+    """Cifra calculada o «n/d»: un dato que falta nunca se convierte en 0."""
+    return "n/d" if value is None else f"{value:.{digits}f}"
 
 
 def deterministic_summary(kind: str, result: dict[str, Any]) -> str:
     """Resumen sin IA, construido solo con las cifras calculadas."""
     m = result.get("metrics") or {}
     if kind in ("backtest", "train_test") and m:
-        pf = m.get("profit_factor")
         return (
             f"{m.get('trades')} operaciones entre {m.get('period', {}).get('from')} y "
-            f"{m.get('period', {}).get('to')}: beneficio neto {m.get('net_profit', 0):.2f}, "
-            f"tasa de acierto {m.get('win_rate_pct') or 0:.1f} %, profit factor "
-            f"{'n/d' if pf is None else f'{pf:.2f}'}, "
-            f"drawdown máximo {m.get('max_drawdown', 0):.2f}. "
+            f"{m.get('period', {}).get('to')}: beneficio neto {_num(m.get('net_profit'))}, "
+            f"tasa de acierto {_num(m.get('win_rate_pct'), 1)} %, profit factor "
+            f"{_num(m.get('profit_factor'))}, "
+            f"drawdown máximo {_num(m.get('max_drawdown'))}. "
             "Resultado histórico simulado; no garantiza resultados futuros."
         )
     if kind == "walkforward":
         oos = result.get("oos_combined", {})
         return (
             f"Fuera de muestra: {oos.get('trades')} operaciones, neto "
-            f"{oos.get('net_profit', 0):.2f}; "
+            f"{_num(oos.get('net_profit'))}; "
             f"ventanas positivas {result.get('oos_positive_windows')}. "
             + (
                 "; ".join(result.get("overfitting_flags", []))

@@ -172,7 +172,7 @@ Están en `src/stanley/contracts/__init__.py`, versión **0.1**. Son `Protocol` 
 | mission_engine | `MissionEngine` | `submit(MissionSpec) -> id`, `status(id)`, `cancel(id)` (**`available`**: `stanley.missions.MissionEngine`, Bloque 10) |
 | computer | `ComputerAgent` | `execute(ComputerAction) -> ActionResult` |
 | dev | `DevService` (+ `DevProjects`, aditivo) | `analyze(path) -> Report`, `run_tests(path) -> Report`; `request_project(idea, actor) -> Report` — **implementado** (Bloque 13) |
-| quant | `QuantService` | `backtest(strategy, parameters) -> Report` |
+| quant | `QuantService` (+ `QuantLab`, aditivo) | `backtest(strategy, parameters) -> Report`; `lab_summary(question) -> Report` — **implementado** (Bloque 14) |
 | media | `MediaService` | `research(topic) -> Report` |
 | brain_lab | `BrainLabService` | `evaluate(model_name, suite) -> Report` |
 
@@ -256,3 +256,33 @@ Permisos del módulo `dev`:
 Solo una persona dirige un proyecto, y únicamente la dueña lo modifica. Una acción que espera autorización devuelve **409**, y una rechazada por la política, **403**.
 
 Interfaz web: `GET /desarrollo`. CORE: herramienta `dev.request`, del contrato aditivo `DevProjects`. Referencia: [docs/dev-engine/DEV_ENGINE.md](docs/dev-engine/DEV_ENGINE.md).
+
+## 15. STANLEY QUANT (`/api/v1/quant`)
+
+47 endpoints:
+- **estado real:** `status` (tiempo real: no; ejecución real: deshabilitada; IA), `providers` e `instruments`;
+- **datos:**
+  - `POST data/import`: CSV en el cuerpo, con `kind`, `symbol`, `timezone`, `source` y `label` como parámetros;
+  - `POST data/import-file`: ruta de una carpeta autorizada por el COMPUTER ENGINE;
+  - `POST data/synthetic`: solo pruebas, marcado;
+  - `datasets` (listar y borrar), con `bars`, `overview`, `technical`, `sessions` y `orderflow` por conjunto;
+- **análisis:** `analysis/mtf`, `analysis/correlations`, `analysis/indicator` (lenguaje seguro), `options/{id}`, `macro` y `macro/reaction`;
+- **estrategias y ejecuciones:**
+  - `strategies`;
+  - `backtests` (con `train_fraction`, entrenamiento/validación);
+  - `walkforward`, `research`, `runs`, `runs/{id}` y `runs/compare`;
+  - `runs/{id}/interpret` (cifras verificadas);
+- **diario:** `journal`, `journal/stats` y `journal/screenshots` (PNG/JPEG en el cuerpo, ≤ 5 MB);
+- **alertas:** `alerts`, `alerts/rules`, `alerts/evaluate` y `alerts/read`;
+- **riesgo y órdenes:** `risk/limits` (PUT solo ADMIN), `risk/size`, `orders` (**simuladas**; `mode: "live"` → 403) y `positions`;
+- **memoria:** `memory` (investigación reproducible).
+
+Permisos del módulo `quant`:
+- **READ** para consultar y calcular sin guardar;
+- **WRITE** para importar, guardar estrategias, el diario y las reglas;
+- **EXECUTE** para backtests, walk-forward, estudios, órdenes simuladas y evaluar alertas;
+- **ADMIN** para fijar los límites de riesgo.
+
+Solo una persona importa datos o envía órdenes: los actores IA, `core:`, `agent:` y `service:` reciben **403**.
+
+Interfaz web: `GET /quant`. CORE: herramienta `quant.request`, del contrato aditivo `QuantLab`, que responde con el estado real del laboratorio. Referencia: [docs/quant/QUANT_ENGINE.md](docs/quant/QUANT_ENGINE.md).

@@ -18,7 +18,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import FileResponse
-from pydantic import Field
+from pydantic import Field, ValidationError
 
 from stanley.backend.api.deps import Actor, State
 from stanley.backend.api.responses import ok
@@ -180,17 +180,21 @@ async def import_body(
     date_order: Annotated[str | None, Query(pattern=r"^(dmy|mdy)$")] = None,
 ) -> Data:
     raw = await request.body()
-    spec = ImportByPath(
-        path="-",
-        kind=kind,
-        symbol=symbol,
-        timezone=timezone,
-        source=source,
-        asset_class=asset_class,
-        label=label,
-        timeframe=timeframe,
-        date_order=date_order,
-    )
+    try:
+        spec = ImportByPath(
+            path="-",
+            kind=kind,
+            symbol=symbol,
+            timezone=timezone,
+            source=source,
+            asset_class=asset_class,
+            label=label,
+            timeframe=timeframe,
+            date_order=date_order,
+        )
+    except ValidationError as exc:  # p. ej. una fuente que solo tiene espacios
+        fields = ", ".join(str(e["loc"][0]) for e in exc.errors())
+        raise DomainValidationError(f"Parámetros de importación no válidos: {fields}") from exc
     return ok(request, _import(_q(state), raw, spec, actor, file_name))
 
 
@@ -472,6 +476,11 @@ def alert_rule_delete(rule_id: str, request: Request, state: State, actor: Actor
 @router.post("/alerts/evaluate", summary="Evaluar las reglas con los datos guardados")
 def alerts_evaluate(request: Request, state: State) -> Data:
     return ok(request, _q(state).evaluate_alerts())
+
+
+@router.post("/alerts/read", summary="Marcar las alertas como leídas")
+def alerts_read(request: Request, state: State) -> Data:
+    return ok(request, {"marked": _q(state).mark_alerts_read()})
 
 
 # --- riesgo y órdenes -----------------------------------------------------------------------------

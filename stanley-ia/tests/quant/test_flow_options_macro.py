@@ -92,12 +92,30 @@ def test_implied_volatility_recovers_sigma_and_refuses_impossible_prices() -> No
 def test_chain_analysis_never_infers_direction() -> None:
     asof = datetime(2024, 6, 3, 15, 0, tzinfo=UTC)
     quotes = [
-        {"right": "C", "strike": 100.0, "expiration": "2024-06-21", "bid": 2.0, "ask": 2.2,
-         "volume": 5000, "open_interest": 1000, "underlying_price": 100.0, "ts": asof,
-         "trade_size": 2000},
-        {"right": "P", "strike": 95.0, "expiration": "2024-06-21", "bid": 0.5, "ask": 0.6,
-         "volume": 1000, "open_interest": 4000, "underlying_price": 100.0, "ts": asof},
-    ]  # fmt: skip
+        {
+            "right": "C",
+            "strike": 100.0,
+            "expiration": "2024-06-21",
+            "bid": 2.0,
+            "ask": 2.2,
+            "volume": 5000,
+            "open_interest": 1000,
+            "underlying_price": 100.0,
+            "ts": asof,
+            "trade_size": 2000,
+        },
+        {
+            "right": "P",
+            "strike": 95.0,
+            "expiration": "2024-06-21",
+            "bid": 0.5,
+            "ask": 0.6,
+            "volume": 1000,
+            "open_interest": 4000,
+            "underlying_price": 100.0,
+            "ts": asof,
+        },
+    ]
     chain = options.chain_analysis(quotes)
     assert chain["put_call_volume_ratio"] == pytest.approx(0.2)
     assert chain["interpretation"] == options.NO_DIRECTION
@@ -192,9 +210,16 @@ def test_research_study_reports_limitations_and_association_only() -> None:
     result = research.study(bars, hyp, synthetic=True)
     steps = result["steps"]
     assert list(steps) == [
-        "1_hypothesis", "2_variables", "3_data", "4_design", "5_execution",
-        "6_statistics", "7_significance", "8_limitations", "9_conclusion",
-    ]  # fmt: skip
+        "1_hypothesis",
+        "2_variables",
+        "3_data",
+        "4_design",
+        "5_execution",
+        "6_statistics",
+        "7_significance",
+        "8_limitations",
+        "9_conclusion",
+    ]
     assert any("SINTÉTICOS" in x for x in steps["8_limitations"])
     conclusion = steps["9_conclusion"].lower()
     assert "causa" not in conclusion or "no implica causa" in conclusion

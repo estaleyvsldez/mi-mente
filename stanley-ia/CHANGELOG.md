@@ -1,5 +1,52 @@
 # Registro de cambios
 
+## [0.13.0] — 2026-12-01 · Bloque 14: STANLEY QUANT
+
+### Añadido
+- **`stanley.quant`**, laboratorio cuantitativo (Python puro, sin numpy/pandas). Detalle en [docs/quant/QUANT_ENGINE.md](docs/quant/QUANT_ENGINE.md).
+  - **Market Data Engine:**
+    - importación de CSV de barras, ticks, opciones y calendario macro;
+    - formatos NinjaTrader, MetaTrader y con cabecera;
+    - zona de la fuente → UTC; validación e informe de calidad;
+    - procedencia con SHA-256; frescura limitada a `historical`/`delayed`.
+  - **Proveedores:** catálogo honesto (archivo operativo; Yahoo, Dukascopy, NinjaTrader, IBKR, nivel 2 y FRED pendientes).
+  - **Indicadores verificables:** SMA, EMA, RSI, MACD, ATR, Bollinger, VWAP, VWAP anclado, Volume Profile (POC/VA/HVN/LVN) y lenguaje seguro de expresiones para indicadores y reglas.
+  - **Análisis de mercado:** tendencia, estructura (BOS/CHoCH sin look-ahead), volatilidad, momentum, rango, liquidez, correlaciones, sesiones y multitemporal.
+  - **Order flow** con el origen de cada clasificación, **opciones** (BSM, griegas, IV, cadena sin inferir dirección) y **macro** (fuente obligatoria, reacción frente a una línea base).
+  - **Estrategias:**
+    - backtest con costes, latencia, stop y objetivo, y peor caso en barras ambiguas;
+    - entrenamiento/validación y comprobación empírica de look-ahead;
+    - walk-forward con avisos de sobreoptimización;
+    - Research Lab en 9 pasos.
+  - **Trading Journal** con patrones de comportamiento, **alertas** con evidencia, **gestión del riesgo** con límites que bloquean y **ejecución simulada** (el modo real responde 403).
+  - **Quant Memory** sobre MEMORY e **investigador IA** vía el MODEL ROUTER, con verificación de cada cifra.
+- **Migración `0007_quant`**, aditiva: 14 tablas `quant_*`.
+- **API** `/api/v1/quant` (47 endpoints) y módulo de permisos `quant`:
+  - READ para consultar y calcular;
+  - WRITE para importar y guardar;
+  - EXECUTE para backtests, estudios y órdenes simuladas;
+  - ADMIN para los límites de riesgo.
+- **Interfaz** `/quant` con 12 secciones, enlazada desde todas las páginas.
+- **CORE:** «haz un backtest…» → herramienta `quant.request` (contrato aditivo `QuantLab`), que responde con el estado real del laboratorio.
+
+### Cambiado
+- **MEMORY (Bloque 9):** el analizador marcaba como *sensibles* los recuerdos que contenían un UUID o una huella SHA-256, porque los confundía con teléfonos. Ahora se ignoran los identificadores antes de buscar datos personales; teléfonos, correos y deudas se siguen detectando.
+- **Pruebas existentes** (`test_core_api`, `test_tools_planner`, `test_system`, `test_cli_backend`): `quant` pasa a estar disponible y la revisión de cabeza es `0007_quant`. Los ejemplos de «módulo no implementado» usan ahora `media`.
+
+### Corregido durante el bloque (detectado por la demostración real y las pruebas)
+- **Tendencia:** la regresión del precio contra el tiempo daba tendencias «significativas» espurias en paseos aleatorios. Ahora es una prueba t sobre la deriva de los rendimientos (~4 % de falsos positivos con α = 5 %).
+- **Datos sintéticos:** tenían tramos de tendencia por defecto, y un cruce de EMAs «ganaba» con Sharpe 10. Ahora son un paseo aleatorio puro; las tendencias son opcionales.
+- **IC 95 % de los estudios:** era un bootstrap percentil que excluía el 0 en el 22 % de los paseos aleatorios. Ahora es la t de Student (5,3 %).
+- **Verificación de cifras de la IA:** «47,0 %» se daba por verificado frente a 0,43. La tolerancia no escalaba al convertir porcentajes.
+- **Resumen automático:** rellenaba con 0 los datos que faltaban (tasa de acierto, drawdown). Ahora pone «n/d».
+- **Importación:**
+  - se rechazaba una única columna `time`/`date` con fecha completa;
+  - el formato MetaTrader sin cabecera se confundía con una cabecera;
+  - una fuente con solo espacios devolvía 500 en vez de 422.
+- **Alertas:** la evaluación no devolvía las entregas por canal, y el contador de no leídas no se podía vaciar (nuevo `POST /alerts/read`).
+- **Backtest:** las señales sin tamaño suficiente bloqueaban las siguientes. También se añadió un aviso cuando Sharpe/Sortino se basan en menos de 30 días.
+- **Arranque:** el proyecto de memoria «stanley-quant» se creaba al iniciar el servidor y aparecía en la lista de proyectos del usuario. Ahora se crea al guardar el primer recuerdo.
+
 ## [0.12.0] — 2026-12-01 · Bloque 13: STANLEY DEV
 
 ### Añadido
