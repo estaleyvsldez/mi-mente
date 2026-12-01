@@ -212,10 +212,11 @@ def _from_archetype(archetype: Archetype, text: str, pending: list[str]) -> dict
 def _generic(text: str, answers: dict[str, str], pending: list[str]) -> dict[str, Any]:
     nouns = _generic_entities(text)
     if not nouns and answers.get("entidades"):
+        # Se separa ANTES de normalizar: normalize() elimina la puntuación (las comas)
         nouns = [
-            n.strip()
-            for n in re.split(r",|;|\by\b", normalize(answers["entidades"]))
-            if len(n.strip()) > 3
+            normalize(n).strip()
+            for n in re.split(r"[,;\n]|\s+y\s+|\s+e\s+", answers["entidades"])
+            if len(normalize(n).strip()) > 3
         ][:6]
     entities = [_generic_entity(n) for n in nouns]
     questions = [

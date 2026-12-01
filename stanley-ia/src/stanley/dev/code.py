@@ -15,6 +15,7 @@ from __future__ import annotations
 import ast
 import io
 import json
+import keyword
 import re
 import tokenize
 import tomllib
@@ -198,8 +199,10 @@ class RefactorError(ValueError):
 
 def rename_in_source(source: str, old: str, new: str) -> tuple[str, int]:
     """Renombra el identificador ``old`` por ``new`` solo en tokens NAME."""
-    if not new.isidentifier() or not old.isidentifier():
-        raise RefactorError("Los nombres deben ser identificadores válidos de Python")
+    if not new.isidentifier() or not old.isidentifier() or keyword.iskeyword(new):
+        raise RefactorError(
+            "Los nombres deben ser identificadores válidos de Python (no palabras reservadas)"
+        )
     tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
     count = 0
     lines = source.splitlines(keepends=True)

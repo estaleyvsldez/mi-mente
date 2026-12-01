@@ -93,6 +93,16 @@ def to_python(expression: str, fields: set[str], record: str = "r") -> str:
     return ast.unparse(rewritten.body)
 
 
+def _binary(op: ast.operator, left: float, right: float) -> float:
+    if isinstance(op, ast.Add):
+        return left + right
+    if isinstance(op, ast.Sub):
+        return left - right
+    if isinstance(op, ast.Mult):
+        return left * right
+    return left / right  # ZeroDivisionError → None, como calcular() del código generado
+
+
 def evaluate(expression: str, values: dict[str, object]) -> float | None:
     """Evaluación de referencia (pruebas de STANLEY): mismas reglas que el código generado."""
     used = check(expression, set(values))
@@ -112,13 +122,9 @@ def evaluate(expression: str, values: dict[str, object]) -> float | None:
             assert isinstance(option, ast.Constant)  # noqa: S101
             return 1.0 if values.get(field.id) == option.value else -1.0
         assert isinstance(node, ast.BinOp)  # noqa: S101
-        left, right = run(node.left), run(node.right)
-        if isinstance(node.op, ast.Add):
-            return left + right
-        if isinstance(node.op, ast.Sub):
-            return left - right
-        if isinstance(node.op, ast.Mult):
-            return left * right
-        return left / right if right else float("nan")
+        return _binary(node.op, run(node.left), run(node.right))
 
-    return round(run(_parse(expression).body), 6)
+    try:
+        return round(run(_parse(expression).body), 6)
+    except ZeroDivisionError:
+        return None
