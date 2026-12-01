@@ -166,7 +166,8 @@ Las 15 obligatorias, con base de datos SQLite real, archivos reales y herramient
 9. **`auto_resume`** no recogía las misiones pausadas por un cierre ordenado.
 10. **«Busca en la memoria…»** usaba la plantilla de investigación completa (agentes de más). Ahora es una tarea sencilla.
 11. **Interfaz:** «null» visible (también en Memoria) y etiqueta «completada» en agentes disponibles.
-12. **Nombres que chocaban** al registrar el router de la API; esquema actualizado en 3 pruebas anteriores.
+12. **Acentos rotos en Windows** (encontrado por la CI de Windows): la salida de pytest y de los scripts llegaba en cp1252. Los procesos de los agentes usan ahora UTF-8 (`PYTHONUTF8`). Esto afectaba directamente al Dell.
+13. **Nombres que chocaban** al registrar el router de la API; esquema actualizado en 3 pruebas anteriores.
 
 ## 10. Limitaciones pendientes
 

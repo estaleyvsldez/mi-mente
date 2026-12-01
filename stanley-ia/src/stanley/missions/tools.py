@@ -265,6 +265,9 @@ def _run(
         if k.upper() in {"PATH", "SYSTEMROOT", "LANG", "TEMP", "TMP", "HOME"}
     }
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    # Salida siempre en UTF-8: en Windows sería cp1252 y los acentos llegarían rotos
+    env["PYTHONUTF8"] = "1"
+    env["PYTHONIOENCODING"] = "utf-8"
     proc = subprocess.Popen(  # noqa: S603 - lista fija, sin shell, ejecutable de Python
         command,
         cwd=cwd,
