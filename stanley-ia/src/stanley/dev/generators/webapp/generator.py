@@ -766,7 +766,7 @@ class MigrationTests(AppTestCase):
         # (si no, el servidor agota los descriptores de archivo con el tiempo).
         antes = len(self.db._connections)
         for _ in range(40):  # el inicio de sesión consulta la base de datos en cada petición
-            datos = {{"email": "nadie@pruebas.local", "password": "incorrecta"}}
+            datos = {{"email": "nadie@pruebas.local", "password": "incorrecta"}}  # pragma: allowlist secret
             self.assertEqual(self.call("POST", "/api/auth/login", datos)[0], 401)
         self.assertLessEqual(len(self.db._connections), antes + 1)
 {fk_test}
