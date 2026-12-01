@@ -220,9 +220,11 @@ def max_drawdown(equity: Sequence[float]) -> dict[str, Any]:
         dd = peak - value
         if dd > worst["amount"]:
             worst = {
-                "amount": dd, "pct": dd / peak * 100 if peak > 0 else 0.0,
-                "peak": peak_i, "trough": i,
-            }  # fmt: skip
+                "amount": dd,
+                "pct": dd / peak * 100 if peak > 0 else 0.0,
+                "peak": peak_i,
+                "trough": i,
+            }
     return worst
 
 
@@ -231,7 +233,12 @@ def describe(x: Sequence[float]) -> dict[str, Any]:
         return {"n": 0}
     data = sorted(x)
     return {
-        "n": len(x), "mean": mean(x), "std": stdev(x), "min": data[0], "max": data[-1],
+        "n": len(x),
+        "mean": mean(x),
+        "std": stdev(x),
+        "min": data[0],
+        "max": data[-1],
         "median": statistics.median(data),
-        "p05": data[int(0.05 * (len(data) - 1))], "p95": data[int(0.95 * (len(data) - 1))],
-    }  # fmt: skip
+        "p05": data[int(0.05 * (len(data) - 1))],
+        "p95": data[int(0.95 * (len(data) - 1))],
+    }

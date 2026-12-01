@@ -93,15 +93,21 @@ class QuantEngine:
         self.home = home
         self.audit = audit
         self._memory_engine = memory
-        self.memory = QuantMemory(memory, None)
+        self.memory = QuantMemory(memory, self._memory_project)
         self.researcher = QuantResearcher(router)
         self.broker = SimulatedBroker()
         self.version = code_version()
 
     def boot(self) -> None:
-        """Proyecto del backend que ancla la memoria de QUANT (tras las migraciones)."""
+        """Nada que recuperar al arrancar: el proyecto de memoria se crea al primer uso."""
+
+    def _memory_project(self, create: bool) -> str | None:
+        """Proyecto del backend que ancla la memoria de QUANT; se crea solo al escribir, para no
+        añadir proyectos a quien no usa el laboratorio."""
         with self.db.transaction() as s:
             project = s.scalars(select(Project).where(Project.slug == PROJECT_SLUG)).first()
+            if project is None and not create:
+                return None
             if project is None:
                 project = Project(
                     slug=PROJECT_SLUG,
@@ -110,7 +116,7 @@ class QuantEngine:
                 )
                 s.add(project)
                 s.flush()
-            self.memory = QuantMemory(self._memory_engine, project.id)
+            return project.id
 
     # --- utilidades -------------------------------------------------------------------------------
     @staticmethod
@@ -1156,6 +1162,38 @@ class QuantEngine:
         return Report(
             run["title"], interpretation["text"], {"run_id": run["id"], "warnings": run["warnings"]}
         )
+
+    def lab_summary(self, question: str) -> Report:
+        """Contrato ``QuantLab`` (CORE): estado real; nunca ejecuta nada sin datos."""
+        datasets = self.datasets()
+        runs = self.runs(limit=5)
+        strategies = self.strategies()
+        data = {
+            "question": question,
+            "datasets": [
+                {
+                    k: d[k]
+                    for k in ("id", "symbol", "kind", "timeframe", "source", "synthetic", "rows")
+                }
+                for d in datasets[:20]
+            ],
+            "strategies": [{"id": x["id"], "name": x["name"]} for x in strategies[:20]],
+            "recent_runs": runs,
+            "realtime": False,
+        }
+        if not datasets:
+            text = (
+                "STANLEY QUANT no tiene datos todavía: importa barras, ticks, opciones o un "
+                "calendario macro (con su fuente) para poder analizar o hacer backtests"
+            )
+        else:
+            synthetic = sum(1 for d in datasets if d["synthetic"])
+            text = (
+                f"{len(datasets)} conjuntos de datos ({synthetic} sintéticos), "
+                f"{len(strategies)} estrategias y {len(runs)} resultados recientes; "
+                "no hay datos en tiempo real conectados"
+            )
+        return Report("STANLEY QUANT", text, data)
 
     def status(self) -> dict[str, Any]:
         with self.db.transaction() as s:

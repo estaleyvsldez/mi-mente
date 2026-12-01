@@ -12,6 +12,7 @@ especificación y la versión de STANLEY.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from typing import Any
 
 from stanley.memory import MemoryEngine
@@ -31,18 +32,19 @@ KINDS = {
 
 
 class QuantMemory:
-    def __init__(self, engine: MemoryEngine | None, project_id: str | None) -> None:
+    def __init__(self, engine: MemoryEngine | None, project: Callable[[bool], str | None]) -> None:
+        """``project(create)`` da el proyecto que ancla la memoria; solo se crea al escribir."""
         self.engine = engine
-        self.project_id = project_id
+        self._project = project
 
     @property
     def available(self) -> bool:
-        return self.engine is not None and self.project_id is not None
+        return self.engine is not None
 
     def remember(self, kind: str, title: str, content: str, refs: dict[str, Any]) -> str | None:
-        if not self.available:
+        if self.engine is None:
             return None
-        assert self.engine is not None  # noqa: S101
+        project_id = self._project(True)
         lines = [content, "", "Referencias para reproducir:"]
         lines += [f"- {k}: {v}" for k, v in refs.items()]
         try:
@@ -51,7 +53,7 @@ class QuantMemory:
                     content="\n".join(lines)[:9_000],
                     scope="project",
                     title=title[:200],
-                    project_id=self.project_id,
+                    project_id=project_id,
                     importance=KINDS.get(kind, 3),
                     tags=["quant", kind],
                     source_type="core",
@@ -66,12 +68,13 @@ class QuantMemory:
         return str(memory["id"]) if memory.get("id") else None
 
     def recall(self) -> dict[str, Any]:
-        if not self.available:
+        if self.engine is None:
             return {"available": False, "memories": []}
-        assert self.engine is not None  # noqa: S101
-        assert self.project_id is not None  # noqa: S101
+        project_id = self._project(False)
+        if project_id is None:
+            return {"available": True, "memories": []}  # aún no se ha guardado nada
         try:
-            data = self.engine.project_memory(self.project_id, actor=ACTOR)
+            data = self.engine.project_memory(project_id, actor=ACTOR)
         except Exception as exc:
             return {"available": True, "error": str(exc), "memories": []}
         items = [m for group in (data.get("memories") or {}).values() for m in group]

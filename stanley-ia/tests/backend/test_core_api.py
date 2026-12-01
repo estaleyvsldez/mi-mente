@@ -35,6 +35,7 @@ def test_core_registered_with_real_capabilities(client: TestClient) -> None:
         "mission_engine",
         "computer",
         "dev",
+        "quant",
     }
     assert tools["dev.request"]["permission"] == "N1"  # Bloque 13
 
@@ -69,7 +70,11 @@ def test_unsupported_sensitive_and_unclear(client: TestClient) -> None:
     assert say(client, "Sube un vídeo a TikTok")[1]["status"] in {"FAILED", "NEEDS_CLARIFICATION"}
     assert say(client, "Borra todos los proyectos")[1]["outcome"] == "sensitive"
     assert say(client, "Compra bitcoin")[1]["status"] == "NEEDS_CLARIFICATION"
-    assert say(client, "Haz un backtest de trading")[1]["outcome"] == "unsupported"
+    assert say(client, "Escribe un guion para YouTube")[1]["outcome"] == "unsupported"
+    # Bloque 14: QUANT responde con su estado real (sin datos no ejecuta ni inventa nada)
+    _, quant = say(client, "Haz un backtest de trading")
+    assert [s["tool"] for s in quant["plan"]] == ["quant.request"]
+    assert "no tiene datos" in quant["response"]
     assert data(client.get(f"{API}/projects")) == []  # nada se ejecutó
 
 

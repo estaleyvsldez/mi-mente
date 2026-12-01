@@ -33,8 +33,9 @@ def _d1d2(s: float, k: float, t: float, r: float, q: float, sigma: float) -> tup
     return d1, d1 - sigma * math.sqrt(t)
 
 
-def price(right: str, s: float, k: float, t: float, r: float, sigma: float, q: float = 0.0)\
-        -> float:  # fmt: skip
+def price(
+    right: str, s: float, k: float, t: float, r: float, sigma: float, q: float = 0.0
+) -> float:
     _validate(right, s, k, t, sigma)
     d1, d2 = _d1d2(s, k, t, r, q, sigma)
     disc_q, disc_r = math.exp(-q * t), math.exp(-r * t)
@@ -43,8 +44,9 @@ def price(right: str, s: float, k: float, t: float, r: float, sigma: float, q: f
     return k * disc_r * N.cdf(-d2) - s * disc_q * N.cdf(-d1)
 
 
-def greeks(right: str, s: float, k: float, t: float, r: float, sigma: float, q: float = 0.0)\
-        -> dict[str, float]:  # fmt: skip
+def greeks(
+    right: str, s: float, k: float, t: float, r: float, sigma: float, q: float = 0.0
+) -> dict[str, float]:
     _validate(right, s, k, t, sigma)
     d1, d2 = _d1d2(s, k, t, r, q, sigma)
     disc_q, disc_r = math.exp(-q * t), math.exp(-r * t)
@@ -100,14 +102,19 @@ def years_to(expiration: str, asof: datetime) -> float:
 def iv_rank(history: Sequence[float], current: float) -> dict[str, Any]:
     """IV Rank (posición en el rango) e IV Percentile (% de días con IV inferior)."""
     if len(history) < 20:
-        return {"rank": None, "percentile": None,
-                "reason": f"Hacen falta ≥ 20 observaciones de IV; hay {len(history)}"}  # fmt: skip
+        return {
+            "rank": None,
+            "percentile": None,
+            "reason": f"Hacen falta ≥ 20 observaciones de IV; hay {len(history)}",
+        }
     lo, hi = min(history), max(history)
     return {
         "rank": (current - lo) / (hi - lo) * 100 if hi > lo else None,
         "percentile": 100 * sum(1 for v in history if v < current) / len(history),
-        "observations": len(history), "min": lo, "max": hi,
-    }  # fmt: skip
+        "observations": len(history),
+        "min": lo,
+        "max": hi,
+    }
 
 
 def chain_analysis(
@@ -131,10 +138,11 @@ def chain_analysis(
 
     enriched = [_enrich(q, rate, dividend) for q in quotes]
     unusual = [
-        _flag(q, f"volumen ≥ {unusual_ratio:g}× OI") for q in enriched
+        _flag(q, f"volumen ≥ {unusual_ratio:g}× OI")
+        for q in enriched
         if (q.get("volume") or 0) >= unusual_min_volume
         and (q.get("volume") or 0) >= unusual_ratio * max(q.get("open_interest") or 0, 1)
-    ]  # fmt: skip
+    ]
     large = [
         _flag(q, f"prima ≥ {large_notional:g}") | {"notional": _notional(q, multiplier)}
         for q in enriched
@@ -144,8 +152,10 @@ def chain_analysis(
     call_oi, put_oi = total(calls, "open_interest"), total(puts, "open_interest")
     return {
         "contracts": len(quotes),
-        "call_volume": call_vol, "put_volume": put_vol,
-        "call_open_interest": call_oi, "put_open_interest": put_oi,
+        "call_volume": call_vol,
+        "put_volume": put_vol,
+        "call_open_interest": call_oi,
+        "put_open_interest": put_oi,
         "put_call_volume_ratio": put_vol / call_vol if call_vol else None,
         "put_call_oi_ratio": put_oi / call_oi if call_oi else None,
         "expirations": _by_expiration(enriched),
@@ -154,7 +164,7 @@ def chain_analysis(
         "open_close_known": sum(1 for q in quotes if q.get("open_close")),
         "interpretation": NO_DIRECTION,
         "model": "Black-Scholes-Merton europeo (aproximación para opciones americanas)",
-    }  # fmt: skip
+    }
 
 
 def _notional(q: dict[str, Any], multiplier: float) -> float:
@@ -191,8 +201,18 @@ def _enrich(q: dict[str, Any], rate: float, dividend: float) -> dict[str, Any]:
 
 
 def _flag(q: dict[str, Any], reason: str) -> dict[str, Any]:
-    keys = ("expiration", "strike", "right", "volume", "open_interest", "volume_oi", "iv_source",
-            "iv_computed", "trade_size", "open_close")  # fmt: skip
+    keys = (
+        "expiration",
+        "strike",
+        "right",
+        "volume",
+        "open_interest",
+        "volume_oi",
+        "iv_source",
+        "iv_computed",
+        "trade_size",
+        "open_close",
+    )
     return {k: q.get(k) for k in keys} | {"reason": reason, "direction": NO_DIRECTION}
 
 
@@ -205,11 +225,14 @@ def _by_expiration(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
         group = groups[expiration]
         spot = next((q.get("underlying_price") for q in group if q.get("underlying_price")), None)
         atm = min(group, key=lambda q: abs(q["strike"] - spot)) if spot else None
-        out.append({
-            "expiration": expiration, "contracts": len(group),
-            "volume": sum(q.get("volume") or 0 for q in group),
-            "open_interest": sum(q.get("open_interest") or 0 for q in group),
-            "atm_strike": atm["strike"] if atm else None,
-            "atm_iv": (atm.get("iv_computed") or atm.get("iv_source")) if atm else None,
-        })  # fmt: skip
+        out.append(
+            {
+                "expiration": expiration,
+                "contracts": len(group),
+                "volume": sum(q.get("volume") or 0 for q in group),
+                "open_interest": sum(q.get("open_interest") or 0 for q in group),
+                "atm_strike": atm["strike"] if atm else None,
+                "atm_iv": (atm.get("iv_computed") or atm.get("iv_source")) if atm else None,
+            }
+        )
     return out

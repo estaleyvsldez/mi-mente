@@ -106,7 +106,7 @@ class BacktestResult:
         }
 
 
-# --- señales ---------------------------------------------------------------------------------
+# --- señales --------------------------------------------------------------------------------------
 def compute_signals(bars: list[Bar], spec: StrategySpec, tz: str, timeframe: str) -> Signals:
     ctx = Context(bars, tz)
     for htf in spec.higher_timeframes:
@@ -126,15 +126,24 @@ def compute_signals(bars: list[Bar], spec: StrategySpec, tz: str, timeframe: str
     ]
     atr_period = spec.stop.atr_period
     return Signals(
-        rule(spec.entry_long), rule(spec.entry_short), rule(spec.exit_long),
-        rule(spec.exit_short), allowed, ind.atr(bars, atr_period),
-    )  # fmt: skip
+        rule(spec.entry_long),
+        rule(spec.entry_short),
+        rule(spec.exit_long),
+        rule(spec.exit_short),
+        allowed,
+        ind.atr(bars, atr_period),
+    )
 
 
 def _higher(
-    ctx: Context, bars: list[Bar], frame: str, prefix: str, exprs: dict[str, str], tz: str,
+    ctx: Context,
+    bars: list[Bar],
+    frame: str,
+    prefix: str,
+    exprs: dict[str, str],
+    tz: str,
     base: str,
-) -> None:  # fmt: skip
+) -> None:
     higher = resample(bars, timeframe_seconds(frame), tz=tz)
     hctx = Context(higher.bars, tz)
     for name, expr in exprs.items():
@@ -144,7 +153,7 @@ def _higher(
         )
 
 
-# --- simulación --------------------------------------------------------------------------------
+# --- simulación -----------------------------------------------------------------------------------
 @dataclass
 class _State:
     equity: float
@@ -192,14 +201,24 @@ def run(
         equity.append(st.equity + mtm)
     if st.trade is not None:
         last = bars[-1]
-        _close(st, last.close, len(bars) - 1, last, "final de los datos", spec, instrument,
-               trades, slip=False)  # fmt: skip
+        _close(
+            st,
+            last.close,
+            len(bars) - 1,
+            last,
+            "final de los datos",
+            spec,
+            instrument,
+            trades,
+            slip=False,
+        )
         equity[-1] = st.equity
         warnings.append("La última operación se cerró al final de los datos")
     if st.skipped:
         warnings.append(f"{st.skipped} señales sin tamaño suficiente (riesgo < 1 lote)")
-    result = BacktestResult(trades, equity, [b.ts.isoformat() for b in bars], {}, warnings,
-                            st.ambiguous)  # fmt: skip
+    result = BacktestResult(
+        trades, equity, [b.ts.isoformat() for b in bars], {}, warnings, st.ambiguous
+    )
     result.metrics = metrics(result, bars, spec, asset_class or instrument.asset_class)
     result.warnings += _warnings(result)
     return result
@@ -215,9 +234,14 @@ def _entry_direction(sig: Signals, i: int) -> int:
 
 
 def _step_open(
-    st: _State, bars: list[Bar], i: int, spec: StrategySpec, inst: InstrumentSpec,
-    sig: Signals, trades: list[Trade],
-) -> None:  # fmt: skip
+    st: _State,
+    bars: list[Bar],
+    i: int,
+    spec: StrategySpec,
+    inst: InstrumentSpec,
+    sig: Signals,
+    trades: list[Trade],
+) -> None:
     """Ejecuciones a la apertura de la barra ``i``: salidas pendientes y entradas pendientes."""
     bar = bars[i]
     if st.trade is not None and st.exit_at == i:
@@ -237,9 +261,15 @@ def _adverse(price: float, direction: int, spec: StrategySpec, inst: InstrumentS
 
 
 def _open(
-    st: _State, bars: list[Bar], i: int, direction: int, signal_i: int, spec: StrategySpec,
-    inst: InstrumentSpec, sig: Signals,
-) -> None:  # fmt: skip
+    st: _State,
+    bars: list[Bar],
+    i: int,
+    direction: int,
+    signal_i: int,
+    spec: StrategySpec,
+    inst: InstrumentSpec,
+    sig: Signals,
+) -> None:
     bar = bars[i]
     fill = _adverse(bar.open, direction, spec, inst)
     stop_dist = _distance(spec.stop.type, spec.stop.value, fill, sig.atr[signal_i])
@@ -252,10 +282,16 @@ def _open(
         st.skipped += 1
         return
     trade = Trade(
-        direction, bars[signal_i].ts.isoformat(), bar.ts.isoformat(), fill, qty, stop, target,
+        direction,
+        bars[signal_i].ts.isoformat(),
+        bar.ts.isoformat(),
+        fill,
+        qty,
+        stop,
+        target,
         risk=stop_dist * qty * inst.point_value if stop_dist else None,
         entry_index=i,
-    )  # fmt: skip
+    )
     trade.commission = spec.costs.commission_per_side * qty
     trade.slippage_cost = abs(fill - bar.open) * qty * inst.point_value
     st.equity -= trade.commission
@@ -286,8 +322,9 @@ def _target(
     return fill + direction * dist if dist else None
 
 
-def _quantity(spec: StrategySpec, equity: float, stop_dist: float | None, inst: InstrumentSpec)\
-        -> float:  # fmt: skip
+def _quantity(
+    spec: StrategySpec, equity: float, stop_dist: float | None, inst: InstrumentSpec
+) -> float:
     sizing = spec.sizing
     if sizing.mode == "fixed":
         return sizing.quantity
@@ -332,9 +369,17 @@ def _maybe_exit_signal(st: _State, sig: Signals, i: int, spec: StrategySpec, n: 
 
 
 def _close(
-    st: _State, price: float, i: int, bar: Bar, reason: str, spec: StrategySpec,
-    inst: InstrumentSpec, trades: list[Trade], *, slip: bool,
-) -> None:  # fmt: skip
+    st: _State,
+    price: float,
+    i: int,
+    bar: Bar,
+    reason: str,
+    spec: StrategySpec,
+    inst: InstrumentSpec,
+    trades: list[Trade],
+    *,
+    slip: bool,
+) -> None:
     t = st.trade
     assert t is not None  # noqa: S101
     fill = _adverse(price, -t.direction, spec, inst) if slip else price
@@ -447,7 +492,7 @@ def _warnings(result: BacktestResult) -> list[str]:
     return out
 
 
-# --- validación ---------------------------------------------------------------------------------
+# --- validación -----------------------------------------------------------------------------------
 def split_index(bars: list[Bar], fraction: float) -> int:
     if not 0.1 <= fraction <= 0.9:
         raise ValueError("La fracción de entrenamiento debe estar entre 0,1 y 0,9")
@@ -455,9 +500,13 @@ def split_index(bars: list[Bar], fraction: float) -> int:
 
 
 def train_test(
-    bars: list[Bar], spec: StrategySpec, instrument: InstrumentSpec, *, timeframe: str,
+    bars: list[Bar],
+    spec: StrategySpec,
+    instrument: InstrumentSpec,
+    *,
+    timeframe: str,
     train_fraction: float = 0.7,
-) -> dict[str, Any]:  # fmt: skip
+) -> dict[str, Any]:
     """Misma estrategia (parámetros fijos) evaluada por separado en entrenamiento y validación.
 
     La validación usa las barras anteriores solo como calentamiento.
@@ -488,8 +537,14 @@ def lookahead_check(
                 if (a[i] is None) != (b[i] is None) or bool(a[i]) != bool(b[i])
             ]
             if diff:
-                mismatches.append({"rule": name, "cut": cut, "first_index": diff[0],
-                                   "ts": bars[diff[0]].ts.isoformat()})  # fmt: skip
+                mismatches.append(
+                    {
+                        "rule": name,
+                        "cut": cut,
+                        "first_index": diff[0],
+                        "ts": bars[diff[0]].ts.isoformat(),
+                    }
+                )
     return {
         "ok": not mismatches,
         "cuts": cuts,

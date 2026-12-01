@@ -29,6 +29,7 @@ from stanley.backend.api.routers import (
     missions,
     model_router,
     projects,
+    quant,
     runs,
     security,
     system,
@@ -50,6 +51,7 @@ from stanley.kernel import AuditLog, ConfigError
 from stanley.memory import MemoryEngine
 from stanley.memory.model_bridge import embedder_factory, model_classifier
 from stanley.missions import MissionEngine
+from stanley.quant.engine import QuantEngine
 from stanley.router import ModelRouter
 from stanley.router.core_bridge import RouterModelProvider
 from stanley.security import SecretsManager, SecurityEngine
@@ -83,6 +85,9 @@ def _startup(state: AppState) -> None:
         interrupted = computer_engine.boot()  # tareas interrumpidas → en pausa
         if interrupted:
             logger.info("Tareas del ordenador en pausa tras el reinicio: %s", interrupted)
+    quant_engine = state.modules.get("quant")
+    if isinstance(quant_engine, QuantEngine):
+        quant_engine.boot()  # proyecto que ancla la memoria de investigación
     dev_engine = state.modules.get("dev")
     if isinstance(dev_engine, DevEngine):
         blocked = dev_engine.boot()  # proyectos interrumpidos → bloqueados, reanudables
@@ -200,6 +205,14 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
         "dev",
         DevEngine(state.db, computer_module, memory=memory_engine, router=models, audit=audit),
     )
+    # STANLEY QUANT (Bloque 14): laboratorio cuantitativo (datos con procedencia, backtest,
+    # investigación, riesgo, órdenes SIMULADAS). Implementa QuantService.
+    state.modules.register(
+        "quant",
+        QuantEngine(
+            state.db, home=cfg.kernel.home, memory=memory_engine, router=models, audit=audit
+        ),
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -257,6 +270,7 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
         missions,
         computer,
         dev,
+        quant,
         auth,
         security,
     ):

@@ -44,10 +44,24 @@ class ExpressionError(ValueError):
 _BINOPS = (ast.Add, ast.Sub, ast.Mult, ast.Div)
 _CMP = (ast.Gt, ast.GtE, ast.Lt, ast.LtE, ast.Eq, ast.NotEq)
 _FUNCTIONS = {
-    "sma": 2, "ema": 2, "rsi": 2, "atr": 1, "vwap": 0, "bb_upper": 3, "bb_lower": 3,
-    "macd": 1, "macd_signal": 1, "highest": 2, "lowest": 2, "shift": 2,
-    "crosses_above": 2, "crosses_below": 2, "abs": 1, "min": 2, "max": 2,
-}  # fmt: skip
+    "sma": 2,
+    "ema": 2,
+    "rsi": 2,
+    "atr": 1,
+    "vwap": 0,
+    "bb_upper": 3,
+    "bb_lower": 3,
+    "macd": 1,
+    "macd_signal": 1,
+    "highest": 2,
+    "lowest": 2,
+    "shift": 2,
+    "crosses_above": 2,
+    "crosses_below": 2,
+    "abs": 1,
+    "min": 2,
+    "max": 2,
+}
 BASE = ("open", "high", "low", "close", "volume", "delta", "hour", "minute", "weekday")
 
 
@@ -83,9 +97,22 @@ def _check_node(node: ast.AST, allowed: set[str]) -> None:
             raise ExpressionError("Solo se admiten constantes numéricas")
     elif not isinstance(
         node,
-        (ast.Expression, ast.BinOp, ast.UnaryOp, ast.BoolOp, ast.Compare, ast.Load,
-         ast.USub, ast.UAdd, ast.Not, ast.And, ast.Or, *_BINOPS, *_CMP),
-    ):  # fmt: skip
+        (
+            ast.Expression,
+            ast.BinOp,
+            ast.UnaryOp,
+            ast.BoolOp,
+            ast.Compare,
+            ast.Load,
+            ast.USub,
+            ast.UAdd,
+            ast.Not,
+            ast.And,
+            ast.Or,
+            *_BINOPS,
+            *_CMP,
+        ),
+    ):
         raise ExpressionError(f"Construcción no permitida: {type(node).__name__}")
 
 
@@ -102,12 +129,16 @@ class Context:
             for b in bars
         ]
         self.series: dict[str, Series] = {
-            "open": [b.open for b in bars], "high": [b.high for b in bars],
-            "low": [b.low for b in bars], "close": [b.close for b in bars],
-            "volume": [b.volume for b in bars], "delta": delta,
-            "hour": [float(t.hour) for t in local], "minute": [float(t.minute) for t in local],
+            "open": [b.open for b in bars],
+            "high": [b.high for b in bars],
+            "low": [b.low for b in bars],
+            "close": [b.close for b in bars],
+            "volume": [b.volume for b in bars],
+            "delta": delta,
+            "hour": [float(t.hour) for t in local],
+            "minute": [float(t.minute) for t in local],
             "weekday": [float(t.weekday()) for t in local],
-        }  # fmt: skip
+        }
         self._cache: dict[str, Series] = {}
 
     def define(self, name: str, expression: str) -> Series:
@@ -187,7 +218,7 @@ class Context:
         return _BINARY_FN[name](series, other)
 
 
-# --- funciones -----------------------------------------------------------------------------------
+# --- funciones ------------------------------------------------------------------------------------
 def _int(node: ast.expr) -> int:
     if not isinstance(node, ast.Constant) or not isinstance(node.value, int) or node.value < 1:
         raise ExpressionError("Los periodos deben ser enteros positivos constantes")
@@ -257,7 +288,7 @@ _UNARY: dict[str, Callable[[Context, Series, list[ast.expr]], Series]] = {
     "lowest": lambda c, s, a: _window(s, _int(a[1]), min),
     "shift": lambda c, s, a: _shift(s, _int(a[1])),
     "abs": lambda c, s, a: [None if v is None else abs(float(v)) for v in s],
-}  # fmt: skip
+}
 _BINARY_FN: dict[str, Callable[[Series, Series], Series]] = {
     "crosses_above": lambda a, b: _cross(a, b, True),
     "crosses_below": lambda a, b: _cross(a, b, False),
@@ -278,9 +309,13 @@ def _arith(op: ast.operator) -> Callable[[Any, Any], Value]:
 
 def _cmp(op: ast.cmpop) -> Callable[[Any, Any], Value]:
     table: dict[type[ast.cmpop], Callable[[Any, Any], Value]] = {
-        ast.Gt: lambda a, b: a > b, ast.GtE: lambda a, b: a >= b, ast.Lt: lambda a, b: a < b,
-        ast.LtE: lambda a, b: a <= b, ast.Eq: lambda a, b: a == b, ast.NotEq: lambda a, b: a != b,
-    }  # fmt: skip
+        ast.Gt: lambda a, b: a > b,
+        ast.GtE: lambda a, b: a >= b,
+        ast.Lt: lambda a, b: a < b,
+        ast.LtE: lambda a, b: a <= b,
+        ast.Eq: lambda a, b: a == b,
+        ast.NotEq: lambda a, b: a != b,
+    }
     return table[type(op)]
 
 

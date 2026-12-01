@@ -29,8 +29,12 @@ class Session:
         return local >= self.start or local < self.end  # cruza la medianoche
 
     def as_dict(self) -> dict[str, str]:
-        return {"name": self.name, "tz": self.tz, "start": self.start.isoformat("minutes"),
-                "end": self.end.isoformat("minutes")}  # fmt: skip
+        return {
+            "name": self.name,
+            "tz": self.tz,
+            "start": self.start.isoformat("minutes"),
+            "end": self.end.isoformat("minutes"),
+        }
 
 
 def _s(name: str, tz: str, start: str, end: str) -> Session:
@@ -122,11 +126,15 @@ def _merge(group: list[Bar], start: datetime) -> Bar:
     bid = [b.bid_volume for b in group]
     ask = [b.ask_volume for b in group]
     return Bar(
-        start, group[0].open, max(b.high for b in group), min(b.low for b in group),
-        group[-1].close, sum(b.volume for b in group),
+        start,
+        group[0].open,
+        max(b.high for b in group),
+        min(b.low for b in group),
+        group[-1].close,
+        sum(b.volume for b in group),
         sum(v for v in bid if v is not None) if all(v is not None for v in bid) else None,
         sum(v for v in ask if v is not None) if all(v is not None for v in ask) else None,
-    )  # fmt: skip
+    )
 
 
 def align_completed(

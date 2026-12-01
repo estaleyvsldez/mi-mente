@@ -106,8 +106,18 @@ def delta_bars(ticks: Sequence[Tick], seconds: int) -> dict[str, Any]:
     rows: dict[datetime, dict[str, float]] = {}
     for t, side in zip(ticks, sides, strict=True):
         key = _bucket(t.ts, seconds)
-        row = rows.setdefault(key, {"buy": 0.0, "sell": 0.0, "unclassified": 0.0, "open": t.price,
-                                    "high": t.price, "low": t.price, "close": t.price})  # fmt: skip
+        row = rows.setdefault(
+            key,
+            {
+                "buy": 0.0,
+                "sell": 0.0,
+                "unclassified": 0.0,
+                "open": t.price,
+                "high": t.price,
+                "low": t.price,
+                "close": t.price,
+            },
+        )
         row["buy" if side > 0 else "sell" if side < 0 else "unclassified"] += t.size
         row["high"], row["low"], row["close"] = (
             max(row["high"], t.price),
@@ -120,15 +130,26 @@ def delta_bars(ticks: Sequence[Tick], seconds: int) -> dict[str, Any]:
         r = rows[key]
         delta = r["buy"] - r["sell"]
         cumulative += delta
-        out.append({"ts": key.isoformat(), **{k: round(v, 10) for k, v in r.items()},
-                    "delta": delta, "cumulative_delta": cumulative})  # fmt: skip
+        out.append(
+            {
+                "ts": key.isoformat(),
+                **{k: round(v, 10) for k, v in r.items()},
+                "delta": delta,
+                "cumulative_delta": cumulative,
+            }
+        )
     return {"bars": out, "basis": _basis(origins), "bar_seconds": seconds}
 
 
 def footprint(
-    ticks: Sequence[Tick], seconds: int, step: float, *, ratio: float = 3.0, min_volume: float = 10,
+    ticks: Sequence[Tick],
+    seconds: int,
+    step: float,
+    *,
+    ratio: float = 3.0,
+    min_volume: float = 10,
     stacked: int = 3,
-) -> dict[str, Any]:  # fmt: skip
+) -> dict[str, Any]:
     """Footprint (venta × compra por nivel) con desequilibrios diagonales y apilados."""
     sides, origins = classify(ticks)
     cells: dict[datetime, dict[float, list[float]]] = defaultdict(
@@ -143,23 +164,39 @@ def footprint(
         levels = cells[key]
         prices = sorted(levels, reverse=True)
         imbalances = _imbalances(levels, prices, step, ratio, min_volume)
-        bars.append({
-            "ts": key.isoformat(),
-            "levels": [{"price": p, "bid": levels[p][0], "ask": levels[p][1],
-                        "delta": levels[p][1] - levels[p][0]} for p in prices],
-            "imbalances": imbalances,
-            "stacked": _stacked(imbalances, step, stacked),
-            "poc": max(prices, key=lambda p: sum(levels[p])),
-        })  # fmt: skip
-    return {"bars": bars, "basis": _basis(origins), "step": step,
-            "criterion": f"desequilibrio diagonal ≥ {ratio}× y volumen ≥ {min_volume}; "
-                         f"apilado = {stacked}+ niveles seguidos"}  # fmt: skip
+        bars.append(
+            {
+                "ts": key.isoformat(),
+                "levels": [
+                    {
+                        "price": p,
+                        "bid": levels[p][0],
+                        "ask": levels[p][1],
+                        "delta": levels[p][1] - levels[p][0],
+                    }
+                    for p in prices
+                ],
+                "imbalances": imbalances,
+                "stacked": _stacked(imbalances, step, stacked),
+                "poc": max(prices, key=lambda p: sum(levels[p])),
+            }
+        )
+    return {
+        "bars": bars,
+        "basis": _basis(origins),
+        "step": step,
+        "criterion": f"desequilibrio diagonal ≥ {ratio}× y volumen ≥ {min_volume}; "
+        f"apilado = {stacked}+ niveles seguidos",
+    }
 
 
 def _imbalances(
-    levels: dict[float, list[float]], prices: list[float], step: float, ratio: float,
+    levels: dict[float, list[float]],
+    prices: list[float],
+    step: float,
+    ratio: float,
     min_volume: float,
-) -> list[dict[str, Any]]:  # fmt: skip
+) -> list[dict[str, Any]]:
     out = []
     for p in prices:
         ask = levels[p][1]
@@ -190,8 +227,9 @@ def _stacked(imbalances: list[dict[str, Any]], step: float, n: int) -> list[dict
     return out
 
 
-def large_trades(ticks: Sequence[Tick], *, min_size: float | None = None, percentile: float = 99)\
-        -> dict[str, Any]:  # fmt: skip
+def large_trades(
+    ticks: Sequence[Tick], *, min_size: float | None = None, percentile: float = 99
+) -> dict[str, Any]:
     if not ticks:
         return {"trades": [], "threshold": None}
     sizes = sorted(t.size for t in ticks)
@@ -199,14 +237,23 @@ def large_trades(ticks: Sequence[Tick], *, min_size: float | None = None, percen
     threshold = min_size if min_size is not None else sizes[index]
     sides, _ = classify(ticks)
     found = [
-        {"ts": t.ts.isoformat(), "price": t.price, "size": t.size,
-         "side": "buy" if s > 0 else "sell" if s < 0 else None,
-         "side_origin": "observed" if t.side else "inferred"}
-        for t, s in zip(ticks, sides, strict=True) if t.size >= threshold
-    ]  # fmt: skip
+        {
+            "ts": t.ts.isoformat(),
+            "price": t.price,
+            "size": t.size,
+            "side": "buy" if s > 0 else "sell" if s < 0 else None,
+            "side_origin": "observed" if t.side else "inferred",
+        }
+        for t, s in zip(ticks, sides, strict=True)
+        if t.size >= threshold
+    ]
     criterion = f"tamaño ≥ {threshold:g}" + ("" if min_size else f" (percentil {percentile:g})")
-    return {"trades": found[-200:], "count": len(found), "threshold": threshold,
-            "criterion": criterion}  # fmt: skip
+    return {
+        "trades": found[-200:],
+        "count": len(found),
+        "threshold": threshold,
+        "criterion": criterion,
+    }
 
 
 def absorption(
@@ -235,19 +282,26 @@ def absorption(
         elif share >= 0.3 and moved <= 0:
             found.append(_absorb(b, "vendedora (absorbe compras)", share, moved, median_vol))
     return {
-        "candidates": found, "kind": "inference", "basis": data["basis"],
+        "candidates": found,
+        "kind": "inference",
+        "basis": data["basis"],
         "criterion": f"volumen ≥ {volume_multiple}× la mediana, |delta|/volumen ≥ 0,3 y el precio "
-                     "no avanza en el sentido del delta",
+        "no avanza en el sentido del delta",
         "warning": "Posible absorción: es una inferencia, no confirma órdenes ocultas (iceberg)",
-    }  # fmt: skip
+    }
 
 
 def _absorb(
     b: dict[str, Any], side: str, share: float, moved: float, median: float
 ) -> dict[str, Any]:
-    return {"ts": b["ts"], "side": side, "volume": b["buy"] + b["sell"],
-            "volume_vs_median": round((b["buy"] + b["sell"]) / median, 2),
-            "delta_share": round(share, 3), "price_change": moved}  # fmt: skip
+    return {
+        "ts": b["ts"],
+        "side": side,
+        "volume": b["buy"] + b["sell"],
+        "volume_vs_median": round((b["buy"] + b["sell"]) / median, 2),
+        "delta_share": round(share, 3),
+        "price_change": moved,
+    }
 
 
 def volume_clusters(ticks: Sequence[Tick], step: float, top: int = 5) -> list[dict[str, Any]]:
@@ -255,8 +309,10 @@ def volume_clusters(ticks: Sequence[Tick], step: float, top: int = 5) -> list[di
     for t in ticks:
         profile[_level(t.price, step)] += t.size
     total = sum(profile.values()) or 1.0
-    return [{"price": p, "volume": v, "share_pct": round(100 * v / total, 2)}
-            for p, v in sorted(profile.items(), key=lambda kv: -kv[1])[:top]]  # fmt: skip
+    return [
+        {"price": p, "volume": v, "share_pct": round(100 * v / total, 2)}
+        for p, v in sorted(profile.items(), key=lambda kv: -kv[1])[:top]
+    ]
 
 
 def spread_stats(ticks: Sequence[Tick]) -> dict[str, Any]:
@@ -264,6 +320,9 @@ def spread_stats(ticks: Sequence[Tick]) -> dict[str, Any]:
     if not spreads:
         return {"available": False, "reason": "Los ticks no traen bid/ask"}
     return {
-        "available": True, "mean": statistics.fmean(spreads),
-        "median": statistics.median(spreads), "max": max(spreads), "samples": len(spreads),
-    }  # fmt: skip
+        "available": True,
+        "mean": statistics.fmean(spreads),
+        "median": statistics.median(spreads),
+        "max": max(spreads),
+        "samples": len(spreads),
+    }

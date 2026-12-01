@@ -269,6 +269,7 @@ EXPECTED = {
     "mission.create": "Misión creada, planificada e iniciada en el Mission Engine",
     "computer.task": "Tarea creada e iniciada en el Computer Engine",
     "dev.request": "Proyecto creado en STANLEY DEV, en espera de aprobar su diseño",
+    "quant.request": "Estado real del laboratorio cuantitativo (datos, estrategias, resultados)",
     "memory.remember": "Recuerdo guardado en STANLEY MEMORY y verificado",
     "memory.search": "Recuerdos relevantes con su origen",
     "memory.project": "Memoria del proyecto: estado, tareas pendientes y recuerdos",
@@ -319,6 +320,8 @@ def _assistant_entities(kind: str, clause: str, entities: dict[str, Any]) -> dic
             r"^(en (el|mi) ordenador|ordenador\s*:)\s*,?", "", clause.strip(), flags=re.I
         )
         entities["objective"] = objective.strip(" ,:") or None
+    elif kind == "quant.request":
+        entities["question"] = clause.strip(" ,.") if len(clause.strip()) >= 3 else None
     elif kind == "dev.request":
         entities["idea"] = clause.strip(" ,.") if len(clause.strip()) >= 10 else None
     elif kind == "mission.create":
@@ -356,7 +359,7 @@ def _goal_entities(kind: str, clause: str, entities: dict[str, Any]) -> dict[str
             if re.search(r"access|nginx|apache|web", text)
             else "auth"
         )
-    elif kind.startswith(("mission.", "memory.", "computer.", "dev.")):
+    elif kind.startswith(("mission.", "memory.", "computer.", "dev.", "quant.")):
         entities = _assistant_entities(kind, clause, entities)
     elif kind == "knowledge.search":
         refs = entities.get("references")

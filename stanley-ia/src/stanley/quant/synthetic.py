@@ -46,15 +46,27 @@ def bars(
         open_ = _round(open_, tick)
         high, low = max(high, open_, close), min(low, open_, close)
         volume = float(int(rng.lognormvariate(6, 0.5)))
-        buy = float(int(volume * min(max(rng.gauss(0.5 + 40 * (close - open_) / open_, 0.1),
-                                         0.05), 0.95)))  # fmt: skip
-        out.append(Bar(start + timedelta(seconds=i * seconds), open_, high, low, close, volume,
-                       volume - buy, buy))  # fmt: skip
+        buy = float(
+            int(volume * min(max(rng.gauss(0.5 + 40 * (close - open_) / open_, 0.1), 0.05), 0.95))
+        )
+        out.append(
+            Bar(
+                start + timedelta(seconds=i * seconds),
+                open_,
+                high,
+                low,
+                close,
+                volume,
+                volume - buy,
+                buy,
+            )
+        )
     return out
 
 
-def ticks(*, seed: int, start: datetime, count: int, price: float = 100.0, tick: float = 0.25)\
-        -> list[Tick]:  # fmt: skip
+def ticks(
+    *, seed: int, start: datetime, count: int, price: float = 100.0, tick: float = 0.25
+) -> list[Tick]:
     """Operaciones con bid/ask y lado agresor observado (sintético)."""
     rng = random.Random(seed)  # noqa: S311 - datos reproducibles con semilla, no criptografía
     out: list[Tick] = []

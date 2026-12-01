@@ -75,6 +75,13 @@ class TaskPlanner:
                 module="computer",
                 criteria="La tarea existe en el Computer Engine al consultarla",
             ),
+            "quant.request": lambda g: self._add(
+                "Consultar el laboratorio STANLEY QUANT",
+                "quant.request",
+                {"question": g.entities["question"]},
+                module="quant",
+                criteria="El estado se lee del laboratorio (sin cifras inventadas)",
+            ),
             "dev.request": lambda g: self._add(
                 "Crear el proyecto de software en STANLEY DEV",
                 "dev.request",

@@ -145,8 +145,8 @@ def test_order_cycles_and_replanning() -> None:
 
 
 def test_unknown_kind_cannot_be_planned() -> None:
-    with pytest.raises(PlanError, match=r"quant\.request"):
-        _plan("Haz un backtest de trading")
+    with pytest.raises(PlanError, match=r"media\.request"):  # módulo aún sin implementar
+        _plan("Escribe un guion para YouTube")
 
 
 def test_slugify() -> None:

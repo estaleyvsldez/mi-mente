@@ -90,9 +90,16 @@ def swings(bars: Sequence[Bar], strength: int = 3) -> list[dict[str, Any]]:
         elif bars[i].low < min(b.low for b in others):
             kind, price = "low", bars[i].low
         if kind:
-            out.append({"kind": kind, "index": i, "price": price, "ts": bars[i].ts.isoformat(),
-                        "confirmed_index": i + k,
-                        "confirmed_at": bars[i + k].ts.isoformat()})  # fmt: skip
+            out.append(
+                {
+                    "kind": kind,
+                    "index": i,
+                    "price": price,
+                    "ts": bars[i].ts.isoformat(),
+                    "confirmed_index": i + k,
+                    "confirmed_at": bars[i + k].ts.isoformat(),
+                }
+            )
     return out
 
 
@@ -124,14 +131,23 @@ def structure(bars: Sequence[Bar], strength: int = 3) -> dict[str, Any]:
             events.append(_event(kind, "bajista", bar, last_low))
             bias, last_low = "bajista", None
     return {
-        "bias": bias, "swings": labels[-20:], "events": events[-20:], "period": period(bars),
+        "bias": bias,
+        "swings": labels[-20:],
+        "events": events[-20:],
+        "period": period(bars),
         "criterion": f"pivotes de fuerza {strength}; ruptura = cierre más allá del pivote",
-    }  # fmt: skip
+    }
 
 
 def _event(kind: str, direction: str, bar: Bar, pivot: dict[str, Any]) -> dict[str, Any]:
-    return {"type": kind, "direction": direction, "ts": bar.ts.isoformat(), "close": bar.close,
-            "level": pivot["price"], "pivot_ts": pivot["ts"]}  # fmt: skip
+    return {
+        "type": kind,
+        "direction": direction,
+        "ts": bar.ts.isoformat(),
+        "close": bar.close,
+        "level": pivot["price"],
+        "pivot_ts": pivot["ts"],
+    }
 
 
 def _label_swings(points: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -155,9 +171,11 @@ def volatility(bars: Sequence[Bar], asset_class: str = "stock", n: int = 14) -> 
     rets = log_returns(bars)
     ppy, basis = periods_per_year(bars, asset_class)
     atr_value = ind.last(ind.atr(bars, n))
-    parkinson = math.sqrt(
-        sum(math.log(b.high / b.low) ** 2 for b in bars) / (4 * math.log(2) * len(bars))
-    ) if bars else None  # fmt: skip
+    parkinson = (
+        math.sqrt(sum(math.log(b.high / b.low) ** 2 for b in bars) / (4 * math.log(2) * len(bars)))
+        if bars
+        else None
+    )
     return {
         "atr": atr_value,
         "atr_pct": atr_value / bars[-1].close * 100 if atr_value else None,
@@ -174,9 +192,12 @@ def momentum(bars: Sequence[Bar], n: int = 10) -> dict[str, Any]:
     closes = [b.close for b in bars]
     roc = (closes[-1] / closes[-1 - n] - 1) * 100 if len(closes) > n else None
     return {
-        "roc_pct": roc, "roc_bars": n, "rsi14": ind.last(ind.rsi(closes, 14)),
-        "macd_hist": ind.last(ind.macd(closes)["histogram"]), "period": period(bars),
-    }  # fmt: skip
+        "roc_pct": roc,
+        "roc_bars": n,
+        "rsi14": ind.last(ind.rsi(closes, 14)),
+        "macd_hist": ind.last(ind.macd(closes)["histogram"]),
+        "period": period(bars),
+    }
 
 
 def range_stats(bars: Sequence[Bar], n: int = 20) -> dict[str, Any]:
@@ -186,11 +207,14 @@ def range_stats(bars: Sequence[Bar], n: int = 20) -> dict[str, Any]:
     hi, lo = max(b.high for b in window), min(b.low for b in window)
     inside = sum(1 for a, b in pairwise(window) if b.high <= a.high and b.low >= a.low)
     return {
-        "high": hi, "low": lo, "width": hi - lo,
+        "high": hi,
+        "low": lo,
+        "width": hi - lo,
         "position_pct": (window[-1].close - lo) / (hi - lo) * 100 if hi > lo else None,
         "avg_bar_range": statistics.fmean(b.high - b.low for b in window),
-        "inside_bars": inside, "period": period(window),
-    }  # fmt: skip
+        "inside_bars": inside,
+        "period": period(window),
+    }
 
 
 def liquidity(bars: Sequence[Bar], tz: str = "UTC") -> dict[str, Any]:
@@ -228,15 +252,21 @@ def correlations(series: dict[str, Sequence[Bar]]) -> dict[str, Any]:
     for a in names:
         row = []
         for b in names:
-            row.append({"pearson": stats.pearson(rets[a], rets[b]),
-                        "spearman": stats.spearman(rets[a], rets[b])})  # fmt: skip
+            row.append(
+                {
+                    "pearson": stats.pearson(rets[a], rets[b]),
+                    "spearman": stats.spearman(rets[a], rets[b]),
+                }
+            )
         matrix.append(row)
     return {
-        "names": names, "matrix": matrix, "observations": max(len(common) - 1, 0),
+        "names": names,
+        "matrix": matrix,
+        "observations": max(len(common) - 1, 0),
         "from": common[0].isoformat() if common else None,
         "to": common[-1].isoformat() if common else None,
         "note": "Correlación de rendimientos en instantes comunes; no implica causalidad",
-    }  # fmt: skip
+    }
 
 
 # --- sesiones y multitemporalidad -------------------------------------------------------------
@@ -249,16 +279,20 @@ def session_stats(bars: Sequence[Bar], names: list[str] | None = None) -> dict[s
         members = [(a, b) for a, b in pairwise(bars) if session.contains(b.ts)]
         rets = [math.log(b.close / a.close) for a, b in members]
         out[name] = {
-            "definition": session.as_dict(), "bars": len(members),
+            "definition": session.as_dict(),
+            "bars": len(members),
             "volume_share_pct": 100 * sum(b.volume for _, b in members) / total_volume,
             "avg_bar_range": (
                 statistics.fmean(b.high - b.low for _, b in members) if members else None
             ),
             "mean_return_bps": stats.mean(rets) * 1e4 if rets else None,
             "volatility_bps": stats.stdev(rets) * 1e4 if len(rets) > 1 else None,
-        }  # fmt: skip
-    return {"sessions": out, "period": period(bars),
-            "note": "Horarios convencionales configurables; no incluyen festivos"}  # fmt: skip
+        }
+    return {
+        "sessions": out,
+        "period": period(bars),
+        "note": "Horarios convencionales configurables; no incluyen festivos",
+    }
 
 
 def multi_timeframe(
@@ -273,22 +307,33 @@ def multi_timeframe(
         if seconds < base:
             raise ValueError(f"{frame} es menor que la temporalidad base {base_timeframe}")
         higher = resample(bars, seconds, tz=tz)
-        complete = [b for b, c, e in zip(higher.bars, higher.counts, higher.ends, strict=True)
-                    if e <= bars[-1].ts + timedelta(seconds=base)]  # fmt: skip
-        info = trend(complete, window=min(50, len(complete))) if len(complete) >= 3 else {
-            "label": "sin datos suficientes"}  # fmt: skip
+        complete = [
+            b
+            for b, c, e in zip(higher.bars, higher.counts, higher.ends, strict=True)
+            if e <= bars[-1].ts + timedelta(seconds=base)
+        ]
+        info = (
+            trend(complete, window=min(50, len(complete)))
+            if len(complete) >= 3
+            else {"label": "sin datos suficientes"}
+        )
         ema_fast = ind.ema([b.close for b in higher.bars], 20)
         aligned = align_completed(bars, base, higher, ema_fast)
         out[frame] = {
-            "trend": info, "closed_bars": len(complete),
+            "trend": info,
+            "closed_bars": len(complete),
             "ema20_visible_at_last_base_bar": aligned[-1] if aligned else None,
-        }  # fmt: skip
+        }
         directions.append(info.get("label"))
     agreement = (
         directions[0] if directions and all(d == directions[0] for d in directions) else "mixta"
     )
-    return {"frames": out, "agreement": agreement, "period": period(bars),
-            "note": "Cada temporalidad superior solo usa barras ya cerradas"}  # fmt: skip
+    return {
+        "frames": out,
+        "agreement": agreement,
+        "period": period(bars),
+        "note": "Cada temporalidad superior solo usa barras ya cerradas",
+    }
 
 
 def overview(bars: list[Bar], asset_class: str = "stock", tz: str = "UTC") -> dict[str, Any]:

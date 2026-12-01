@@ -170,6 +170,16 @@ class QuantService(Protocol):
 
 
 @runtime_checkable
+class QuantLab(Protocol):
+    """Ampliación opcional de ``QuantService`` (Bloque 14): estado real del laboratorio.
+
+    Aditiva: ``QuantService`` no cambia; CORE solo la usa si el módulo «quant» la implementa.
+    """
+
+    def lab_summary(self, question: str) -> Report: ...
+
+
+@runtime_checkable
 class MediaService(Protocol):
     def research(self, topic: str) -> Report: ...
 

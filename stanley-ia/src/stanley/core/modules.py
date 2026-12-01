@@ -16,6 +16,7 @@ from stanley.contracts import (
     MissionEngine,
     MissionMemory,
     ModuleRegistry,
+    QuantLab,
 )
 
 #: Capacidades que aporta cada módulo cuando está disponible (para explicar decisiones).
@@ -79,6 +80,12 @@ class ModuleCoordinator:
         module = self.registry.get("dev")
         if not isinstance(module, DevProjects):
             raise ModuleUnavailable("dev")
+        return module
+
+    def quant(self) -> QuantLab:
+        module = self.registry.get("quant")
+        if not isinstance(module, QuantLab):
+            raise ModuleUnavailable("quant")
         return module
 
     def computer(self) -> ComputerAgent:

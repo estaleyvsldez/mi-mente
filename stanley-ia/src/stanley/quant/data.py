@@ -131,10 +131,23 @@ _FORMATS = (
 )
 _SLASH = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{4})(.*)$")
 _TIMEFRAMES = (
-    ("1s", 1), ("5s", 5), ("15s", 15), ("30s", 30), ("1m", 60), ("2m", 120), ("3m", 180),
-    ("5m", 300), ("10m", 600), ("15m", 900), ("30m", 1800), ("1h", 3600), ("2h", 7200),
-    ("4h", 14400), ("1d", 86400), ("1w", 604800),
-)  # fmt: skip
+    ("1s", 1),
+    ("5s", 5),
+    ("15s", 15),
+    ("30s", 30),
+    ("1m", 60),
+    ("2m", 120),
+    ("3m", 180),
+    ("5m", 300),
+    ("10m", 600),
+    ("15m", 900),
+    ("30m", 1800),
+    ("1h", 3600),
+    ("2h", 7200),
+    ("4h", 14400),
+    ("1d", 86400),
+    ("1w", 604800),
+)
 
 
 def timeframe_seconds(timeframe: str) -> int:
@@ -287,9 +300,14 @@ def read_rows(raw: bytes) -> tuple[list[str] | None, list[list[str]]]:
         raise DataError(f"Demasiadas filas ({len(rows)}); máximo {MAX_ROWS}")
     first = rows[0]
     has_header = not all(_numeric(c) for c in first[1:] if c.strip()) or not _numeric(
-        first[0].replace(" ", "").replace("-", "").replace(":", "").replace("/", "")
-        .replace(".", "").replace("T", "")
-    )  # fmt: skip
+        first[0]
+        .replace(" ", "")
+        .replace("-", "")
+        .replace(":", "")
+        .replace("/", "")
+        .replace(".", "")
+        .replace("T", "")
+    )
     return (first, rows[1:]) if has_header else (None, rows)
 
 
@@ -322,9 +340,15 @@ def _bar_from(row: list[str], cols: dict[str, int], tz: ZoneInfo, order: str | N
     o, h, lo, c = (_num(row[cols[k]]) for k in ("open", "high", "low", "close"))
     volume = _optional(row, cols.get("volume")) or 0.0
     bar = Bar(
-        ts, o, h, lo, c, volume,
-        _optional(row, cols.get("bid_volume")), _optional(row, cols.get("ask_volume")),
-    )  # fmt: skip
+        ts,
+        o,
+        h,
+        lo,
+        c,
+        volume,
+        _optional(row, cols.get("bid_volume")),
+        _optional(row, cols.get("ask_volume")),
+    )
     if min(o, h, lo, c) <= 0:
         raise ValueError("precio no positivo")
     if h < max(o, c, lo) or lo > min(o, c, h):
@@ -348,10 +372,24 @@ def parse_bars(
     tz = zone(timezone)
     header, rows = read_rows(raw)
     cols = (
-        _mapping(header, ("ts", "date", "time", "open", "high", "low", "close", "volume",
-                          "bid_volume", "ask_volume"))
-        if header else _headerless_bars(len(rows[0]))
-    )  # fmt: skip
+        _mapping(
+            header,
+            (
+                "ts",
+                "date",
+                "time",
+                "open",
+                "high",
+                "low",
+                "close",
+                "volume",
+                "bid_volume",
+                "ask_volume",
+            ),
+        )
+        if header
+        else _headerless_bars(len(rows[0]))
+    )
     missing = [k for k in ("open", "high", "low", "close") if k not in cols]
     if missing or not ("ts" in cols or {"date", "time"} <= cols.keys() or "date" in cols):
         raise DataError(f"Faltan columnas: {missing or ['fecha/hora']}. Cabecera: {header}")
@@ -387,8 +425,14 @@ def parse_bars(
 
 def _reason(exc: Exception) -> str:
     text = str(exc)
-    for key in ("OHLC incoherente", "precio no positivo", "volumen negativo", "hora inexistente",
-                "marca de tiempo", "no finito"):  # fmt: skip
+    for key in (
+        "OHLC incoherente",
+        "precio no positivo",
+        "volumen negativo",
+        "hora inexistente",
+        "marca de tiempo",
+        "no finito",
+    ):
         if key in text:
             return key
     return "valor no numérico o columna ausente"
@@ -396,9 +440,15 @@ def _reason(exc: Exception) -> str:
 
 def _shift(bar: Bar, seconds: int) -> Bar:
     return Bar(
-        bar.ts + timedelta(seconds=seconds), bar.open, bar.high, bar.low, bar.close,
-        bar.volume, bar.bid_volume, bar.ask_volume,
-    )  # fmt: skip
+        bar.ts + timedelta(seconds=seconds),
+        bar.open,
+        bar.high,
+        bar.low,
+        bar.close,
+        bar.volume,
+        bar.bid_volume,
+        bar.ask_volume,
+    )
 
 
 def _dedupe_bars(bars: list[Bar], report: QualityReport) -> list[Bar]:
@@ -533,8 +583,11 @@ def parse_ticks(
         except (ValueError, IndexError) as exc:
             if isinstance(exc, DataError):
                 raise
-            report.reject(_reason(exc) if "cruzada" not in str(exc) else "cotización cruzada",
-                          i + 2, str(exc)[:80])  # fmt: skip
+            report.reject(
+                _reason(exc) if "cruzada" not in str(exc) else "cotización cruzada",
+                i + 2,
+                str(exc)[:80],
+            )
     if any(b.ts < a.ts for a, b in pairwise(ticks)):
         report.unsorted = True
         report.notes.append("Ticks desordenados: se ordenaron por tiempo (orden estable)")

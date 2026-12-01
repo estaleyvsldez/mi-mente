@@ -49,6 +49,7 @@ MODULES = (
     "computer",
     "security",
     "dev",
+    "quant",
 )
 _ADMIN_ONLY = {"users", "configuration", "security"}
 ROLE_DEFAULTS: dict[str, dict[str, Level]] = {
@@ -116,6 +117,23 @@ _RULES: list[tuple[str, str, str, Level]] = [
     ("*", r"/dev/projects/import", "dev", Level.WRITE),
     ("*", r"/dev/projects/[^/]+/(file|answers)", "dev", Level.WRITE),
     ("*", r"/dev(/.*)?", "dev", Level.EXECUTE),
+    # STANLEY QUANT: consultar y calcular (análisis, tamaño, comparar, interpretar) es READ;
+    # backtests, estudios, órdenes simuladas y evaluar alertas, EXECUTE; límites de riesgo, ADMIN.
+    ("GET", r"/quant(/.*)?", "quant", Level.READ),
+    (
+        "POST",
+        r"/quant/(analysis/[a-z]+|risk/size|runs/compare|runs/[^/]+/interpret)",
+        "quant",
+        Level.READ,
+    ),
+    ("PUT", r"/quant/risk/limits", "quant", Level.ADMIN),
+    (
+        "POST",
+        r"/quant/(backtests|walkforward|research|orders|alerts/evaluate)",
+        "quant",
+        Level.EXECUTE,
+    ),
+    ("*", r"/quant(/.*)?", "quant", Level.WRITE),
     ("GET", r"/security/status", "security", Level.READ),
     ("POST", r"/security/scan", "security", Level.READ),
     ("*", r"/security(/.*)?", "security", Level.ADMIN),

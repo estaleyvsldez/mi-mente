@@ -71,23 +71,44 @@ def walk_forward(
     while start + train_bars + test_bars <= len(bars):
         is_lo = 0 if anchored else start
         is_hi = start + train_bars
-        windows.append(_window(bars, specs, combos, instrument, timeframe, (is_lo, is_hi),
-                               test_bars, objective, min_trades))  # fmt: skip
+        windows.append(
+            _window(
+                bars,
+                specs,
+                combos,
+                instrument,
+                timeframe,
+                (is_lo, is_hi),
+                test_bars,
+                objective,
+                min_trades,
+            )
+        )
         start += test_bars
     if not windows:
         raise ValueError("No caben ventanas: amplía los datos o reduce las ventanas")
     return _summary(windows, combos, objective) | {
-        "windows": windows, "anchored": anchored, "objective": objective,
-        "train_bars": train_bars, "test_bars": test_bars, "combinations": len(combos),
+        "windows": windows,
+        "anchored": anchored,
+        "objective": objective,
+        "train_bars": train_bars,
+        "test_bars": test_bars,
+        "combinations": len(combos),
         "warnings": [NOT_A_GUARANTEE],
-    }  # fmt: skip
+    }
 
 
 def _window(
-    bars: list[Bar], specs: dict[int, Any], combos: list[dict[str, float]],
-    instrument: InstrumentSpec, timeframe: str, is_range: tuple[int, int], test_bars: int,
-    objective: str, min_trades: int,
-) -> dict[str, Any]:  # fmt: skip
+    bars: list[Bar],
+    specs: dict[int, Any],
+    combos: list[dict[str, float]],
+    instrument: InstrumentSpec,
+    timeframe: str,
+    is_range: tuple[int, int],
+    test_bars: int,
+    objective: str,
+    min_trades: int,
+) -> dict[str, Any]:
     is_lo, is_hi = is_range
     in_sample = bars[is_lo:is_hi]
     scored = []
@@ -98,31 +119,53 @@ def _window(
     best_score, best_i, best_metrics = scored[0]
     oos_end = is_hi + test_bars
     # OOS: las barras IS anteriores solo calientan indicadores; se entra únicamente en el OOS
-    oos = run(bars[is_lo:oos_end], specs[best_i], instrument, timeframe=timeframe,
-              trade_window=(is_hi - is_lo, oos_end - is_lo - 1))  # fmt: skip
+    oos = run(
+        bars[is_lo:oos_end],
+        specs[best_i],
+        instrument,
+        timeframe=timeframe,
+        trade_window=(is_hi - is_lo, oos_end - is_lo - 1),
+    )
     return {
-        "in_sample": {"from": in_sample[0].ts.isoformat(), "to": in_sample[-1].ts.isoformat(),
-                      "bars": len(in_sample), "metrics": _brief(best_metrics)},
-        "out_of_sample": {"from": bars[is_hi].ts.isoformat(),
-                          "to": bars[oos_end - 1].ts.isoformat(),
-                          "bars": test_bars, "metrics": _brief(oos.metrics),
-                          "trades": [t.as_dict() for t in oos.trades]},
+        "in_sample": {
+            "from": in_sample[0].ts.isoformat(),
+            "to": in_sample[-1].ts.isoformat(),
+            "bars": len(in_sample),
+            "metrics": _brief(best_metrics),
+        },
+        "out_of_sample": {
+            "from": bars[is_hi].ts.isoformat(),
+            "to": bars[oos_end - 1].ts.isoformat(),
+            "bars": test_bars,
+            "metrics": _brief(oos.metrics),
+            "trades": [t.as_dict() for t in oos.trades],
+        },
         "chosen": combos[best_i],
         "valid_choice": best_score != float("-inf"),
-    }  # fmt: skip
+    }
 
 
 def _brief(m: dict[str, Any]) -> dict[str, Any]:
-    keys = ("net_profit", "trades", "win_rate_pct", "profit_factor", "expectancy", "sharpe",
-            "max_drawdown", "return_pct")  # fmt: skip
+    keys = (
+        "net_profit",
+        "trades",
+        "win_rate_pct",
+        "profit_factor",
+        "expectancy",
+        "sharpe",
+        "max_drawdown",
+        "return_pct",
+    )
     return {k: m.get(k) for k in keys}
 
 
-def _summary(windows: list[dict[str, Any]], combos: list[dict[str, float]], objective: str)\
-        -> dict[str, Any]:  # fmt: skip
+def _summary(
+    windows: list[dict[str, Any]], combos: list[dict[str, float]], objective: str
+) -> dict[str, Any]:
     is_per_bar = [w["in_sample"]["metrics"]["net_profit"] / w["in_sample"]["bars"] for w in windows]
-    oos_per_bar = [w["out_of_sample"]["metrics"]["net_profit"] / w["out_of_sample"]["bars"]
-                   for w in windows]  # fmt: skip
+    oos_per_bar = [
+        w["out_of_sample"]["metrics"]["net_profit"] / w["out_of_sample"]["bars"] for w in windows
+    ]
     oos_trades = [t for w in windows for t in w["out_of_sample"]["trades"]]
     oos_pnl = [t["pnl"] for t in oos_trades]
     choices = Counter(tuple(sorted(w["chosen"].items())) for w in windows)
@@ -138,7 +181,8 @@ def _summary(windows: list[dict[str, Any]], combos: list[dict[str, float]], obje
         flags.append("Los parámetros elegidos cambian mucho entre ventanas: baja estabilidad")
     return {
         "oos_combined": {
-            "trades": len(oos_trades), "net_profit": sum(oos_pnl),
+            "trades": len(oos_trades),
+            "net_profit": sum(oos_pnl),
             "win_rate_pct": (
                 100 * sum(1 for p in oos_pnl if p > 0) / len(oos_pnl) if oos_pnl else None
             ),
@@ -154,4 +198,4 @@ def _summary(windows: list[dict[str, Any]], combos: list[dict[str, float]], obje
             "most_common_share": choices.most_common(1)[0][1] / len(windows) if choices else None,
         },
         "overfitting_flags": flags,
-    }  # fmt: skip
+    }

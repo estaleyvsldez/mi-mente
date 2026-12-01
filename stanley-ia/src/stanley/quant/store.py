@@ -29,21 +29,38 @@ CHUNK = 5000
 
 def instrument_spec(row: QuantInstrument) -> InstrumentSpec:
     return InstrumentSpec(
-        row.symbol, row.name, row.asset_class, row.tick_size, row.point_value, row.currency,
-        row.timezone, dict(row.meta),
-    )  # fmt: skip
+        row.symbol,
+        row.name,
+        row.asset_class,
+        row.tick_size,
+        row.point_value,
+        row.currency,
+        row.timezone,
+        dict(row.meta),
+    )
 
 
 def dataset_dict(d: QuantDataset, symbol: str | None = None) -> dict[str, Any]:
     return {
-        "id": d.id, "instrument_id": d.instrument_id, "symbol": symbol, "kind": d.kind,
-        "timeframe": d.timeframe, "source": d.source, "origin": d.origin,
-        "file_name": d.file_name, "sha256": d.sha256, "source_timezone": d.source_timezone,
-        "freshness": d.freshness, "synthetic": d.synthetic,
+        "id": d.id,
+        "instrument_id": d.instrument_id,
+        "symbol": symbol,
+        "kind": d.kind,
+        "timeframe": d.timeframe,
+        "source": d.source,
+        "origin": d.origin,
+        "file_name": d.file_name,
+        "sha256": d.sha256,
+        "source_timezone": d.source_timezone,
+        "freshness": d.freshness,
+        "synthetic": d.synthetic,
         "start": d.start.isoformat() if d.start else None,
-        "end": d.end.isoformat() if d.end else None, "rows": d.rows, "quality": d.quality,
-        "imported_by": d.imported_by, "created_at": d.created_at.isoformat(),
-    }  # fmt: skip
+        "end": d.end.isoformat() if d.end else None,
+        "rows": d.rows,
+        "quality": d.quality,
+        "imported_by": d.imported_by,
+        "created_at": d.created_at.isoformat(),
+    }
 
 
 class QuantStore:
@@ -58,10 +75,15 @@ class QuantStore:
             if existing is not None:
                 return existing.id
             created = QuantInstrument(
-                symbol=spec.symbol, name=spec.name, asset_class=spec.asset_class,
-                tick_size=spec.tick_size, point_value=spec.point_value, currency=spec.currency,
-                timezone=spec.timezone, meta=spec.meta,
-            )  # fmt: skip
+                symbol=spec.symbol,
+                name=spec.name,
+                asset_class=spec.asset_class,
+                tick_size=spec.tick_size,
+                point_value=spec.point_value,
+                currency=spec.currency,
+                timezone=spec.timezone,
+                meta=spec.meta,
+            )
             s.add(created)
             s.flush()
             return created.id
@@ -109,9 +131,14 @@ class QuantStore:
             if same is not None:
                 raise DataError(f"Ese archivo ya está importado (conjunto {same.id})")
             dataset = QuantDataset(
-                instrument_id=instrument_id, kind=kind, quality=quality, rows=len(items),
-                start=items[0].ts, end=items[-1].ts, **meta,
-            )  # fmt: skip
+                instrument_id=instrument_id,
+                kind=kind,
+                quality=quality,
+                rows=len(items),
+                start=items[0].ts,
+                end=items[-1].ts,
+                **meta,
+            )
             s.add(dataset)
             s.flush()
             table = QuantBar if kind == "bars" else QuantTick
@@ -175,11 +202,22 @@ class QuantStore:
 def _row(dataset_id: str, item: Bar | Tick) -> dict[str, Any]:
     if isinstance(item, Bar):
         return {
-            "dataset_id": dataset_id, "ts": item.ts, "open": item.open, "high": item.high,
-            "low": item.low, "close": item.close, "volume": item.volume,
-            "bid_volume": item.bid_volume, "ask_volume": item.ask_volume,
-        }  # fmt: skip
+            "dataset_id": dataset_id,
+            "ts": item.ts,
+            "open": item.open,
+            "high": item.high,
+            "low": item.low,
+            "close": item.close,
+            "volume": item.volume,
+            "bid_volume": item.bid_volume,
+            "ask_volume": item.ask_volume,
+        }
     return {
-        "dataset_id": dataset_id, "ts": item.ts, "price": item.price, "size": item.size,
-        "bid": item.bid, "ask": item.ask, "side": item.side,
-    }  # fmt: skip
+        "dataset_id": dataset_id,
+        "ts": item.ts,
+        "price": item.price,
+        "size": item.size,
+        "bid": item.bid,
+        "ask": item.ask,
+        "side": item.side,
+    }

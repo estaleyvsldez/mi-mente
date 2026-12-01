@@ -85,12 +85,15 @@ def check_order(
     if risk is not None and open_risk + risk > aggregate_max:
         violations.append(f"Riesgo agregado {open_risk + risk:.2f} > máximo {aggregate_max:.2f}")
     if len(open_positions) >= limits.max_open_positions:
-        violations.append(f"Ya hay {len(open_positions)} posiciones abiertas (máximo "
-                          f"{limits.max_open_positions})")  # fmt: skip
+        violations.append(
+            f"Ya hay {len(open_positions)} posiciones abiertas (máximo {limits.max_open_positions})"
+        )
     same = sum(abs(p["quantity"]) for p in open_positions if p["instrument"] == instrument.symbol)
     if same + qty > limits.max_quantity_per_instrument:
-        violations.append(f"Exposición en {instrument.symbol} {same + qty:g} > máximo "
-                          f"{limits.max_quantity_per_instrument:g}")  # fmt: skip
+        violations.append(
+            f"Exposición en {instrument.symbol} {same + qty:g} > máximo "
+            f"{limits.max_quantity_per_instrument:g}"
+        )
     if realized_today <= -limits.max_daily_loss:
         violations.append(
             f"Pérdida diaria {realized_today:.2f} alcanza el máximo "
@@ -113,5 +116,9 @@ def check_order(
 def drawdown_status(equity_curve: list[float], limits: RiskLimits) -> dict[str, Any]:
     peak = max(equity_curve) if equity_curve else limits.account_equity
     current = equity_curve[-1] if equity_curve else limits.account_equity
-    return {"peak": peak, "current": current, "drawdown": peak - current,
-            "drawdown_pct": (peak - current) / peak * 100 if peak else 0.0}  # fmt: skip
+    return {
+        "peak": peak,
+        "current": current,
+        "drawdown": peak - current,
+        "drawdown_pct": (peak - current) / peak * 100 if peak else 0.0,
+    }

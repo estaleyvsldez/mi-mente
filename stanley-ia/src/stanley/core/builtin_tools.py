@@ -66,6 +66,10 @@ class DevParams(ToolParams):
     idea: str = Field(min_length=10, max_length=10_000)
 
 
+class QuantParams(ToolParams):
+    question: str = Field(min_length=3, max_length=4000)
+
+
 class ReportParams(ToolParams):
     run_id: str | None = Field(default=None, max_length=64)
 
@@ -80,6 +84,7 @@ def register_builtin_tools(
         *_mission_specs(modules),
         *_computer_specs(modules),
         *_dev_specs(modules),
+        *_quant_specs(modules),
     ):
         tools.register(spec)
 
@@ -552,6 +557,42 @@ def _dev_specs(modules: ModuleCoordinator) -> tuple[ToolSpec, ...]:
             20,
             "dev",
             request,
+            available,
+            verify,
+        ),
+    )
+
+
+def _quant_specs(modules: ModuleCoordinator) -> tuple[ToolSpec, ...]:
+    """Puente con STANLEY QUANT (Bloque 14): estado real del laboratorio. No ejecuta backtests sin
+    datos ni inventa cifras: indica qué datos, estrategias y resultados existen."""
+
+    def available() -> tuple[bool, str]:
+        try:
+            modules.quant()
+        except ModuleUnavailable:
+            return False, "STANLEY QUANT no está registrado"
+        return True, ""
+
+    def summary(params: QuantParams, ctx: ToolContext) -> ToolResult:
+        report = modules.quant().lab_summary(params.question)
+        return ToolResult(dict(report.data), f"{report.summary}. Laboratorio en /quant")
+
+    def verify(result: ToolResult, params: Any) -> tuple[bool, str]:
+        return "datasets" in result.data, "estado leído del laboratorio"
+
+    return (
+        ToolSpec(
+            "quant.request",
+            "Laboratorio cuantitativo",
+            "Estado real de STANLEY QUANT: datos, estrategias, resultados y memoria",
+            QuantParams,
+            "{datasets, strategies, recent_runs, realtime}",
+            Level.N0,
+            "low",
+            20,
+            "quant",
+            summary,
             available,
             verify,
         ),
