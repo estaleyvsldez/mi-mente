@@ -69,10 +69,43 @@ READ_ONLY = frozenset(
     {"echo", "pwd", "ls", "dir", "whoami", "hostname", "uname", "date", "which", "where", "env"}
 )
 GIT_READ = frozenset(
-    {"status", "log", "diff", "show", "branch", "rev-parse", "ls-files", "remote", "--version"}
+    {
+        "status",
+        "log",
+        "diff",
+        "show",
+        "rev-parse",
+        "ls-files",
+        "remote",
+        "--version",
+        "rev-list",
+        "blame",
+        "shortlog",
+        "describe",
+        "cat-file",
+        "grep",
+    }
 )
-GIT_LOCAL = frozenset({"init", "add", "commit", "checkout", "switch", "stash", "tag", "restore"})
-GIT_HISTORY = frozenset({"reset", "rebase", "merge", "pull", "fetch", "clone", "clean"})
+GIT_NETWORK = frozenset({"pull", "fetch", "clone"})
+# Claves de «git -c» permitidas: identidad y opciones inocuas. Las que ejecutan órdenes
+# (core.sshCommand, core.pager, core.editor, alias.*, credential.helper…) se rechazan.
+GIT_CONFIG_KEYS = frozenset(
+    {
+        "user.name",
+        "user.email",
+        "core.hookspath",
+        "init.defaultbranch",
+        "commit.gpgsign",
+        "core.autocrlf",
+        "color.ui",
+        "advice.detachedhead",
+        "core.quotepath",
+    }
+)
+# Compiladores y comprobadores (Bloque 13, STANLEY DEV): trabajan sobre archivos del proyecto
+COMPILERS = frozenset(
+    {"tsc", "javac", "java", "g++", "gcc", "clang", "clang++", "c++", "cc", "cl", "dotnet"}
+)
 PIP_READ = frozenset({"list", "show", "freeze", "--version", "check"})
 
 
@@ -165,6 +198,8 @@ class CommandPolicy:
             "git": self._git,
             "pip": self._pip_cli,
             "pip3": self._pip_cli,
+            "node": self._node,
+            "npm": self._npm,
         }
         handler = handlers.get(program)
         if handler is not None:
@@ -183,21 +218,91 @@ class CommandPolicy:
         }.get(program)
         if simple is not None:
             return _allow(argv, program, *simple)
-        if program in {"node", "npm"} and argv[1:2] in (["--version"], ["-v"]):
-            return _allow(argv, program, 1, "Versión")
+        if program in COMPILERS:
+            return _allow(
+                argv, program, 1, "Compilar o comprobar código del proyecto (en el sandbox)"
+            )
         return _deny(argv, program, f"«{program}» no está en la lista de programas permitidos")
 
     def _git(self, argv: list[str], program: str) -> CommandDecision:
-        sub = argv[1] if len(argv) > 1 else "--version"
-        if sub in GIT_READ:
+        rest = argv[1:]
+        while rest and rest[0] in {"-c", "--no-pager"}:  # opciones globales permitidas
+            if rest[0] == "--no-pager":
+                rest = rest[1:]
+                continue
+            if len(rest) < 2 or rest[1].split("=", 1)[0].lower() not in GIT_CONFIG_KEYS:
+                key = rest[1].split("=", 1)[0] if len(rest) > 1 else ""
+                return _deny(
+                    argv,
+                    program,
+                    f"git -c {key} no está permitido (puede ejecutar órdenes)",
+                    "malicious_command",
+                )
+            rest = rest[2:]
+        if rest and rest[0].startswith("-") and rest[0] != "--version":
+            return _deny(argv, program, f"Opción global de git no permitida: {rest[0]}")
+        sub, args = (rest[0], rest[1:]) if rest else ("--version", [])
+        return self._git_subcommand(argv, program, sub, args)
+
+    def _git_subcommand(
+        self, argv: list[str], program: str, sub: str, args: list[str]
+    ) -> CommandDecision:
+        flags = set(args)
+        if sub in GIT_READ or (sub == "stash" and args[:1] in ([], ["list"], ["show"])):
             return _allow(argv, program, 1, "git de solo lectura")
-        if sub in GIT_LOCAL:
-            return _allow(argv, program, 1, "git local en el espacio autorizado")
-        if sub in GIT_HISTORY:
-            return _allow(argv, program, 2, f"git {sub} cambia el historial o descarga datos")
+        if sub in {"init", "add", "commit", "tag"} or (sub == "stash" and args[:1] == ["push"]):
+            return _allow(argv, program, 1, "git local (no se pierde trabajo)")
+        if sub == "branch":
+            if flags & {"-d", "-D", "--delete", "-m", "-M", "-f", "--force"}:
+                return _allow(argv, program, 2, "Borrar o renombrar ramas requiere autorización")
+            return _allow(argv, program, 1, "Listar o crear ramas")
+        if sub in {"switch", "checkout"}:
+            return self._git_switch(argv, program, sub, args)
+        if sub in {"restore", "reset", "rebase", "merge", "revert", "cherry-pick", "stash"}:
+            return _allow(argv, program, 2, f"git {sub} cambia el historial o descarta cambios")
+        if sub == "clean":
+            return _allow(
+                argv, program, 3, "git clean borra archivos sin seguimiento (irreversible)"
+            )
+        if sub in GIT_NETWORK:
+            return _allow(argv, program, 2, f"git {sub} descarga datos de la red")
         if sub == "push":
             return _allow(argv, program, 3, "git push envía información a un tercero")
         return _deny(argv, program, f"git {sub} no está permitido")
+
+    @staticmethod
+    def _git_switch(argv: list[str], program: str, sub: str, args: list[str]) -> CommandDecision:
+        flags = set(args)
+        discards = flags & {"-f", "--force", "--", ".", "--discard-changes", "-p"}
+        if discards or (sub == "checkout" and len(args) > 1 and not flags & {"-b", "-B"}):
+            return _allow(
+                argv, program, 2, "Puede descartar cambios sin confirmar: requiere autorización"
+            )
+        return _allow(argv, program, 1, "Cambiar o crear rama (git rechaza si hay conflicto)")
+
+    def _node(self, argv: list[str], program: str) -> CommandDecision:
+        args = argv[1:]
+        if not args or args[0] in {"-e", "--eval", "-p", "--print", "-i", "--interactive"}:
+            return _deny(argv, program, "node interactivo o con código en línea no está permitido")
+        if args[0] in {"--version", "-v", "--check", "-c", "--test"} or args[0].endswith(
+            (".js", ".mjs", ".cjs")
+        ):
+            return _allow(
+                argv, program, 1, "node: comprobar, probar o ejecutar un archivo del proyecto"
+            )
+        return _deny(argv, program, f"node {args[0]} no está permitido")
+
+    def _npm(self, argv: list[str], program: str) -> CommandDecision:
+        sub = argv[1] if len(argv) > 1 else ""
+        if sub in {"--version", "-v", "ls", "list", "outdated", "audit"}:
+            return _allow(argv, program, 1, "npm de solo lectura")
+        if sub in {"test", "t", "run", "run-script"}:
+            return _allow(argv, program, 1, "Scripts del propio proyecto (en el sandbox)")
+        if sub in {"install", "i", "ci", "add", "update"}:
+            return _allow(argv, program, 2, "Instalar dependencias requiere autorización (red)")
+        if sub in {"uninstall", "remove", "rm"}:
+            return _allow(argv, program, 3, "Desinstalar paquetes requiere confirmación explícita")
+        return _deny(argv, program, f"npm {sub} no está permitido")
 
     def _python(self, argv: list[str], program: str) -> CommandDecision:
         args = argv[1:]

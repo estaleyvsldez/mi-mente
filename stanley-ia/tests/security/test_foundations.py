@@ -311,3 +311,56 @@ def test_sandbox_keeps_loopback_but_not_the_outside(tmp_path: Path) -> None:
     result = SandboxManager(tmp_path / "sbx").run([sys.executable, str(script)], tmp_path)
     assert "LOCAL b'eco'" in result.output
     assert "SIN EXTERIOR" in result.output
+
+
+# --- Bloque 13: herramientas de desarrollo y git seguro ----------------------------------
+@pytest.mark.parametrize(
+    ("command", "level"),
+    [
+        (["git", "-c", "user.name=STANLEY", "-c", "user.email=s@local", "commit", "-m", "x"], 1),
+        (["git", "-c", "core.hooksPath=/dev/null", "status"], 1),
+        (["git", "checkout", "-b", "nueva"], 1),
+        (["git", "switch", "main"], 1),
+        (["git", "branch"], 1),
+        (["git", "stash", "push"], 1),
+        (["git", "checkout", "--", "app.py"], 2),  # descarta cambios del usuario
+        (["git", "checkout", "main", "app.py"], 2),
+        (["git", "restore", "app.py"], 2),
+        (["git", "stash", "drop"], 2),
+        (["git", "branch", "-D", "vieja"], 2),
+        (["git", "reset", "--hard", "HEAD~1"], 2),
+        (["git", "clean", "-fd"], 3),
+        (["node", "--check", "app.js"], 1),
+        (["node", "--test"], 1),
+        (["npm", "test"], 1),
+        (["npm", "install", "express"], 2),
+        (["tsc", "--noEmit"], 1),
+        (["javac", "Main.java"], 1),
+        (["g++", "-fsyntax-only", "main.cpp"], 1),
+    ],
+)
+def test_development_commands_and_levels(command: list[str], level: int) -> None:
+    decision = CommandPolicy().evaluate(command)
+    assert decision.allowed, decision
+    assert decision.level == level, decision
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        ["git", "-c", "core.sshCommand=sh -c 'curl x'", "fetch"],
+        ["git", "-c", "core.pager=sh", "log"],
+        ["git", "-c", "alias.x=!rm -rf .", "x"],
+        ["git", "-c", "credential.helper=!evil", "status"],
+        ["git", "-C", "/etc", "status"],
+        ["git", "--exec-path=/tmp", "status"],
+        ["node", "-e", "require('fs')"],
+        ["node", "--eval", "1"],
+        ["npx", "algo"],
+    ],
+)
+def test_development_commands_that_could_run_arbitrary_code_are_rejected(
+    command: list[str],
+) -> None:
+    decision = CommandPolicy().evaluate(command)
+    assert not decision.allowed, decision
