@@ -184,6 +184,13 @@ Las 15 obligatorias, con base de datos SQLite real, archivos reales y herramient
 
 ## 11. Estado de Git
 
-Rama `claude/stanley-ia-diagnostico-arquitectura-hxb7ms` (repositorio `estaleyvsldez/mi-mente`). El commit, el envío y el resultado de la CI se añaden tras el envío.
+Rama `claude/stanley-ia-diagnostico-arquitectura-hxb7ms` (repositorio `estaleyvsldez/mi-mente`).
+
+- **Commit `133e653`:** todo el Bloque 10. La CI (ejecución 46602335734) encontró un fallo **solo en Windows**: acentos rotos en la salida de los procesos (punto 12 de la sección 9).
+- **Commit `c3d2577`:** la corrección. La CI (ejecución 46603351752) quedó **7/7 en verde**:
+  - Ubuntu y Windows con Python 3.12 y 3.13: 408 pruebas en Ubuntu; 404 + 4 omitidas propias de POSIX en Windows;
+  - seguridad (pip-audit + detect-secrets) e instalación.
+- Los hooks pasaron antes de cada commit: detect-secrets, ruff, formato y mypy estricto.
+- Este informe con el estado de Git va en un commit posterior de solo documentación.
 
 **No se ha empezado el Bloque 11.**
