@@ -133,7 +133,8 @@ class ComputerRunner:
         return CommandResult(
             command=command,
             exit_code=result.get("exit_code"),
-            output=str(result.get("output", "")),
+            # Windows escribe «\r\n»: se normaliza para que los analizadores (``^…$``) funcionen
+            output=str(result.get("output", "")).replace("\r\n", "\n"),
             duration_s=float(result.get("duration_s") or 0),
             task_id=task["id"],
             status=task["status"],

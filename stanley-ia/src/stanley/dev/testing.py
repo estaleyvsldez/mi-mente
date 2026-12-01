@@ -116,6 +116,7 @@ class TestReport:
 
 
 def parse_unittest(output: str) -> list[TestCaseResult]:
+    output = output.replace("\r\n", "\n")
     blocks = {m.group(3): m for m in _UNITTEST_BLOCK.finditer(output)}
     details = {ident: m.group(4).strip()[-3000:] for ident, m in blocks.items()}
     results = []
@@ -137,6 +138,7 @@ def parse_unittest(output: str) -> list[TestCaseResult]:
 
 
 def parse_pytest(output: str) -> list[TestCaseResult]:
+    output = output.replace("\r\n", "\n")
     status_map = {"PASSED": "passed", "FAILED": "failed", "ERROR": "error", "SKIPPED": "skipped"}
     return [
         TestCaseResult(

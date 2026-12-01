@@ -282,7 +282,9 @@ def test_sandbox_memory_limit_lets_runtimes_reserve_address_space(tmp_path: Path
     impedir que arranque (con RLIMIT_AS abortaba con SIGTRAP: «Failed to reserve … CodeRange»)."""
     script = _script(tmp_path, "a.js", "const a = 1;\n")
     result = SandboxManager(tmp_path / "sbx").run(
-        ["node", "--check", str(script)], tmp_path, limits=Limits(memory_mb=256)
+        ["node", "--check", str(script)],
+        tmp_path,
+        limits=Limits(),  # el límite por defecto
     )
     assert result.returncode == 0, result.output
 

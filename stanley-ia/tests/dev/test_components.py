@@ -202,6 +202,13 @@ def test_unittest_parser_attributes_failures_even_with_noise() -> None:
     assert "500 != 201" in results["t.T.test_b"].message
 
 
+def test_parsers_accept_windows_line_endings() -> None:
+    results = {r.id: r.status for r in parse_unittest(UNITTEST_OUTPUT.replace("\n", "\r\n"))}
+    assert results == {"t.T.test_a": "passed", "t.T.test_b": "failed"}
+    pytest_out = "PASSED tests/test_x.py::test_a\r\nFAILED tests/test_x.py::test_b - x\r\n"
+    assert [r.status for r in parse_pytest(pytest_out)] == ["passed", "failed"]
+
+
 def test_pytest_parser_and_regression_comparison() -> None:
     current = parse_pytest("PASSED tests/test_x.py::test_a\nFAILED tests/test_x.py::test_b - x\n")
     previous = [
