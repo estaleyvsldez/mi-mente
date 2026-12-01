@@ -170,6 +170,7 @@ def test_cancel_pending_mission(engine: CoreEngine) -> None:
     engine.tools.register(health_tool(lambda p, c: ToolResult({}, "x", {"verified": True})))
     mission = engine.submit(STATUS, auto_run=False)
     assert mission["status"] == "PENDING"
+    assert mission["response"].startswith("Plan listo")
     cancelled = engine.cancel(mission["id"], "Stanley")
     assert cancelled["status"] == "CANCELLED"
     assert set(steps(cancelled).values()) == {"CANCELLED"}

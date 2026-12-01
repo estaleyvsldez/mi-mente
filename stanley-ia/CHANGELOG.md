@@ -1,5 +1,29 @@
 # Registro de cambios
 
+## [0.6.0] — 2026-12-01 · Bloque 7: STANLEY CORE
+
+### Añadido
+- **`stanley.core`:** cerebro central con 12 componentes (Core Engine, Intent Analyzer, Context Manager, Reasoning Coordinator, Task Planner, Decision Engine, Tool Manager, Module Coordinator, Execution Monitor, Error Recovery, Result Evaluator, Response Generator).
+  - Interpretación en español por reglas deterministas: objetivos compuestos, entidades, módulos, restricciones, resultado esperado; pide aclaración ante ambigüedad o acciones sensibles (destructivas, publicación, dinero, comunicaciones externas).
+  - Planes con dependencias, prioridad, módulo responsable, criterio de éxito, orden topológico y actualización ante fallos (dependientes `SKIPPED`).
+  - Tool Manager: 13 herramientas declaradas con esquema, permiso N0–N3, riesgo, tiempo límite y disponibilidad; cada una es una acción del `PermissionPolicy` del núcleo; N2/N3 requieren aprobación humana de un solo uso. Sin ejecución arbitraria de comandos ni herramientas de borrado.
+  - Estados `PENDING`, `PLANNING`, `RUNNING`, `WAITING_APPROVAL`, `COMPLETED`, `FAILED`, `CANCELLED` (+ `NEEDS_CLARIFICATION`) con transiciones validadas, eventos y cancelación.
+  - Recuperación limitada (3 intentos, pausa creciente, 120 s por misión) solo para errores recuperables.
+  - Evaluación por evidencias: una herramienta que responde «ok» sin verificación válida no cuenta como éxito.
+  - Interfaz `ModelProvider` y Reasoning Coordinator: **0 proveedores conectados**; no se simula ningún modelo.
+  - Misiones persistentes en `STANLEY_HOME/core/core.db`; decisiones registradas y auditoría `core.mission.*`.
+- **Herramientas del backend para CORE** (`backend/core_tools.py`): salud, proyectos y tareas (crear y consultar), con verificación por relectura en la BD.
+- **API `/api/v1/core`:** 7 endpoints (instrucciones, misiones, ejecutar, cancelar, aprobar, capacidades). `core` aparece como `available` en `/api/v1/modules`.
+- **Pruebas:** 54 nuevas (`tests/core/`, `tests/backend/test_core_api.py`), 272 en total, cobertura 93 %.
+- **Documentación:** `docs/core/` (7 documentos), `bloque-07/INFORME-BLOQUE-07.md`, `bloque-07/DEMOSTRACION-BLOQUE-07.md`.
+
+### Cambiado
+- **Contrato `CyberModule` v0.2** (aditivo): `status()`, `find_authorization()`, `confirm()`, `kb_search()`, para que CORE respete las autorizaciones y confirmaciones de CYBER sin saltarse el contrato. `CyberService` implementa `find_authorization` y `kb_search`.
+- Las pruebas de módulos esperan ahora `core` y `cyber` disponibles.
+
+### Corregido (durante el bloque)
+- Condición de carrera al cancelar una misión justo al arrancar (podía terminar como `COMPLETED`).
+
 ## [0.5.0] — 2026-12-01 · Módulo especializado STANLEY CYBER (implementación inicial)
 
 ### Añadido

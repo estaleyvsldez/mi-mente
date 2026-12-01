@@ -12,13 +12,15 @@ Plataforma personal de inteligencia artificial. Este directorio contiene el paqu
 | `bloque-04/` | Informe del entorno de desarrollo |
 | `bloque-05/` | Informe y demostración del backend |
 | `modulo-cyber/` | Informe y demostración de STANLEY CYBER |
+| `bloque-07/` | Informe y demostración de STANLEY CORE |
+| `docs/core/` | Arquitectura y componentes de STANLEY CORE |
 | `docs/dev/` | Documentación técnica por subsistema |
 | `scripts/` | Instalación del entorno (`setup-dev.ps1`, `setup-dev.sh`) |
 | `requirements/*.lock.txt` | Dependencias bloqueadas con hashes (`dev` y `runtime`) |
 | [`INSTALLATION.md`](INSTALLATION.md) | Cómo instalar el entorno (Windows / Linux) |
 | [`DEVELOPMENT.md`](DEVELOPMENT.md) | Estándares, Git, dependencias, pruebas, depuración, recuperación |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Arquitectura actual y puntos de extensión |
-| [`API_DOCUMENTATION.md`](API_DOCUMENTATION.md) | API REST v1: convenciones, errores, 39 endpoints, contratos |
+| [`API_DOCUMENTATION.md`](API_DOCUMENTATION.md) | API REST v1: convenciones, errores, 39 endpoints base + CYBER (16) + CORE (7), contratos |
 | [`DATABASE.md`](DATABASE.md) | Tablas, relaciones, transacciones, migraciones, copias de seguridad |
 | [`CHANGELOG.md`](CHANGELOG.md) | Registro de cambios |
 
@@ -43,6 +45,13 @@ Módulo especializado **STANLEY CYBER** (`stanley.cyber`): defensa y auditoría 
 - Autorizaciones obligatorias con alcance, límites e integridad; base de conocimientos (CWE, OWASP, ATT&CK, CVE); informes; API en `/api/v1/cyber`.
 
 Ver [`docs/dev/cyber.md`](docs/dev/cyber.md) y [`modulo-cyber/INFORME-CYBER.md`](modulo-cyber/INFORME-CYBER.md).
+
+Bloque 7: **STANLEY CORE** (`stanley.core`), cerebro central y orquestación.
+- Interpreta instrucciones en español, pide aclaración si son ambiguas o sensibles, planifica con dependencias y criterios de éxito, y ejecuta con herramientas controladas (permisos, tiempo límite, reintentos limitados).
+- Coordina los módulos realmente registrados (hoy CYBER); evalúa el resultado con evidencias; aprobación humana para lo sensible.
+- Funciona con reglas deterministas: **0 proveedores de modelos conectados**. API en `/api/v1/core`.
+
+Ver [`docs/core/CORE_ARCHITECTURE.md`](docs/core/CORE_ARCHITECTURE.md) y [`bloque-07/INFORME-BLOQUE-07.md`](bloque-07/INFORME-BLOQUE-07.md).
 
 ## Uso rápido
 

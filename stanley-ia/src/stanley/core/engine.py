@@ -157,6 +157,7 @@ class CoreEngine:
             return self._close_without_running(mission, stop)
         self.monitor.transition(mission, MissionStatus.PENDING, "plan listo")
         mission["outcome"] = "planned"
+        mission["response"] = compose(mission)  # el usuario ve el plan aunque no se ejecute aún
         self._save(mission, "core.mission.planned")
         return self.run(mission["id"], wait=wait) if auto_run else mission
 

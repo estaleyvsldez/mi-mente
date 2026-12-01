@@ -1,6 +1,6 @@
 # Documentación de la API — STANLEY IA backend
 
-**Versión de la API:** `v1` · **Paquete:** 0.5.0 · **Base:** `http://127.0.0.1:8765/api/v1`
+**Versión de la API:** `v1` · **Paquete:** 0.6.0 · **Base:** `http://127.0.0.1:8765/api/v1`
 
 La documentación interactiva se genera sola desde el código:
 - **Swagger UI:** `http://127.0.0.1:8765/api/docs`
@@ -165,7 +165,7 @@ Están en `src/stanley/contracts/__init__.py`, versión **0.1**. Son `Protocol` 
 
 | Módulo | Contrato | Métodos |
 |---|---|---|
-| core | `CoreAssistant` | `handle_message(conversation_id, text) -> AssistantReply` |
+| core | `CoreAssistant` | `handle_message(conversation_id, text) -> AssistantReply` (**`available`**: `stanley.core.CoreEngine`) |
 | model_router | `ModelRouter` | `complete(CompletionRequest) -> CompletionResult`, `available_models()` |
 | memory | `MemorySystem` | `remember(MemoryItem) -> id`, `recall(query, limit)`, `forget(id)` |
 | mission_engine | `MissionEngine` | `submit(MissionSpec) -> id`, `status(id)`, `cancel(id)` |
@@ -179,8 +179,12 @@ Cada módulo se conectará con `ModuleRegistry.register(nombre, implementación)
 
 | Módulo | Contrato | Métodos | Estado |
 |---|---|---|---|
-| cyber | `CyberModule` | `checks()`, `run_check(check_id, target, authorization_id, *, actor, params, confirmation_id)`, `report(run_id)` | **`available`**: implementado por `stanley.cyber.CyberService` |
+| cyber | `CyberModule` v0.2 | `checks()`, `run_check(check_id, target, authorization_id, *, actor, params, confirmation_id)`, `report(run_id)` + (v0.2, aditivo, para CORE) `status()`, `find_authorization(target, operation)`, `confirm(confirmation_id, approved_by)`, `kb_search(query)` | **`available`**: implementado por `stanley.cyber.CyberService` |
 
 ## 7. STANLEY CYBER (`/api/v1/cyber`)
 
 16 endpoints adicionales: estado, comprobaciones, herramientas, autorizaciones, ejecuciones (201 ejecutada · **202 pendiente de confirmación** · **403 denegada**), confirmaciones, hallazgos, informes JSON/Markdown y base de conocimientos. Referencia completa, flujo de autorización y confirmación, y limitaciones: [docs/dev/cyber.md §9](docs/dev/cyber.md).
+
+## 8. STANLEY CORE (`/api/v1/core`)
+
+7 endpoints: enviar instrucciones (201 terminada · **202** pendiente, en curso o esperando aprobación), listar y consultar misiones (plan, decisiones, eventos, evaluación), ejecutar, cancelar, aprobar un paso (**403 si aprueba una IA**) y capacidades reales. Referencia completa: [docs/core/CORE_ENGINE.md](docs/core/CORE_ENGINE.md).

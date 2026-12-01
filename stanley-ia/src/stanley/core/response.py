@@ -7,6 +7,8 @@ from typing import Any
 from stanley.core.models import MissionStatus
 
 HEADERS = {
+    MissionStatus.PENDING: "Plan listo, pendiente de ejecutar:",
+    MissionStatus.RUNNING: "En ejecución:",
     MissionStatus.COMPLETED: "Hecho.",
     MissionStatus.FAILED: "No se ha podido completar.",
     MissionStatus.CANCELLED: "Operación detenida.",
