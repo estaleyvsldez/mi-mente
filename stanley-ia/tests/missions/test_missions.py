@@ -67,15 +67,15 @@ def test_05_sequential_and_06_parallel(engine: MissionEngine, create: Create) ->
         <= t["t2"]["finished_at"]
         <= (t["t3"]["started_at"])
     )
-    start = time.monotonic()
     par = create("prueba paralela", inputs={"text": "s=0.8"})
-    elapsed = time.monotonic() - start
     t = by_key(par)
     assert par["status"] == "COMPLETED"
     a, b = t["t1"]["result"]["data"], t["t2"]["result"]["data"]
-    assert a["start"] < b["end"]
-    assert b["start"] < a["end"]
-    assert elapsed < 1.5  # 2 × 0.8 s en secuencia serían > 1.6 s
+    # Paralelismo medido directamente: las dos esperas de 0,8 s coinciden casi por completo (en
+    # secuencia el solape sería 0). Antes se medía el tiempo total de la misión, que en un
+    # ejecutor de CI cargado (Windows) llegó a 3,2 s aunque las tareas sí iban en paralelo.
+    overlap = min(a["end"], b["end"]) - max(a["start"], b["start"])
+    assert overlap > 0.6, overlap
     assert t["t3"]["started_at"] >= max(t["t1"]["finished_at"], t["t2"]["finished_at"])
 
 
