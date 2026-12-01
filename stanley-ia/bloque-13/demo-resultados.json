@@ -53,7 +53,7 @@
       ],
       "segundos": 10.6,
       "entrega": {
-        "commit": "840071dd816d76265a9a615f860195a361f46bfe",
+        "commit": "840071dd",
         "tests": {
           "ok": true,
           "tests": 42,
@@ -170,7 +170,7 @@
         "root_cause": "NameError en app/servicios.py:19: name 're' is not defined. Did you forget to import 're'?",
         "status": "fixed",
         "fix": "Falta «import re» en app/servicios.py",
-        "commit": "681c9cc30d3e9a06a2bdaff22cc2c158d2ecb186",
+        "commit": "681c9cc3",
         "ts": "2026-12-01T18:15:29.938347+00:00"
       }
     ]
