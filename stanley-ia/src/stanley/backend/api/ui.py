@@ -2,7 +2,8 @@
 
 Secciones: **Memoria** (``/memoria``, Bloque 9), **Misiones y agentes** (``/misiones``,
 Bloque 10), **Ordenador** (``/ordenador``, Bloque 11), **Seguridad** (``/seguridad``),
-**Acceso** (``/acceso``, Bloque 12) y **Desarrollo** (``/desarrollo``, Bloque 13). Las páginas
+**Acceso** (``/acceso``, Bloque 12), **Desarrollo** (``/desarrollo``, Bloque 13) y **Quant**
+(``/quant``, Bloque 14). Las páginas
 no contienen datos: todo se pide a la API con la sesión (``sesion.js``). El frontend completo
 (Bloque 6) no se ha construido y aquí no se reconstruye: las páginas son estáticas y obtienen
 todos los datos de la API.
@@ -30,6 +31,8 @@ ASSETS = {
     "seguridad.css": "text/css",
     "desarrollo.js": "text/javascript",
     "desarrollo.css": "text/css",
+    "quant.js": "text/javascript",
+    "quant.css": "text/css",
 }
 PAGES = {
     "/memoria": "memoria.html",
@@ -38,6 +41,7 @@ PAGES = {
     "/acceso": "acceso.html",
     "/seguridad": "seguridad.html",
     "/desarrollo": "desarrollo.html",
+    "/quant": "quant.html",
 }
 
 

@@ -1,0 +1,28 @@
+/* STANLEY · Quant (Bloque 14). Usa las variables de memoria.css. */
+.notice:not(:empty) { margin: 8px 0; padding: 8px 12px; border-radius: 8px; background: var(--accent-soft); font-size: .88rem; }
+.synthetic { border-left: 4px solid var(--warn); background: var(--accent-soft); padding: 8px 12px; border-radius: 8px; margin: 8px 0; font-weight: 600; color: var(--warn); }
+.dsbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }
+.dsbar select { max-width: 520px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0; }
+.metric { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.metric b { display: block; font-size: 1.05rem; }
+.metric span { font-size: .78rem; color: var(--muted); }
+.chart { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--bg, transparent); }
+.chart text { font-size: 10px; fill: var(--muted); }
+.caption { font-size: .78rem; color: var(--muted); margin: 2px 0 10px; overflow-wrap: anywhere; }
+.up { fill: var(--ok); stroke: var(--ok); }
+.down { fill: var(--danger); stroke: var(--danger); }
+.tbl { border-collapse: collapse; width: 100%; font-size: .82rem; }
+.tbl th, .tbl td { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: right; }
+.tbl th:first-child, .tbl td:first-child { text-align: left; }
+.wrap { overflow-x: auto; }
+.tag { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: .75rem; border: 1px solid var(--line); }
+.tag.inferred { border-color: var(--warn); color: var(--warn); }
+.tag.observed { border-color: var(--ok); color: var(--ok); }
+.form.inline-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; max-width: none; }
+.form textarea.code { font-family: ui-monospace, monospace; font-size: .85rem; }
+.fp td { text-align: center; font-family: ui-monospace, monospace; }
+.fp td.imb-buy { background: color-mix(in srgb, var(--ok) 25%, transparent); }
+.fp td.imb-sell { background: color-mix(in srgb, var(--danger) 25%, transparent); }
+.steps li { margin-bottom: 6px; }

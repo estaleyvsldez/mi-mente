@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>STANLEY · Quant</title>
+  <link rel="stylesheet" href="/ui/memoria.css">
+  <link rel="stylesheet" href="/ui/misiones.css">
+  <link rel="stylesheet" href="/ui/ordenador.css">
+  <link rel="stylesheet" href="/ui/quant.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true">S</span><div><h1>Quant</h1><p class="sub">STANLEY QUANT · laboratorio cuantitativo</p></div></div>
+    <nav class="sections" aria-label="Secciones"><a href="/quant" aria-current="page">Quant</a><a href="/desarrollo">Desarrollo</a><a href="/ordenador">Ordenador</a><a href="/misiones">Misiones</a><a href="/memoria">Memoria</a><a href="/seguridad">Seguridad</a></nav>
+    <div class="who" id="who"></div>
+  </header>
+
+  <section class="notice" id="notice" aria-live="polite"></section>
+
+  <div class="dsbar">
+    <label>Conjunto de datos <select id="dataset" aria-label="Conjunto de datos"></select></label>
+    <span id="dsinfo" class="muted"></span>
+  </div>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-view="overview" aria-selected="true">Market Overview</button>
+    <button role="tab" data-view="data">Market Data</button>
+    <button role="tab" data-view="technical">Technical Analysis</button>
+    <button role="tab" data-view="orderflow">Order Flow</button>
+    <button role="tab" data-view="options">Options Flow</button>
+    <button role="tab" data-view="macro">Macro Calendar</button>
+    <button role="tab" data-view="strategy">Strategy Builder</button>
+    <button role="tab" data-view="backtest">Backtesting</button>
+    <button role="tab" data-view="research">Research Lab</button>
+    <button role="tab" data-view="journal">Trading Journal</button>
+    <button role="tab" data-view="risk">Risk Management</button>
+    <button role="tab" data-view="alerts">Alerts <span id="alert-count" class="count"></span></button>
+  </nav>
+
+  <main id="view" aria-live="polite"></main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/ui/sesion.js"></script>
+  <script src="/ui/quant.js"></script>
+</body>
+</html>

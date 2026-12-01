@@ -74,6 +74,9 @@ PUBLIC_PATHS = frozenset(
         "/desarrollo",
         "/ui/desarrollo.js",
         "/ui/desarrollo.css",
+        "/quant",
+        "/ui/quant.js",
+        "/ui/quant.css",
         "/api/v1/auth/status",
     }
 )
