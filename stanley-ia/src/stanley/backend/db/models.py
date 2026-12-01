@@ -11,6 +11,13 @@ Bloque 10 (MISSION ENGINE): ``agents``, ``missions``, ``mission_tasks``, ``missi
 ``mission_assignments``, ``mission_runs``, ``mission_events`` y ``mission_approvals`` (migración
 ``0003_misiones``). No confundir con las misiones de CORE (``core.db``), que son instrucciones
 de un solo paso: el Mission Engine gestiona objetivos complejos con varios agentes.
+
+Bloque 11 (COMPUTER ENGINE): ``computer_tasks``, ``computer_actions`` (registro de actividad),
+``computer_approvals`` y ``computer_processes`` (migración ``0004_ordenador``).
+
+Bloque 12 (SECURITY ENGINE): columnas de autenticación en ``users`` (``password_hash`` scrypt,
+bloqueo por intentos), ``auth_sessions`` (solo el *hash* del token), ``user_permissions`` y
+``security_events`` (migración ``0005_seguridad``).
 """
 
 from __future__ import annotations
@@ -102,6 +109,13 @@ class User(UUIDPrimaryKey, Timestamps, SoftDelete, Base):
         enum_column(UserRole, "user_role"), default=UserRole.MEMBER, nullable=False
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    # Bloque 12: solo el hash scrypt (nunca la contraseña); cuentas de servicio = no humanas
+    password_hash: Mapped[str | None] = mapped_column(String(255), default=None)
+    is_service: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    failed_logins: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    locked_until: Mapped[datetime | None] = mapped_column(UTCDateTime(), default=None)
+    last_login_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), default=None)
+    password_changed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), default=None)
 
     profile: Mapped[UserProfile | None] = relationship(
         back_populates="user", cascade="all, delete-orphan", uselist=False
@@ -543,3 +557,147 @@ class MissionApproval(UUIDPrimaryKey, Base):
     decided_by: Mapped[str | None] = mapped_column(String(100))
     reason: Mapped[str] = mapped_column(String(300), default="", nullable=False)
     used: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
+# --- Bloque 11: COMPUTER ENGINE ---------------------------------------------------------------
+class ComputerTask(UUIDPrimaryKey, Timestamps, Base):
+    """Tarea del ordenador: objetivo, pasos, herramientas, permisos, estado, resultado y errores."""
+
+    __tablename__ = "computer_tasks"
+
+    objective: Mapped[str] = mapped_column(Text, nullable=False)
+    template: Mapped[str] = mapped_column(String(40), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    requested_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    workdir: Mapped[str] = mapped_column(String(1000), nullable=False)
+    steps: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    tools: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    permissions: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    params: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    result: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    errors: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    timeout_s: Mapped[float] = mapped_column(Float, nullable=False)
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+
+class ComputerAction(Base):
+    """Registro de actividad: acción solicitada, ejecutada, herramienta, resultado y duración."""
+
+    __tablename__ = "computer_actions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    task_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("computer_tasks.id", ondelete="CASCADE"), index=True
+    )
+    step_key: Mapped[str] = mapped_column(String(20), default="", nullable=False)
+    ts: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False, index=True)
+    actor: Mapped[str] = mapped_column(String(100), nullable=False)
+    requested: Mapped[str] = mapped_column(Text, nullable=False)
+    executed: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    tool: Mapped[str] = mapped_column(String(40), nullable=False)
+    level: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    result: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    error: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    duration_ms: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    threats: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+
+
+class ComputerApproval(UUIDPrimaryKey, Base):
+    """Autorización de un paso de nivel 2 o 3. Solo una persona decide; un solo uso; caduca."""
+
+    __tablename__ = "computer_approvals"
+
+    task_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("computer_tasks.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    step_key: Mapped[str] = mapped_column(String(20), nullable=False)
+    level: Mapped[int] = mapped_column(Integer, nullable=False)
+    action: Mapped[str] = mapped_column(String(300), nullable=False)
+    explanation: Mapped[str] = mapped_column(Text, nullable=False)
+    binding: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
+    requested_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    decided_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    decided_by: Mapped[str | None] = mapped_column(String(100))
+    reason: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    used: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
+class ComputerProcess(UUIDPrimaryKey, Base):
+    """Proceso gestionado (p. ej. una aplicación en marcha): orden, PID, estado y registro."""
+
+    __tablename__ = "computer_processes"
+
+    task_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("computer_tasks.id", ondelete="SET NULL"), index=True
+    )
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    argv: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    cwd: Mapped[str] = mapped_column(String(1000), nullable=False)
+    pid: Mapped[int | None] = mapped_column(Integer)
+    port: Mapped[int | None] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    exit_code: Mapped[int | None] = mapped_column(Integer)
+    log_path: Mapped[str] = mapped_column(String(1000), nullable=False)
+    started_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+    ended_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+
+# --- Bloque 12: SECURITY ENGINE ---------------------------------------------------------------
+class AuthSession(UUIDPrimaryKey, Base):
+    """Sesión iniciada. Solo se guarda el SHA-256 del token: robar la BD no da sesiones."""
+
+    __tablename__ = "auth_sessions"
+
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    revoked_reason: Mapped[str] = mapped_column(String(100), default="", nullable=False)
+    client: Mapped[str] = mapped_column(String(100), default="", nullable=False)
+    user_agent: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+
+
+class UserPermission(Base):
+    """Nivel concedido a un usuario en un módulo (sustituye al de su rol en ese módulo)."""
+
+    __tablename__ = "user_permissions"
+    __table_args__ = (UniqueConstraint("user_id", "module"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    module: Mapped[str] = mapped_column(String(40), nullable=False)
+    level: Mapped[str] = mapped_column(String(10), nullable=False)
+    granted_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    granted_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+
+
+class SecurityEvent(Base):
+    """Auditoría de seguridad. Nunca contiene contraseñas, tokens ni secretos (se ocultan)."""
+
+    __tablename__ = "security_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    ts: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False, index=True)
+    actor: Mapped[str] = mapped_column(String(100), nullable=False)
+    event: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    module: Mapped[str] = mapped_column(String(40), default="", nullable=False)
+    operation: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    permission: Mapped[str] = mapped_column(String(10), default="", nullable=False)
+    tool: Mapped[str] = mapped_column(String(60), default="", nullable=False)
+    result: Mapped[str] = mapped_column(String(20), nullable=False)
+    severity: Mapped[str] = mapped_column(String(10), default="info", nullable=False)
+    threats: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    details: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    client: Mapped[str] = mapped_column(String(100), default="", nullable=False)
+    request_id: Mapped[str] = mapped_column(String(64), default="", nullable=False)

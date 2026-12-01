@@ -17,12 +17,11 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
+from stanley.kernel.actors import is_human
 from stanley.kernel.ids import utc_now
 from stanley.router.config import RouterConfig
 from stanley.router.models import ModelInfo
 from stanley.router.usage import UsageTracker
-
-AI_ACTORS = frozenset({"ai", "model", "stanley-ai", "core"})
 
 
 @dataclass(frozen=True)
@@ -128,7 +127,7 @@ class CostManager:
         self, *, approved_by: str, extra_usd: float, period: str = "day"
     ) -> dict[str, Any]:
         """Amplía el presupuesto del periodo actual. Solo una persona; nunca una IA."""
-        if approved_by.strip().lower() in AI_ACTORS:
+        if not is_human(approved_by):
             raise BudgetApprovalForbidden("Una IA no puede ampliar el presupuesto")
         if not 0 < extra_usd <= 100:
             raise ValueError("La ampliación debe estar entre 0 y 100 USD")

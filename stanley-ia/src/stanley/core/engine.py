@@ -38,8 +38,9 @@ from stanley.core.reasoning import ReasoningCoordinator
 from stanley.core.recovery import RetryPolicy, classify
 from stanley.core.response import compose
 from stanley.core.store import CoreStore
-from stanley.core.tools import AI_ACTORS, ToolContext, ToolError, ToolManager, ToolResult, binding
+from stanley.core.tools import ToolContext, ToolError, ToolManager, ToolResult, binding
 from stanley.kernel import AuditLog, Outcome, PermissionPolicy, Settings
+from stanley.kernel.actors import is_human
 from stanley.kernel.fs import secure_dir
 from stanley.kernel.ids import new_id, utc_now
 
@@ -548,7 +549,7 @@ class CoreEngine:
     def approve(
         self, mission_id: str, step_id: str, approved_by: str, *, wait: bool = True
     ) -> dict[str, Any]:
-        if approved_by.strip().lower() in AI_ACTORS or not approved_by.strip():
+        if not is_human(approved_by):
             raise ApprovalForbidden("Solo una persona puede aprobar acciones")
         mission = self._load(mission_id)
         steps = [PlanStep.from_dict(s) for s in mission["plan"]]

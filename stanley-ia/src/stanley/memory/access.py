@@ -14,7 +14,8 @@ from __future__ import annotations
 
 from typing import Literal
 
-AI_ACTORS = frozenset({"ai", "model", "stanley-ai"})
+from stanley.kernel.actors import actor_kind
+
 ActorKind = Literal["human", "core", "ai", "agent"]
 
 
@@ -23,14 +24,9 @@ class MemoryPermissionError(PermissionError):
 
 
 def kind_of(actor: str) -> ActorKind:
-    name = actor.strip().lower()
-    if name in AI_ACTORS:
-        return "ai"
-    if name == "core" or name.startswith("core:"):
-        return "core"
-    if name.startswith("agent:"):
-        return "agent"
-    return "human"
+    """Clasificación central (:mod:`stanley.kernel.actors`); una cuenta de servicio es una IA."""
+    kind = actor_kind(actor)
+    return "ai" if kind == "service" else kind
 
 
 def readable_scopes(actor: str, authorized_agents: list[str]) -> tuple[set[str], bool]:

@@ -46,6 +46,7 @@ from stanley.backend.services.context import RequestContext, record_activity
 from stanley.contracts import MissionSpec
 from stanley.contracts import MissionStatus as ContractStatus
 from stanley.kernel import AuditLog, Settings
+from stanley.kernel.actors import is_human
 from stanley.kernel.fs import secure_dir
 from stanley.missions import orchestrator, planner, store
 from stanley.missions.agents import AGENTS, AgentSpec
@@ -65,7 +66,6 @@ from stanley.missions.workspace import Workspace
 # El informe y la revisión trabajan con lo que haya terminado (bien o mal): consolidan y
 # verifican, y la revisión señala lo que falta. Nunca quedan bloqueados por otra tarea.
 CONSOLIDATING = frozenset({"report.compose", "review.verify"})
-AI_ACTORS = frozenset({"ai", "model", "stanley-ai", "core"})
 APPROVAL_TTL = timedelta(hours=24)
 CONTRACT_STATE = {
     "PLANNED": "draft",
@@ -92,8 +92,7 @@ class ApprovalForbidden(PermissionError):
 
 
 def _is_human(actor: str) -> bool:
-    name = actor.strip().lower()
-    return bool(name) and name not in AI_ACTORS and not name.startswith(("agent:", "core:"))
+    return is_human(actor)
 
 
 class MissionEngine:

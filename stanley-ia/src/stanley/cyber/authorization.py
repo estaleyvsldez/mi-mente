@@ -32,6 +32,7 @@ from stanley.cyber.models import (
 from stanley.cyber.store import CyberStore
 from stanley.cyber.targets import Target, TargetError, covered_by, parse_target
 from stanley.kernel import Action, ActionRequest, AuditLog, Level, PermissionPolicy
+from stanley.kernel.actors import is_human, is_untrusted_origin
 from stanley.kernel.ids import new_id, utc_now
 
 ACTION_PREFIX = "cyber."
@@ -41,7 +42,6 @@ LEVELS = {
     OperationClass.ACTIVE: Level.N2,
     OperationClass.INTRUSIVE: Level.N2,
 }
-AI_ACTORS = frozenset({"ai", "model", "stanley-ai"})
 
 
 class AuthorizationError(Exception):
@@ -215,7 +215,7 @@ class AuthorizationService:
         """Lanza :class:`AuthorizationError` o :class:`ConfirmationRequired` si no se puede."""
         authorization = self.get(authorization_id)
         self._check_scope(authorization, target, operation)
-        untrusted = actor.lower() in AI_ACTORS
+        untrusted = is_untrusted_origin(actor)
         request = ActionRequest(
             f"{ACTION_PREFIX}{operation.value}",
             actor,
@@ -283,7 +283,7 @@ class AuthorizationService:
 
     def confirm(self, confirmation_id: str, approved_by: str) -> PendingConfirmation:
         """Confirmación humana. Un actor de IA nunca puede confirmar."""
-        if approved_by.strip().lower() in AI_ACTORS or not approved_by.strip():
+        if not is_human(approved_by):
             raise AuthorizationError("Solo una persona puede confirmar una operación activa")
         pending = self._pending.get(confirmation_id)
         if pending is None or pending.expires_at < utc_now():

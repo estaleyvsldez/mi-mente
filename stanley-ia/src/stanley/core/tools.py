@@ -26,9 +26,12 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 from stanley.kernel import Action, ActionRequest, Decision, Level, PermissionPolicy
+from stanley.kernel.actors import AI_ACTORS as _AI_ACTORS
+from stanley.kernel.actors import is_human, is_untrusted_origin
 
 _ID = re.compile(r"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")
-AI_ACTORS = frozenset({"ai", "model", "stanley-ai"})
+
+AI_ACTORS = _AI_ACTORS  # reexportado por compatibilidad
 MAX_TIMEOUT = 120.0
 
 
@@ -158,12 +161,12 @@ class ToolManager:
             f"core.tool.{spec.id}",
             actor,
             target=bound_to,
-            untrusted_origin=actor.lower() in AI_ACTORS,
+            untrusted_origin=is_untrusted_origin(actor),
         )
         return self.policy.authorize(request)
 
     def grant(self, tool_id: str, approved_by: str, bound_to: str) -> None:
-        if approved_by.strip().lower() in AI_ACTORS or not approved_by.strip():
+        if not is_human(approved_by):
             raise ToolError("Solo una persona puede aprobar una acción sensible")
         spec = self.get(tool_id)
         self.policy.grant(
