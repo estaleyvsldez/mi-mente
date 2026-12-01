@@ -50,6 +50,9 @@ stanley = [
     "backend/ui/*.js",
     "computer/plantillas/*/*.tmpl",
     "computer/plantillas/*/tests/*.tmpl",
+    "dev/generators/*/web/*.html",
+    "dev/generators/*/web/*.js",
+    "dev/generators/*/web/*.css",
 ]
 
 [tool.pytest.ini_options]
@@ -79,6 +82,9 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S104", "S603", "S607"]  # S104: sockets abiertos a propósito
+# Plantillas de código generado (STANLEY DEV): las líneas largas y el SQL son texto del proyecto
+# generado, que se valida aparte (ruff y sus propias pruebas) al generarlo.
+"src/stanley/dev/generators/*/generator.py" = ["E501", "S608"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10

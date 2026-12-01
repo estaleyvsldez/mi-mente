@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Aplicación</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="top">
+    <h1 id="app-name">Aplicación</h1>
+    <nav id="nav" aria-label="Secciones" hidden></nav>
+    <div id="who"></div>
+  </header>
+  <main id="main" tabindex="-1">
+    <section id="auth" class="card narrow" aria-labelledby="auth-title">
+      <h2 id="auth-title">Iniciar sesión</h2>
+      <form id="login-form" novalidate>
+        <label>Correo <input id="l-email" type="email" required autocomplete="username"></label>
+        <label>Contraseña <input id="l-pass" type="password" required minlength="10" autocomplete="current-password"></label>
+        <button class="primary" type="submit">Entrar</button>
+      </form>
+      <details>
+        <summary>Crear una cuenta</summary>
+        <form id="register-form" novalidate>
+          <label>Nombre <input id="r-name" required maxlength="100" autocomplete="name"></label>
+          <label>Correo <input id="r-email" type="email" required autocomplete="email"></label>
+          <label>Contraseña (mínimo 10) <input id="r-pass" type="password" required minlength="10" autocomplete="new-password"></label>
+          <label>Soy <select id="r-role" required></select></label>
+          <button type="submit">Crear cuenta</button>
+        </form>
+      </details>
+    </section>
+    <section id="view" hidden></section>
+  </main>
+  <p id="msg" role="alert" aria-live="assertive"></p>
+  <script src="/app.js"></script>
+</body>
+</html>
