@@ -18,13 +18,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from stanley import __version__
 from stanley.backend.api.errors import install_error_handlers
 from stanley.backend.api.middleware import install_middleware
-from stanley.backend.api.routers import configuration, cyber, projects, runs, system, users
+from stanley.backend.api.routers import (
+    configuration,
+    core,
+    cyber,
+    projects,
+    runs,
+    system,
+    users,
+)
 from stanley.backend.api.state import AppState
 from stanley.backend.config import API_VERSION, BackendSettings
+from stanley.backend.core_tools import register_backend_tools
 from stanley.backend.db import Database
 from stanley.backend.db.migrate import current_revision, head_revision, upgrade
 from stanley.backend.services.system import SystemEventService
 from stanley.contracts import ModuleRegistry
+from stanley.core import CoreEngine
 from stanley.cyber import CyberService
 from stanley.kernel import AuditLog, ConfigError
 
@@ -65,6 +75,9 @@ def _shutdown(state: AppState) -> None:
 
 
 def _close_modules(state: AppState) -> None:
+    core_engine = state.modules.get("core")
+    if isinstance(core_engine, CoreEngine):
+        core_engine.close()
     cyber_service = state.modules.get("cyber")
     if isinstance(cyber_service, CyberService):
         cyber_service.close()
@@ -82,6 +95,10 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
     )
     # Módulo especializado STANLEY CYBER: implementación real del contrato CyberModule.
     state.modules.register("cyber", CyberService.open(cfg.kernel, audit=audit))
+    # STANLEY CORE (Bloque 7): implementación real del contrato CoreAssistant.
+    core_engine = CoreEngine.open(cfg.kernel, state.modules, audit=audit)
+    register_backend_tools(core_engine.tools, state.db)
+    state.modules.register("core", core_engine)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -125,7 +142,7 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
             max_age=600,
         )
 
-    for module in (system, users, projects, runs, configuration, cyber):
+    for module in (system, users, projects, runs, configuration, cyber, core):
         app.include_router(module.router, prefix=API_PREFIX)
 
     @app.get("/api", tags=["sistema"], summary="Versiones de la API disponibles")

@@ -148,7 +148,10 @@ class BrainLabService(Protocol):
 
 @runtime_checkable
 class CyberModule(Protocol):
-    """STANLEY CYBER: auditoría AUTORIZADA y defensa. Toda ejecución exige una autorización."""
+    """STANLEY CYBER (contrato v0.2): auditoría AUTORIZADA y defensa.
+
+    Toda ejecución exige una autorización vigente; las operaciones activas, confirmación humana.
+    """
 
     def checks(self) -> Sequence[Mapping[str, Any]]: ...
 
@@ -164,6 +167,18 @@ class CyberModule(Protocol):
     ) -> Mapping[str, Any]: ...
 
     def report(self, run_id: str | None = None) -> Mapping[str, Any]: ...
+
+    # --- v0.2 (Bloque 7): métodos AÑADIDOS para que STANLEY CORE respete el flujo de CYBER ---
+    # Justificación: CORE debe usar autorizaciones existentes (no crearlas), pedir la confirmación
+    # humana de CYBER y consultar estado y conocimiento. No cambia ningún método anterior.
+
+    def status(self) -> Mapping[str, Any]: ...
+
+    def find_authorization(self, target: str, operation: str) -> Mapping[str, Any] | None: ...
+
+    def confirm(self, confirmation_id: str, approved_by: str) -> Mapping[str, Any]: ...
+
+    def kb_search(self, query: str) -> Sequence[Mapping[str, Any]]: ...
 
 
 @dataclass(frozen=True)

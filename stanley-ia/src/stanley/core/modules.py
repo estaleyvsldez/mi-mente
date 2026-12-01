@@ -1,0 +1,57 @@
+"""Module Coordinator: consulta el registro REAL de módulos antes de usar cualquiera.
+
+No supone que un módulo exista: si no está registrado (``not_implemented``), lo comunica y CORE no
+lo simula. Hoy el único módulo especializado registrado es ``cyber``.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from stanley.contracts import MODULES, CyberModule, ModuleRegistry
+
+#: Capacidades que aporta cada módulo cuando está disponible (para explicar decisiones).
+MODULE_CAPABILITIES: dict[str, list[str]] = {
+    "core": ["interpretar instrucciones", "planificar", "proyectos y tareas", "estado"],
+    "cyber": ["auditorías autorizadas", "informes de seguridad", "base de conocimientos"],
+    "dev": ["ingeniería de software"],
+    "quant": ["trading y análisis cuantitativo"],
+    "media": ["investigación y contenido"],
+    "brain_lab": ["modelos propios"],
+    "memory": ["memoria a largo plazo"],
+    "mission_engine": ["misiones de larga duración"],
+    "model_router": ["selección de modelos"],
+    "computer": ["agente de Windows"],
+}
+
+
+class ModuleUnavailable(Exception):
+    def __init__(self, name: str) -> None:
+        super().__init__(f"El módulo '{name}' no está disponible (no implementado o no registrado)")
+        self.name = name
+
+
+class ModuleCoordinator:
+    def __init__(self, registry: ModuleRegistry) -> None:
+        self.registry = registry
+
+    def is_available(self, name: str) -> bool:
+        return name == "core" or self.registry.get(name) is not None
+
+    def status(self) -> list[dict[str, Any]]:
+        known = {spec.name: spec.description for spec in MODULES}
+        return [
+            {
+                "name": info.name,
+                "description": known.get(info.name, info.description),
+                "status": info.status,
+                "capabilities": MODULE_CAPABILITIES.get(info.name, []),
+            }
+            for info in self.registry.modules()
+        ]
+
+    def cyber(self) -> CyberModule:
+        module = self.registry.get("cyber")
+        if not isinstance(module, CyberModule):
+            raise ModuleUnavailable("cyber")
+        return module

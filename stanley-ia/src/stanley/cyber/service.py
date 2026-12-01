@@ -314,6 +314,30 @@ class CyberService:
         self.audit.append("cyber.finding.status", actor, {"finding": finding_id, "status": status})
         return finding
 
+    def find_authorization(self, target: str, operation: str) -> dict[str, Any] | None:
+        """Autorización VIGENTE que cubre ``target`` para ``operation`` (solo lectura).
+
+        La usa STANLEY CORE: nunca crea autorizaciones; si no hay ninguna, se lo dice al usuario.
+        """
+        from stanley.cyber.models import OperationClass
+        from stanley.cyber.targets import covered_by
+
+        parsed, op = parse_target(target), OperationClass(operation)
+        now = utc_now()
+        for authorization in self.store.list_authorizations():
+            if authorization.revoked_at is not None or not (
+                authorization.valid_from <= now <= authorization.valid_until
+            ):
+                continue
+            if op in authorization.operations and any(
+                covered_by(parsed, parse_target(t)) for t in authorization.targets
+            ):
+                return authorization.to_dict()
+        return None
+
+    def kb_search(self, query: str) -> list[dict[str, Any]]:
+        return self.kb.search(query=query)
+
     def status(self) -> dict[str, Any]:
         findings = self.store.list_findings()
         runs = self.store.list_runs(10)

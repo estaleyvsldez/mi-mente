@@ -1,0 +1,288 @@
+"""Herramientas de CORE que no dependen del backend: capacidades, módulos y puente con CYBER.
+
+El puente con CYBER respeta sus permisos: CORE **no crea autorizaciones** (solo busca una vigente)
+y las operaciones activas devuelven ``needs_approval`` con la confirmación de CYBER, que solo una
+persona puede dar.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Literal
+
+from pydantic import Field
+
+from stanley.core.modules import ModuleCoordinator
+from stanley.core.reasoning import ReasoningCoordinator
+from stanley.core.tools import (
+    NoParams,
+    ToolContext,
+    ToolError,
+    ToolManager,
+    ToolParams,
+    ToolResult,
+    ToolSpec,
+)
+from stanley.kernel import Level
+
+
+class AuthorizationParams(ToolParams):
+    target: str = Field(min_length=1, max_length=500)
+    operation: Literal["passive_local", "passive_remote", "active"]
+
+
+class RunCheckParams(ToolParams):
+    check_id: str = Field(pattern=r"^[a-z][a-z0-9_]{1,63}$")
+    target: str = Field(min_length=1, max_length=500)
+    authorization_id: str = Field(min_length=5, max_length=64)
+    params: dict[str, Any] = Field(default_factory=dict)
+    confirmation_id: str | None = Field(default=None, max_length=64)
+
+
+class KbParams(ToolParams):
+    query: str = Field(min_length=1, max_length=100)
+
+
+class ReportParams(ToolParams):
+    run_id: str | None = Field(default=None, max_length=64)
+
+
+def register_builtin_tools(
+    tools: ToolManager, modules: ModuleCoordinator, reasoning: ReasoningCoordinator
+) -> None:
+    for spec in (*_system_specs(tools, modules, reasoning), *_cyber_specs(modules)):
+        tools.register(spec)
+
+
+def _system_specs(
+    tools: ToolManager, modules: ModuleCoordinator, reasoning: ReasoningCoordinator
+) -> tuple[ToolSpec, ...]:
+    def capabilities(_: NoParams, ctx: ToolContext) -> ToolResult:
+        data = {
+            "modules": modules.status(),
+            "tools": [t["id"] for t in tools.describe()],
+            "model_providers": reasoning.providers(),
+        }
+        available = [m["name"] for m in data["modules"] if m["status"] == "available"]
+        return ToolResult(
+            data,
+            f"Módulos disponibles: {', '.join(available) or 'ninguno'}; "
+            f"{len(data['tools'])} herramientas; "
+            f"{len(data['model_providers'])} proveedores de modelos conectados",
+            {"verified": True, "detail": "leído del registro real de módulos"},
+        )
+
+    def module_list(_: NoParams, ctx: ToolContext) -> ToolResult:
+        status = modules.status()
+        available = sum(m["status"] == "available" for m in status)
+        return ToolResult(
+            status,
+            f"{available} de {len(status)} módulos disponibles",
+            {"verified": True, "detail": "ModuleRegistry"},
+        )
+
+    return (
+        ToolSpec(
+            "system.capabilities",
+            "Capacidades reales",
+            "Módulos, herramientas y proveedores de modelos realmente disponibles",
+            NoParams,
+            "{modules, tools, model_providers}",
+            Level.N0,
+            "low",
+            5,
+            "core",
+            capabilities,
+        ),
+        ToolSpec(
+            "system.modules",
+            "Registro de módulos",
+            "Estado de cada módulo según el registro real",
+            NoParams,
+            "lista de módulos",
+            Level.N0,
+            "low",
+            5,
+            "core",
+            module_list,
+        ),
+    )
+
+
+def _cyber_specs(modules: ModuleCoordinator) -> tuple[ToolSpec, ...]:
+    def cyber_available() -> tuple[bool, str]:
+        ok = modules.is_available("cyber")
+        return ok, "" if ok else "STANLEY CYBER no está registrado"
+
+    def find_authorization(params: AuthorizationParams, ctx: ToolContext) -> ToolResult:
+        found = modules.cyber().find_authorization(params.target, params.operation)
+        if found is None:
+            raise LookupError(
+                f"No hay una autorización CYBER vigente para {params.target} "
+                f"(operación {params.operation}). CORE no crea autorizaciones: créala tú con "
+                "POST /api/v1/cyber/authorizations y vuelve a intentarlo."
+            )
+        return ToolResult(
+            {"id": found["id"], "title": found["title"]},
+            f"Autorización «{found['title']}»",
+            {"verified": True, "detail": f"autorización {found['id']} vigente"},
+        )
+
+    def run_check(params: RunCheckParams, ctx: ToolContext) -> ToolResult:
+        run = dict(
+            modules.cyber().run_check(
+                params.check_id,
+                params.target,
+                params.authorization_id,
+                actor=ctx.actor,
+                params=params.params,
+                confirmation_id=params.confirmation_id,
+            )
+        )
+        return _run_result(run)
+
+    def verify_run(result: ToolResult, params: Any) -> tuple[bool, str]:
+        report = modules.cyber().report(result.data["run_id"])
+        runs = report.get("runs", [])
+        ok = bool(runs) and runs[0].get("status") == "completed"
+        return (
+            ok,
+            f"CYBER registra la ejecución {result.data['run_id']} como "
+            f"{runs[0].get('status') if runs else 'inexistente'}",
+        )
+
+    def report(params: ReportParams, ctx: ToolContext) -> ToolResult:
+        built = dict(modules.cyber().report(params.run_id))
+        posture = built["posture"]
+        return ToolResult(
+            {"markdown": built["markdown"], "posture": posture, "runs": len(built["runs"])},
+            f"Informe: riesgo {posture['risk_level']}, "
+            f"{posture['open_findings']} hallazgos abiertos",
+            {
+                "verified": bool(built.get("markdown")),
+                "detail": f"informe con {len(built['runs'])} ejecuciones",
+            },
+        )
+
+    def status(_: NoParams, ctx: ToolContext) -> ToolResult:
+        state = dict(modules.cyber().status())
+        posture = state["posture"]
+        return ToolResult(
+            state,
+            f"Riesgo {posture['risk_level']}; {posture['open_findings']} hallazgos abiertos",
+            {"verified": True, "detail": "estado leído de STANLEY CYBER"},
+        )
+
+    def kb_search(params: KbParams, ctx: ToolContext) -> ToolResult:
+        entries = list(modules.cyber().kb_search(params.query))
+        summary = "; ".join(f"{e['id']}: {e['title']}" for e in entries[:5]) or "sin resultados"
+        return ToolResult(
+            entries[:20],
+            summary,
+            {"verified": True, "detail": f"{len(entries)} entradas con fuente"},
+        )
+
+    return (
+        ToolSpec(
+            "cyber.authorization",
+            "Buscar autorización CYBER",
+            "Busca una autorización VIGENTE (no la crea)",
+            AuthorizationParams,
+            "{id, title}",
+            Level.N0,
+            "low",
+            10,
+            "cyber",
+            find_authorization,
+            cyber_available,
+        ),
+        ToolSpec(
+            "cyber.run_check",
+            "Ejecutar comprobación CYBER",
+            "Ejecuta una comprobación de "
+            "STANLEY CYBER bajo una autorización existente (las activas piden confirmación)",
+            RunCheckParams,
+            "{run_id, findings, inventory, explanation}",
+            Level.N1,
+            "medium",
+            60,
+            "cyber",
+            run_check,
+            cyber_available,
+            verify_run,
+        ),
+        ToolSpec(
+            "cyber.report",
+            "Informe de seguridad",
+            "Informe de STANLEY CYBER",
+            ReportParams,
+            "{markdown, posture, runs}",
+            Level.N0,
+            "low",
+            20,
+            "cyber",
+            report,
+            cyber_available,
+        ),
+        ToolSpec(
+            "cyber.status",
+            "Estado de seguridad",
+            "Postura de seguridad de STANLEY CYBER",
+            NoParams,
+            "estado",
+            Level.N0,
+            "low",
+            10,
+            "cyber",
+            status,
+            cyber_available,
+        ),
+        ToolSpec(
+            "cyber.kb_search",
+            "Base de conocimientos",
+            "Busca en CWE/OWASP/ATT&CK/CVE",
+            KbParams,
+            "entradas con fuente",
+            Level.N0,
+            "low",
+            10,
+            "cyber",
+            kb_search,
+            cyber_available,
+        ),
+    )
+
+
+def _run_result(run: dict[str, Any]) -> ToolResult:
+    """Traduce una ejecución de CYBER a resultado de herramienta (o error si no se completó)."""
+    status = run["status"]
+    if status == "confirmation_required":
+        conf = run["confirmation"]
+        return ToolResult(
+            {"run_id": run["id"]},
+            "Pendiente de confirmación humana",
+            needs_approval={
+                "kind": "cyber",
+                "confirmation_id": conf["id"],
+                "summary": conf["summary"],
+                "expires_at": conf["expires_at"],
+            },
+        )
+    if status == "denied":
+        raise PermissionError(f"CYBER denegó la operación: {run.get('error')}")
+    if status != "completed":
+        raise ToolError(f"CYBER: {status}: {run.get('error')}")
+    return ToolResult(
+        {
+            "run_id": run["id"],
+            "findings": len(run["findings"]),
+            "inventory": run.get("inventory"),
+            "explanation": run.get("explanation"),
+        },
+        f"{len(run['findings'])} hallazgos ({run['check_id']})"
+        + (
+            f"; puertos abiertos: {run['inventory']['open']}"
+            if isinstance(run.get("inventory"), dict) and "open" in run["inventory"]
+            else ""
+        ),
+        {"run_id": run["id"]},
+    )
