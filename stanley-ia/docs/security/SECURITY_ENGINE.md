@@ -59,6 +59,13 @@ Variables de configuración:
 | `viewer` | READ en todo salvo `security` (NONE) |
 | cuenta de servicio | WRITE salvo `users`, `configuration` y `security` (NONE). **Nunca** EXECUTE ni ADMIN, aunque se intente conceder |
 
+Desde el Bloque 13 existe el módulo **`dev`** (STANLEY DEV). Sus niveles:
+- READ para consultar;
+- WRITE para importar proyectos, editar archivos y responder preguntas;
+- EXECUTE para crear, aprobar, ejecutar el pipeline, probar, depurar, usar el terminal y recuperar versiones.
+
+Ver [docs/dev-engine/DEV_SECURITY.md](../dev-engine/DEV_SECURITY.md).
+
 Cómo se aplican:
 
 - `PUT /security/users/{id}/permissions` concede un nivel en un módulo, que sustituye al del rol solo en ese módulo.

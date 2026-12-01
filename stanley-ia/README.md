@@ -98,6 +98,17 @@ Bloque 12: **SECURITY ENGINE** (`stanley.security`).
 
 Ver [`docs/security/SECURITY_ENGINE.md`](docs/security/SECURITY_ENGINE.md) y [`bloque-12/INFORME-BLOQUE-12.md`](bloque-12/INFORME-BLOQUE-12.md).
 
+Bloque 13: **STANLEY DEV** (`stanley.dev`), ingeniería de software autónoma.
+- De la idea al software **verificado**: requisitos con preguntas y supuestos explícitos, arquitectura, plan, código, pruebas, depuración, revisión, verificación con la aplicación en marcha y entrega con historial Git.
+- **Aplicaciones web de datos** generadas completas: backend, base de datos con migraciones seguras, interfaz, entre 34 y 43 pruebas y documentación. Ejemplo real: «quiero una aplicación parecida a Uber», con 42/42 pruebas en unos 11 s.
+- **Se detiene a preguntar** lo importante: aprobar el diseño, sobrescribir tus cambios, acciones que necesitan autorización.
+- **Proyectos existentes:** importar, editar, probar, depurar errores reproducibles, revisar código, renombrar, historial y terminal.
+- Todo a través del COMPUTER ENGINE y con los permisos del SECURITY ENGINE. Memoria del proyecto en MEMORY; modelos según la tarea vía el MODEL ROUTER (hoy 0 conectados: funciona sin ellos y lo dice).
+- Los tipos sin generador (móvil, videojuegos, ML…) se declaran y no se fingen.
+- Sección **Desarrollo** en `http://127.0.0.1:8765/desarrollo`; API `/api/v1/dev`; desde CORE, «crea una aplicación para…».
+
+Ver [`docs/dev-engine/DEV_ENGINE.md`](docs/dev-engine/DEV_ENGINE.md) y [`bloque-13/INFORME-BLOQUE-13.md`](bloque-13/INFORME-BLOQUE-13.md).
+
 ## Uso rápido
 
 Instalación completa: [INSTALLATION.md](INSTALLATION.md). En resumen (Windows):

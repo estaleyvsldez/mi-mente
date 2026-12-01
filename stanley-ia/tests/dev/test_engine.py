@@ -53,6 +53,25 @@ def make_world(base: Path) -> World:
     return World(db, computer, dev)
 
 
+def explain(world: World, dev_id: str) -> str:
+    """Diagnóstico completo cuando algo falla: por qué se detuvo y qué falló en el proyecto."""
+    project = world.dev.get(dev_id)
+    lines = [f"{project['status']} en {project['stage']}: {project['message']}"]
+    for run in world.dev.runs(dev_id, "test", limit=1):
+        details = run["details"]
+        lines += [
+            f"CHECK {c['name']} {c['status']}: {c['output'][-1500:]}"
+            for c in details.get("checks", [])
+            if c["status"] != "passed"
+        ]
+        lines += [
+            f"TEST {t['id']}: {t['message'][-1500:]}"
+            for t in details.get("tests", [])
+            if t["status"] != "passed"
+        ]
+    return "\n".join(lines)
+
+
 @pytest.fixture(scope="module")
 def built(tmp_path_factory: pytest.TempPathFactory) -> Iterator[tuple[World, dict[str, Any]]]:
     """Un proyecto «tipo Uber» construido de principio a fin (una vez por módulo)."""
@@ -80,7 +99,7 @@ def test_pipeline_stops_for_design_review_then_delivers(
     first, final = info["first"], info["final"]
     assert (first["status"], first["blocked_reason"]) == ("blocked", "design_review")
     assert first["stages_done"] == ["analyze", "design"]  # nada escrito antes de aprobar
-    assert final["status"] == "completed"
+    assert final["status"] == "completed", explain(world, info["id"])
     assert final["stages_done"] == [
         "analyze",
         "design",
@@ -105,6 +124,7 @@ def test_pipeline_stops_for_design_review_then_delivers(
     root = Path(final["path"])
     assert (root / "servidor.py").is_file()
     assert (root / ".git").is_dir()
+    assert not (root / "datos.db").exists()  # la verificación no deja datos en el entregable
     # Todo pasó por el COMPUTER ENGINE (registro de actividad)
     assert len(world.computer.history(limit=500)) > 20
 
@@ -122,7 +142,7 @@ def test_debug_fixes_a_real_injected_bug(built: tuple[World, dict[str, Any]]) ->
     report = world.dev.test_project(info["id"], actor=OWNER)
     assert not report["summary"]["ok"]
     result = world.dev.debug_project(info["id"], actor=OWNER)
-    assert result["final"]["ok"]
+    assert result["final"]["ok"], explain(world, info["id"])
     issue = result["issues"][-1]
     assert (issue["exception"], issue["file"], issue["status"]) == (
         "NameError",
@@ -176,7 +196,7 @@ def test_rename_symbol_verified_by_tests(built: tuple[World, dict[str, Any]]) ->
     world, info = built
     result = world.dev.rename(info["id"], "new_token", "nuevo_token", actor=OWNER)
     assert result["applied"]
-    assert result["tests"]["ok"]
+    assert result["tests"]["ok"], explain(world, info["id"])
     assert "nuevo_token" in (Path(info["final"]["path"]) / "app" / "seguridad.py").read_text()
     with pytest.raises(DevError):
         world.dev.rename(info["id"], "no_existe_en_ningun_sitio", "otro", actor=OWNER)
@@ -221,7 +241,7 @@ def test_regenerating_never_overwrites_user_work(built: tuple[World, dict[str, A
     assert readme.read_text("utf-8") == "Mis notas personales\n"  # intacto
     world.dev.approve(info["id"], "overwrite", actor=OWNER)
     done = world.dev.run(info["id"], actor=OWNER)
-    assert done["status"] == "completed"
+    assert done["status"] == "completed", explain(world, info["id"])
     log = [c["message"] for c in world.dev.git_log(info["id"], actor=OWNER)]
     assert any("respaldo antes de generar" in m for m in log)  # recuperable desde Git
 
@@ -281,7 +301,7 @@ def test_background_start_and_busy_protection(world: World) -> None:
     end = time.time() + 300
     while world.dev.is_running(created["id"]) and time.time() < end:
         time.sleep(0.5)
-    assert world.dev.get(created["id"])["status"] == "completed"
+    assert world.dev.get(created["id"])["status"] == "completed", explain(world, created["id"])
 
 
 def test_import_existing_project(world: World) -> None:

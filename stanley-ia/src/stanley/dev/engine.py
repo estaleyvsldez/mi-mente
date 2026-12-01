@@ -726,7 +726,14 @@ class DevEngine:
     def _stage_verify(self, ctx: _Ctx) -> Stop | str:
         started = ctx.runner.start_server(
             ctx.root,
-            ["python", "servidor.py", "--port", "{port}"],
+            [
+                "python",
+                "servidor.py",
+                "--port",
+                "{port}",
+                "--db",  # BD propia de la verificación: el proyecto entregado queda sin datos
+                ".stanley-build/verificacion.db",
+            ],
             name=f"dev-{ctx.root.name}",
             health_path="/api/meta",
         )

@@ -13,7 +13,7 @@ form { display: grid; gap: 10px; margin: 10px 0; }
 label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
 input, select, textarea, button { font: inherit; color: inherit; }
 input, select, textarea { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
-input:invalid:not(:placeholder-shown) { border-color: var(--danger); }
+input:user-invalid, select:user-invalid, textarea:user-invalid { border-color: var(--danger); }
 button { cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 6px 12px; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 button.danger { color: var(--danger); border-color: var(--danger); }

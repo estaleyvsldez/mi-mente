@@ -1,6 +1,6 @@
 # COMPUTER ENGINE (Bloque 11)
 
-**Versión:** STANLEY 0.11.0 · **Paquete:** `stanley.computer` · **API:** `/api/v1/computer` · **Interfaz:** `/ordenador` · **Contrato:** `ComputerAgent` (`execute(ComputerAction) -> ActionResult`)
+**Versión:** STANLEY 0.12.0 (política de comandos ampliada para STANLEY DEV) · **Paquete:** `stanley.computer` · **API:** `/api/v1/computer` · **Interfaz:** `/ordenador` · **Contrato:** `ComputerAgent` (`execute(ComputerAction) -> ActionResult`)
 
 El Computer Engine permite a STANLEY trabajar en el ordenador. Puede:
 
@@ -61,6 +61,22 @@ Reglas de las autorizaciones:
 - Caducan a las 24 h.
 - **Solo una persona** decide. Una IA, un agente, CORE o una cuenta de servicio reciben 403.
 - Toda tarea tiene una **persona responsable**. Si la pide una IA, se rechaza.
+
+**Ampliación del Bloque 13 (STANLEY DEV)**, que ejecuta todo a través de este motor:
+
+- **Nivel 1:**
+  - compiladores y comprobadores: `tsc`, `javac`, `java`, `g++`, `gcc`, `clang`, `dotnet`, y `node --check`, `node --test` o un archivo `.js`;
+  - `npm test` y `npm run`;
+  - git local: `init`, `add`, `commit`, `tag`, `branch`, `switch`/`checkout` a una rama nueva, y las órdenes de solo lectura.
+- **Nivel 2:**
+  - `npm install`;
+  - las órdenes de git que **descartan trabajo**: `restore`, `reset`, `checkout -- archivo`, `checkout -f`, `stash drop/pop`, `rebase`, `merge`, `revert`, `cherry-pick`, borrar o renombrar ramas;
+  - `pull`, `fetch` y `clone`.
+- **Nivel 3:** `git clean`, `git push` y `npm uninstall`.
+- **Rechazadas:** `node -e`, `-p` e `-i`, y `npx`.
+- `git -c` solo admite claves inocuas (`user.name`, `user.email`, `core.hooksPath`, `init.defaultBranch`, `commit.gpgsign`…). `git -C` y las demás opciones globales se rechazan.
+- `terminal.run` acepta `keep_output` (hasta 500 000 caracteres; por defecto 20 000), para que el Debug Engine reciba las trazas completas.
+- Los valores de opciones como `-m`, `--message` o `--format` ya no se validan como si fueran rutas.
 
 ## 4. Raíces autorizadas y configuración
 

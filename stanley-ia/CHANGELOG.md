@@ -1,5 +1,45 @@
 # Registro de cambios
 
+## [0.12.0] — 2026-12-01 · Bloque 13: STANLEY DEV
+
+### Añadido
+- **`stanley.dev`**, motor de ingeniería de software:
+  - **Requirements Analyzer:** reglas y arquetipos; con modelo, JSON validado.
+  - **Software Architect:** stack según las necesidades y las herramientas instaladas, ADR y diagramas.
+  - **Project Planner:** 7 estados, reanudable.
+  - **Code Engine:** análisis multilenguaje y renombrado validado.
+  - **Generador de aplicaciones web de datos:** backend, BD, interfaz, pruebas y documentación.
+  - **Test Engine:** unitarias, integración, E2E, rendimiento, regresión, compilación, lint y tipos, según las herramientas instaladas.
+  - **Debug Engine:** los 8 pasos, con reversión si la corrección no resuelve o causa regresiones.
+  - **Code Review Engine:** explica por qué y no modifica.
+  - **Git:** checkpoints, diffs y recuperación sin pérdidas.
+  - **Project Memory** sobre MEMORY y **multimodelo** sobre el MODEL ROUTER.
+  - **Registro extensible** de tipos de proyecto y generadores.
+- **`DevEngine`:**
+  - pipeline `analyze → … → deliver` con pausas: preguntas, aprobación del diseño, conflicto con archivos del usuario, autorizaciones y tipos sin generador;
+  - reanudación tras un reinicio;
+  - implementa `DevService` y el contrato aditivo `DevProjects`.
+- **Migración `0006_desarrollo`**, aditiva: tablas `dev_projects`, `dev_tasks`, `dev_runs` y `dev_issues`.
+- **API** `/api/v1/dev` (23 endpoints) y módulo de permisos `dev`.
+- **Interfaz** `/desarrollo`, enlazada desde todas las páginas: proyectos, decisiones, diseño, tareas, explorador y editor, pruebas, errores, revisión, versiones, terminal y memoria.
+- **CORE:** «crea una aplicación para…» → herramienta `dev.request`. El proyecto espera a que la persona apruebe el diseño.
+- **Política de comandos:** compiladores y comprobadores (`tsc`, `javac`, `g++`, `node --check/--test`…), `npm test/run`, `npm install` (nivel 2) y `git -c` con claves inocuas.
+
+### Cambiado
+- **Git:** las órdenes que descartan trabajo del usuario (`checkout -- archivo`, `restore`, `reset`, `stash drop`…) pasan de nivel 1 a nivel 2, y `git clean` a nivel 3.
+- **COMPUTER ENGINE:**
+  - `terminal.run` acepta `keep_output` (hasta 500 000 caracteres);
+  - los valores de `-m`, `--message`, `--format`… ya no se validan como rutas.
+
+### Corregido (detectado durante el bloque)
+- **Editor:** leer y guardar un archivo convertía `password: str` en `password: ***`, porque las respuestas ocultan secretos. Ahora se reconstruyen las líneas no editadas y se rechaza modificar una línea con un valor oculto.
+- **Aplicación generada:** fuga de conexiones SQLite, una por cada hilo de petición sin cerrar. Agotaba los descriptores de archivo; ahora la detecta una prueba generada.
+- **Test Engine:** un fallo no se atribuía a su prueba cuando la aplicación escribía en la salida, y el depurador lo descartaba como «no reproducible».
+- **Requisitos:** la respuesta «clientes, facturas y pagos» creaba una sola entidad.
+- **`formula.evaluate`:** devolvía `NaN` al dividir por cero, mientras que el código generado devuelve `None`.
+- **Renombrado:** aceptaba palabras reservadas.
+- **Proceso:** la puerta de pre-commit se ejecutaba desde un subdirectorio y no comprobaba los archivos. Desde ahora se ejecuta desde la raíz.
+
 ## [0.11.0] — 2026-12-01 · Bloque 12: SECURITY ENGINE
 
 ### Añadido

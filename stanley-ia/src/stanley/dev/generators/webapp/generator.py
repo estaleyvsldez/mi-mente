@@ -209,6 +209,7 @@ def main() -> None:
                         help="Aplica migraciones destructivas (antes se copia la BD)")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    Path(args.db).parent.mkdir(parents=True, exist_ok=True)
     db = Database(args.db)
     applied = db.migrate(MIGRACIONES, allow_destructive=args.permitir_destructivas)
     if applied:

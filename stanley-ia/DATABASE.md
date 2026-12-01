@@ -20,7 +20,7 @@ SQLite se configura en cada conexión con:
 
 > **Sobre el núcleo:** `~/.stanley/stanley.db` (el `DocumentStore` del Bloque 3, con las instantáneas de herramientas) es **otra base de datos** que gestiona el núcleo. Se mantienen separadas por ahora para no mezclar migraciones. Con PostgreSQL convivirán en la misma base de datos (ver la sección 8).
 
-## 2. Tablas (28 + `alembic_version` + índice `memory_fts`)
+## 2. Tablas (32 + `alembic_version` + índice `memory_fts`)
 
 ```mermaid
 erDiagram
@@ -32,6 +32,11 @@ erDiagram
   execution_runs ||--o{ run_results : "CASCADE"
   projects ||--o{ memories : "SET NULL"
   memories ||--o{ memory_links : "CASCADE (origen y destino)"
+  projects ||--o| dev_projects : "CASCADE"
+  dev_projects ||--o{ dev_tasks : "CASCADE"
+  dev_projects ||--o{ dev_runs : "CASCADE"
+  dev_projects ||--o{ dev_issues : "CASCADE"
+  dev_runs ||--o{ dev_issues : "SET NULL"
 ```
 
 | Tabla | Contenido | Clave | Restricciones e índices |
@@ -64,6 +69,10 @@ erDiagram
 | `auth_sessions` (Bloque 12) | Sesiones: **solo el SHA-256 del token**, caducidad, última actividad, revocación | `id` (UUID) | FK a `users` (`CASCADE`) |
 | `user_permissions` (Bloque 12) | Nivel concedido a un usuario en un módulo | `id` | `(user_id, module)` único |
 | `security_events` (Bloque 12) | Auditoría de seguridad sin secretos | `id` | — |
+| `dev_projects` (Bloque 13) | Proyecto de STANLEY DEV: idea, tipo, origen (generado o importado), ruta, etapa, estado, motivo del bloqueo, etapas hechas, especificación, arquitectura, preguntas y respuestas, notas, **huellas de los archivos generados**, informe y dueño | `id` (UUID) | `project_id` → `projects` (`CASCADE`, único): la memoria del proyecto usa ese enlace; índice `status` |
+| `dev_tasks` (Bloque 13) | Plan: clave jerárquica, nivel, título, etapa, estado, dependencias, pruebas, entregables, resultado, error e intentos | `id` | FK `CASCADE`; único `(dev_project_id, key)` |
+| `dev_runs` (Bloque 13) | Ejecuciones (pruebas, depuración, revisión, verificación) con resumen, detalle, commit y quién | `id` | FK `CASCADE`; índices `dev_project_id`, `ts` |
+| `dev_issues` (Bloque 13) | Errores: prueba, categoría, excepción, archivo, línea, causa raíz, estado, corrección y commit | `id` | FK `CASCADE`; `run_id` → `dev_runs` (`SET NULL`) |
 | `memory_fts` (Bloque 9, solo SQLite) | Índice FTS5 de palabras clave (`unicode61`, sin diacríticos) | `memory_id` | Lo mantiene el servicio en la misma transacción |
 
 Decisiones de diseño:
@@ -72,6 +81,7 @@ Decisiones de diseño:
 - **Enums como texto + CHECK:** portables; la base de datos rechaza valores inválidos aunque se salte la API.
 - **Convención de nombres** de restricciones (`pk_`, `fk_`, `uq_`, `ck_`, `ix_`): migraciones deterministas.
 - **`users` (Bloque 12):** `password_hash` (scrypt; nunca la contraseña), `is_service`, `failed_logins`, `locked_until`, `last_login_at`, `password_changed_at` (migración `0005_seguridad`).
+- **STANLEY DEV (Bloque 13)** guarda sus tablas aquí (migración aditiva `0006_desarrollo`). Las bases de datos de las **aplicaciones generadas** son otras: cada una tiene la suya dentro de su proyecto, con sus propias migraciones.
 - **La memoria (Bloque 9) usa esta misma base de datos** (migración `0002_memoria`): no hay bases paralelas. Su configuración está en `system_settings` (clave `memory`). Ver [docs/memory/MEMORY_ARCHITECTURE.md](docs/memory/MEMORY_ARCHITECTURE.md).
 
 ## 3. Operaciones de persistencia

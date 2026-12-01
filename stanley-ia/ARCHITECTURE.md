@@ -2,7 +2,7 @@
 
 Índice técnico del proyecto: qué existe hoy, cómo encaja y cómo crecerá. El diseño completo y razonado está en [`bloque-01/INFORME-BLOQUE-01.md`](bloque-01/INFORME-BLOQUE-01.md); el detalle de cada subsistema, en [`docs/dev/`](docs/dev/).
 
-## 1. Estado actual (versión 0.11.0)
+## 1. Estado actual (versión 0.12.0)
 
 | Subsistema | Módulo | Estado | Documento |
 |---|---|---|---|
@@ -12,7 +12,7 @@
 | Validación del entorno | `stanley.devenv` | Implementado y probado (Bloque 4) | [DEVELOPMENT.md](DEVELOPMENT.md) |
 | **Backend: API REST v1** | `stanley.backend.api` | Implementado y probado con el servidor real (Bloque 5) | [API_DOCUMENTATION.md](API_DOCUMENTATION.md) |
 | **Backend: persistencia** | `stanley.backend.db`, `repositories`, `services` | 10 tablas, Alembic, transacciones (Bloque 5) | [DATABASE.md](DATABASE.md) |
-| **Contratos entre módulos** | `stanley.contracts` | 10 contratos (+ `MissionMemory`, aditivo); `core`, `cyber`, `model_router`, `memory`, `mission_engine` y `computer` registrados (`available`), los otros 4 `not_implemented` | [API_DOCUMENTATION.md §6](API_DOCUMENTATION.md) |
+| **Contratos entre módulos** | `stanley.contracts` | 10 contratos (+ `MissionMemory` y `DevProjects`, aditivos); `core`, `cyber`, `model_router`, `memory`, `mission_engine`, `computer` y `dev` registrados (`available`), los otros 3 (`quant`, `media`, `brain_lab`) `not_implemented` | [API_DOCUMENTATION.md §6](API_DOCUMENTATION.md) |
 | **STANLEY CYBER** | `stanley.cyber` (+ `backend/api/routers/cyber.py`) | Fases 1–3 hechas; 4 y 8 parciales; 5–7 pendientes | [docs/dev/cyber.md](docs/dev/cyber.md) |
 | **STANLEY CORE** | `stanley.core` (+ `backend/core_tools.py`, `backend/api/routers/core.py`) | Implementado y probado (Bloque 7); reglas deterministas + Model Router como proveedor | [docs/core/CORE_ARCHITECTURE.md](docs/core/CORE_ARCHITECTURE.md) |
 | **STANLEY MODEL ROUTER** | `stanley.router` (+ `backend/api/routers/model_router.py`) | Implementado y probado (Bloque 8); 0 proveedores realmente conectados (sin claves) | [docs/router/MODEL_ROUTER.md](docs/router/MODEL_ROUTER.md) |
@@ -20,10 +20,11 @@
 | **MISSION ENGINE** | `stanley.missions` (+ `backend/api/routers/missions.py`) | Implementado y probado (Bloque 10); agentes con herramientas reales, sin modelos conectados | [docs/missions/MISSION_ENGINE.md](docs/missions/MISSION_ENGINE.md) |
 | **COMPUTER ENGINE** | `stanley.computer` (+ `backend/api/routers/computer.py`) | Implementado y probado (Bloque 11); contrato `ComputerAgent` registrado | [docs/computer/COMPUTER_ENGINE.md](docs/computer/COMPUTER_ENGINE.md) |
 | **SECURITY ENGINE** | `stanley.security`, `stanley.kernel.actors` (+ middleware, routers `auth`/`security`) | Implementado y probado (Bloque 12); sesión y permisos en toda la API | [docs/security/SECURITY_ENGINE.md](docs/security/SECURITY_ENGINE.md) |
-| **Interfaz web** | `backend/ui/` (`/memoria`, `/misiones`, `/ordenador`, `/seguridad`, `/acceso`) | Secciones de los Bloques 9-12 con sesión compartida; el frontend completo (Bloque 6) sigue pendiente | [docs/memory/MEMORY_API.md](docs/memory/MEMORY_API.md) |
+| **STANLEY DEV** | `stanley.dev` (+ `backend/api/routers/dev.py`, `backend/ui/desarrollo.*`) | Implementado y probado (Bloque 13): idea → software verificado para aplicaciones web de datos; proyectos existentes (análisis, pruebas, depuración, revisión, Git). Todo a través del COMPUTER ENGINE | [docs/dev-engine/DEV_ENGINE.md](docs/dev-engine/DEV_ENGINE.md) |
+| **Interfaz web** | `backend/ui/` (`/desarrollo`, `/memoria`, `/misiones`, `/ordenador`, `/seguridad`, `/acceso`) | Secciones de los Bloques 9-13 con sesión compartida; el frontend completo (Bloque 6) sigue pendiente | [docs/memory/MEMORY_API.md](docs/memory/MEMORY_API.md) |
 | **Permisos de los datos locales** | `stanley.kernel.fs` | `STANLEY_HOME` 0700 y archivos sensibles 0600 en POSIX (hallazgo de CYBER) | [docs/dev/cyber.md](docs/dev/cyber.md) |
 | CLI | `stanley.cli` | `--version`, `dev doctor/languages/tools/verify`, `audit verify`, `permissions`, `backend serve/migrate/status` | [README.md](README.md) |
-| Análisis, pruebas, edición, depuración, evaluación, modelos | — | **Pendiente** (Bloque 3, E2–E8). El sandbox de ejecución existe desde el Bloque 12 (`stanley.security.sandbox`) | [bloque-03/PLAN-BLOQUE-03.md](bloque-03/PLAN-BLOQUE-03.md) |
+| Análisis, pruebas, edición, depuración y revisión de proyectos | `stanley.dev` | **Implementado en STANLEY DEV (Bloque 13)**, sobre el sandbox del Bloque 12. Las fases E2–E8 del Bloque 3 como herramientas sueltas de la CLI no se construyeron por separado | [docs/dev-engine/DEV_ENGINE.md](docs/dev-engine/DEV_ENGINE.md) |
 | Frontend completo (Bloque 6 no construido), agentes, departamentos | — | **Pendiente**: sus contratos ya existen | Bloque 1 |
 
 ```mermaid

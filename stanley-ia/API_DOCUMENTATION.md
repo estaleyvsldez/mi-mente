@@ -1,6 +1,6 @@
 # Documentación de la API — STANLEY IA backend
 
-**Versión de la API:** `v1` · **Paquete:** 0.11.0 · **Base:** `http://127.0.0.1:8765/api/v1`
+**Versión de la API:** `v1` · **Paquete:** 0.12.0 · **Base:** `http://127.0.0.1:8765/api/v1`
 
 La documentación interactiva se genera sola desde el código:
 - **Swagger UI:** `http://127.0.0.1:8765/api/docs`
@@ -171,7 +171,7 @@ Están en `src/stanley/contracts/__init__.py`, versión **0.1**. Son `Protocol` 
 | memory | `MemorySystem` (+ `MissionMemory`, aditivo) | `remember(MemoryItem) -> id`, `recall(query, limit)`, `forget(id)` (lanza `MemoryPermissionError`: solo una persona elimina, por la API) (**`available`**: `stanley.memory.MemoryEngine`, Bloque 9) |
 | mission_engine | `MissionEngine` | `submit(MissionSpec) -> id`, `status(id)`, `cancel(id)` (**`available`**: `stanley.missions.MissionEngine`, Bloque 10) |
 | computer | `ComputerAgent` | `execute(ComputerAction) -> ActionResult` |
-| dev | `DevService` | `analyze(path) -> Report`, `run_tests(path) -> Report` |
+| dev | `DevService` (+ `DevProjects`, aditivo) | `analyze(path) -> Report`, `run_tests(path) -> Report`; `request_project(idea, actor) -> Report` — **implementado** (Bloque 13) |
 | quant | `QuantService` | `backtest(strategy, parameters) -> Report` |
 | media | `MediaService` | `research(topic) -> Report` |
 | brain_lab | `BrainLabService` | `evaluate(model_name, suite) -> Report` |
@@ -235,3 +235,24 @@ Interfaz web: `GET /misiones`. Referencia: [docs/missions/MISSION_ENGINE.md](doc
 - `security`: monitor, auditoría, sesiones, usuarios y permisos, contraseñas, desbloqueo, cuentas de servicio y análisis de amenazas.
 
 Interfaz web: `GET /acceso` y `GET /seguridad`. Referencia: [docs/security/SECURITY_ENGINE.md](docs/security/SECURITY_ENGINE.md).
+
+## 14. STANLEY DEV (`/api/v1/dev`)
+
+23 endpoints:
+- capacidades reales;
+- proyectos: crear a partir de una idea, importar, listar y ver el detalle con especificación y arquitectura;
+- decisiones: respuestas, aprobar el diseño o la sobrescritura, ejecutar o reanudar el pipeline;
+- plan, ejecuciones, errores y memoria;
+- archivos: explorar, leer (con `redacted` y `sha256`) y guardar (`base_sha256`, checkpoint Git);
+- pruebas, depuración, revisión y renombrado;
+- Git: historial, diff y recuperación;
+- terminal.
+
+Permisos del módulo `dev`:
+- **READ** para consultar;
+- **WRITE** para importar, editar y responder;
+- **EXECUTE** para crear, aprobar y ejecutar.
+
+Solo una persona dirige un proyecto, y únicamente la dueña lo modifica. Una acción que espera autorización devuelve **409**, y una rechazada por la política, **403**.
+
+Interfaz web: `GET /desarrollo`. CORE: herramienta `dev.request`, del contrato aditivo `DevProjects`. Referencia: [docs/dev-engine/DEV_ENGINE.md](docs/dev-engine/DEV_ENGINE.md).
