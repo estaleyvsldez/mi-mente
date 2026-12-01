@@ -227,6 +227,8 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             logger.exception("Error interno en %s %s", self.command, path)
             self._send(int(HTTPStatus.INTERNAL_SERVER_ERROR), {"error": "Error interno"})
+        finally:
+            self.servicios.db.release()  # una conexión por petición, siempre cerrada
 
     do_GET = _handle  # noqa: N815 - nombres exigidos por BaseHTTPRequestHandler
     do_POST = _handle  # noqa: N815

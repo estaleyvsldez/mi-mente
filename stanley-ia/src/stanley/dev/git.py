@@ -74,7 +74,9 @@ class GitManager:
     def checkpoint(self, root: Path, message: str) -> str | None:
         """Commit de todo el proyecto; ``None`` si no había cambios."""
         self.init(root)
-        self._ok(self._git(root, "add", "-A", title="git add"), "add")
+        # Las salidas del Test Engine (.stanley-build) nunca entran en el historial del proyecto
+        add = ["add", "-A", "--", ".", ":(exclude).stanley-build"]
+        self._ok(self._git(root, *add, title="git add"), "add")
         if not self.status(root):
             return None
         self._ok(

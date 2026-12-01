@@ -27,7 +27,16 @@ def test_core_registered_with_real_capabilities(client: TestClient) -> None:
     # Bloque 8: el Model Router está conectado, pero sin modelos utilizables no ofrece capacidades
     assert caps["model_providers"] == [{"name": "model_router", "capabilities": []}]
     available = {m["name"] for m in caps["modules"] if m["status"] == "available"}
-    assert available == {"core", "cyber", "model_router", "memory", "mission_engine", "computer"}
+    assert available == {
+        "core",
+        "cyber",
+        "model_router",
+        "memory",
+        "mission_engine",
+        "computer",
+        "dev",
+    }
+    assert tools["dev.request"]["permission"] == "N1"  # Bloque 13
 
 
 def test_instruction_to_plan_execution_and_evaluation(client: TestClient) -> None:

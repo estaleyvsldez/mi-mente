@@ -48,6 +48,7 @@ MODULES = (
     "missions",
     "computer",
     "security",
+    "dev",
 )
 _ADMIN_ONLY = {"users", "configuration", "security"}
 ROLE_DEFAULTS: dict[str, dict[str, Level]] = {
@@ -109,6 +110,12 @@ _RULES: list[tuple[str, str, str, Level]] = [
     ("GET", r"/computer(/.*)?", "computer", Level.READ),
     ("POST", r"/computer/(plan|commands/check)", "computer", Level.READ),
     ("*", r"/computer(/.*)?", "computer", Level.EXECUTE),
+    ("GET", r"/dev(/.*)?", "dev", Level.READ),
+    # Registrar un proyecto existente, editar archivos o responder preguntas: WRITE. Crear un
+    # proyecto (lo pone en marcha), aprobar el diseño o una sobrescritura y ejecutar: EXECUTE.
+    ("*", r"/dev/projects/import", "dev", Level.WRITE),
+    ("*", r"/dev/projects/[^/]+/(file|answers)", "dev", Level.WRITE),
+    ("*", r"/dev(/.*)?", "dev", Level.EXECUTE),
     ("GET", r"/security/status", "security", Level.READ),
     ("POST", r"/security/scan", "security", Level.READ),
     ("*", r"/security(/.*)?", "security", Level.ADMIN),

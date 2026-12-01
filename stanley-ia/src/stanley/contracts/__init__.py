@@ -155,6 +155,16 @@ class DevService(Protocol):
 
 
 @runtime_checkable
+class DevProjects(Protocol):
+    """Ampliación opcional de ``DevService`` (Bloque 13): crear un proyecto a partir de una idea.
+
+    Aditiva: ``DevService`` no cambia; CORE solo la usa si el módulo «dev» la implementa.
+    """
+
+    def request_project(self, idea: str, actor: str) -> Report: ...
+
+
+@runtime_checkable
 class QuantService(Protocol):
     def backtest(self, strategy: str, parameters: Mapping[str, Any]) -> Report: ...
 

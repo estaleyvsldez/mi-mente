@@ -28,6 +28,7 @@ from stanley.languages.builtin import register as register_languages
 
 SKIP = {
     ".git",
+    ".stanley-build",  # salidas del Test Engine (cachés de mypy, clases de javac)
     "__pycache__",
     "node_modules",
     ".venv",

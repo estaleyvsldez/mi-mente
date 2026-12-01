@@ -139,7 +139,10 @@ DOMAINS: list[tuple[str, str, Callable[[str], bool]]] = [
         "dev",
         _has(
             r"\b(programa|codigo|codifica|refactoriza|depura|"
-            r"escribe (una |un )?(funcion|script|clase))\b"
+            r"escribe (una |un )?(funcion|script|clase))\b",
+            # Bloque 13: pedir una aplicación o sistema completo
+            r"\b(crea|construye|desarrolla|disena|haz|programa)\w* (una |un |la |el |mi )?"
+            r"(aplicacion|app|plataforma|sistema|software|web)\b",
         ),
     ),
     ("brain_lab.request", "brain_lab", _has(r"\b(entrena|fine.?tun|modelo propio)\b")),
@@ -265,6 +268,7 @@ EXPECTED = {
     "knowledge.search": "Entradas de la base de conocimientos de seguridad con su fuente",
     "mission.create": "Misión creada, planificada e iniciada en el Mission Engine",
     "computer.task": "Tarea creada e iniciada en el Computer Engine",
+    "dev.request": "Proyecto creado en STANLEY DEV, en espera de aprobar su diseño",
     "memory.remember": "Recuerdo guardado en STANLEY MEMORY y verificado",
     "memory.search": "Recuerdos relevantes con su origen",
     "memory.project": "Memoria del proyecto: estado, tareas pendientes y recuerdos",
@@ -315,6 +319,8 @@ def _assistant_entities(kind: str, clause: str, entities: dict[str, Any]) -> dic
             r"^(en (el|mi) ordenador|ordenador\s*:)\s*,?", "", clause.strip(), flags=re.I
         )
         entities["objective"] = objective.strip(" ,:") or None
+    elif kind == "dev.request":
+        entities["idea"] = clause.strip(" ,.") if len(clause.strip()) >= 10 else None
     elif kind == "mission.create":
         goal = _MISSION_PREFIX.sub("", clause, count=1).strip(" :,.")
         entities["goal"] = goal if len(goal.split()) >= 2 else None
@@ -350,7 +356,7 @@ def _goal_entities(kind: str, clause: str, entities: dict[str, Any]) -> dict[str
             if re.search(r"access|nginx|apache|web", text)
             else "auth"
         )
-    elif kind.startswith(("mission.", "memory.", "computer.")):
+    elif kind.startswith(("mission.", "memory.", "computer.", "dev.")):
         entities = _assistant_entities(kind, clause, entities)
     elif kind == "knowledge.search":
         refs = entities.get("references")

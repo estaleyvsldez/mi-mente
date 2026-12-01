@@ -1,11 +1,11 @@
 """Interfaz web mínima servida por el backend.
 
 Secciones: **Memoria** (``/memoria``, Bloque 9), **Misiones y agentes** (``/misiones``,
-Bloque 10), **Ordenador** (``/ordenador``, Bloque 11), **Seguridad** (``/seguridad``) y
-**Acceso** (``/acceso``, Bloque 12). Las páginas no contienen datos: todo se pide a la API con la
-sesión (``sesion.js``). El frontend completo (Bloque 6) no se
-ha construido y aquí no se reconstruye: las páginas son estáticas y obtienen todos los datos de
-la API.
+Bloque 10), **Ordenador** (``/ordenador``, Bloque 11), **Seguridad** (``/seguridad``),
+**Acceso** (``/acceso``, Bloque 12) y **Desarrollo** (``/desarrollo``, Bloque 13). Las páginas
+no contienen datos: todo se pide a la API con la sesión (``sesion.js``). El frontend completo
+(Bloque 6) no se ha construido y aquí no se reconstruye: las páginas son estáticas y obtienen
+todos los datos de la API.
 """
 
 from __future__ import annotations
@@ -28,6 +28,8 @@ ASSETS = {
     "acceso.js": "text/javascript",
     "seguridad.js": "text/javascript",
     "seguridad.css": "text/css",
+    "desarrollo.js": "text/javascript",
+    "desarrollo.css": "text/css",
 }
 PAGES = {
     "/memoria": "memoria.html",
@@ -35,6 +37,7 @@ PAGES = {
     "/ordenador": "ordenador.html",
     "/acceso": "acceso.html",
     "/seguridad": "seguridad.html",
+    "/desarrollo": "desarrollo.html",
 }
 
 

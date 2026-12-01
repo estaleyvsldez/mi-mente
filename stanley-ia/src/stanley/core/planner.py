@@ -75,6 +75,13 @@ class TaskPlanner:
                 module="computer",
                 criteria="La tarea existe en el Computer Engine al consultarla",
             ),
+            "dev.request": lambda g: self._add(
+                "Crear el proyecto de software en STANLEY DEV",
+                "dev.request",
+                {"idea": g.entities["idea"]},
+                module="dev",
+                criteria="El proyecto existe en STANLEY DEV al consultarlo",
+            ),
             "mission.create": lambda g: self._add(
                 "Crear y lanzar la misión",
                 "missions.create",

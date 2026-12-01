@@ -71,6 +71,9 @@ PUBLIC_PATHS = frozenset(
         "/ui/acceso.js",
         "/ui/seguridad.js",
         "/ui/seguridad.css",
+        "/desarrollo",
+        "/ui/desarrollo.js",
+        "/ui/desarrollo.css",
         "/api/v1/auth/status",
     }
 )

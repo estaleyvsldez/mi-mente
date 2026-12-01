@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>STANLEY · Desarrollo</title>
+  <link rel="stylesheet" href="/ui/memoria.css">
+  <link rel="stylesheet" href="/ui/misiones.css">
+  <link rel="stylesheet" href="/ui/ordenador.css">
+  <link rel="stylesheet" href="/ui/desarrollo.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true">S</span><div><h1>Desarrollo</h1><p class="sub">STANLEY DEV · de la idea al software verificado</p></div></div>
+    <nav class="sections" aria-label="Secciones"><a href="/desarrollo" aria-current="page">Desarrollo</a><a href="/ordenador">Ordenador</a><a href="/misiones">Misiones</a><a href="/memoria">Memoria</a><a href="/seguridad">Seguridad</a></nav>
+    <div class="who" id="who"></div>
+  </header>
+
+  <section class="stats" id="stats" aria-live="polite"></section>
+
+  <main>
+    <div class="split">
+      <aside class="col-list">
+        <h2>Proyectos</h2>
+        <ul id="project-list" class="mission-list"></ul>
+        <details class="box" id="new-box">
+          <summary>Nuevo proyecto</summary>
+          <form id="new-form" class="form">
+            <label>Describe tu idea <textarea id="n-idea" required minlength="10" maxlength="10000" rows="4" placeholder="Ej.: Quiero una aplicación parecida a Uber para pedir viajes"></textarea></label>
+            <label>Nombre (opcional) <input id="n-name" maxlength="200"></label>
+            <label class="inline"><input type="checkbox" id="n-confirm" checked> Revisar el diseño antes de escribir código</label>
+            <button class="primary" type="submit">Crear y analizar</button>
+          </form>
+        </details>
+        <details class="box">
+          <summary>Importar un proyecto existente</summary>
+          <form id="import-form" class="form">
+            <label>Carpeta (dentro de las raíces autorizadas) <input id="i-path" required maxlength="1000"></label>
+            <button type="submit">Importar</button>
+          </form>
+        </details>
+        <details class="box"><summary>Capacidades reales</summary><div id="caps"></div></details>
+      </aside>
+
+      <section class="col-detail" id="detail">
+        <p class="muted">Crea o elige un proyecto. STANLEY DEV analiza la idea, diseña la arquitectura, te pregunta lo importante, genera el código, lo prueba, corrige los errores reproducibles, revisa la calidad y verifica que la aplicación arranca.</p>
+      </section>
+    </div>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/ui/sesion.js"></script>
+  <script src="/ui/desarrollo.js"></script>
+</body>
+</html>

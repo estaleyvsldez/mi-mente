@@ -21,6 +21,7 @@ pueden actuar en su nombre (lo impone el COMPUTER ENGINE).
 
 from __future__ import annotations
 
+import difflib
 import hashlib
 import logging
 import threading
@@ -34,6 +35,7 @@ from sqlalchemy import delete, select
 from stanley.backend.db import Database
 from stanley.backend.db.models import DevIssue, DevProject, DevRun, DevTask, Project
 from stanley.computer import ComputerEngine
+from stanley.computer.engine import ComputerError
 from stanley.contracts import Report
 from stanley.dev import architect, requirements
 from stanley.dev.code import ProjectAnalysis, analyze_project, iter_files, rename_symbol
@@ -92,6 +94,35 @@ class _Ctx:
 
 def _sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def restore_hidden(original: str, shown: str, edited: str) -> str:
+    """Aplica la edición ``shown`` → ``edited`` sobre ``original`` (sin valores ocultos).
+
+    El ocultamiento de secretos sustituye fragmentos dentro de una línea sin cambiar el número de
+    líneas: las líneas que el usuario no tocó se toman del original. Si tocó una línea que tenía
+    un valor oculto, no hay forma segura de saber el valor: se rechaza.
+    """
+    if original == shown:
+        return edited
+    orig, seen, new = (t.splitlines(keepends=True) for t in (original, shown, edited))
+    if len(orig) != len(seen):
+        raise DevError("No se puede editar este archivo desde la interfaz: contiene secretos")
+    hidden = {line for o, line in zip(orig, seen, strict=True) if o != line}
+    out: list[str] = []
+    matcher = difflib.SequenceMatcher(a=seen, b=new, autojunk=False)
+    for op, a1, a2, b1, b2 in matcher.get_opcodes():
+        if op == "equal":
+            out += orig[a1:a2]
+            continue
+        touched = [line for line in new[b1:b2] if line in hidden]
+        if touched or any(line in hidden for line in seen[a1:a2] if op == "replace"):
+            raise DevError(
+                "Has modificado una línea con un valor oculto por seguridad (***). Edita esa "
+                "línea fuera de la interfaz o elimina el secreto del código",
+            )
+        out += new[b1:b2]
+    return "".join(out)
 
 
 def _project_dict(p: DevProject) -> dict[str, Any]:
@@ -270,7 +301,12 @@ class DevEngine:
         if len(idea) < 10:
             raise DevError("Describe la idea con al menos 10 caracteres")
         kind = detect_kind(idea)
-        title = (name or requirements.analyze_rules(idea, answers or {}).name).strip()[:200]
+        if name:
+            title = name.strip()[:200]
+        elif kind.id == "web_app":
+            title = requirements.analyze_rules(idea, answers or {}).name
+        else:  # sin generador: el analizador de apps web no sabe nombrarlo
+            title = f"{kind.title}: {' '.join(idea.split()[:8])}"[:200]
         slug = self._free_slug(slugify(title, "-")[:40] or "proyecto")
         root = self.computer.workspace / "dev" / slug
         report = {"approvals": [], "confirm_design": confirm_design}
@@ -868,16 +904,35 @@ class DevEngine:
         if path.stat().st_size > MAX_FILE_BYTES:
             raise DevError("Archivo demasiado grande para el editor")
         try:
-            return {"path": rel, "content": path.read_text("utf-8")}
+            raw = path.read_text("utf-8")
         except UnicodeDecodeError as exc:
             raise DevError("Archivo binario: no se puede editar como texto") from exc
+        shown = self._redact(raw)
+        # Las respuestas nunca llevan secretos (SECURITY ENGINE): se avisa de lo ocultado y se da la
+        # huella del original para detectar al guardar si alguien lo cambió entretanto.
+        return {"path": rel, "content": shown, "redacted": shown != raw, "sha256": _sha(raw)}
 
-    def write_file(self, dev_id: str, rel: str, content: str, *, actor: str) -> dict[str, Any]:
-        """Edición manual: checkpoint antes, escritura vía COMPUTER ENGINE, checkpoint después."""
+    def write_file(
+        self, dev_id: str, rel: str, content: str, *, actor: str, base_sha256: str | None = None
+    ) -> dict[str, Any]:
+        """Edición manual: checkpoint antes, escritura vía COMPUTER ENGINE, checkpoint después.
+
+        Las líneas que el editor recibió con valores ocultos (``***``) se reconstruyen desde el
+        original; si se modificó una de ellas, se rechaza (no se puede escribir un secreto ciego).
+        """
         ctx = self.operate(dev_id, actor=actor)
-        self._inside(ctx.root, rel)
+        path = self._inside(ctx.root, rel)
         if len(content.encode("utf-8")) > MAX_FILE_BYTES:
             raise DevError("Contenido demasiado grande")
+        if path.is_file():
+            current = path.read_text("utf-8", errors="replace")
+            if base_sha256 and _sha(current) != base_sha256:
+                raise DevError(
+                    f"{rel} cambió desde que lo abriste: vuelve a abrirlo para no perder esos "
+                    "cambios",
+                    "conflict",
+                )
+            content = restore_hidden(current, self._redact(current), content)
         ctx.git.checkpoint(ctx.root, f"antes de editar {rel}")
         ctx.runner.write_files(ctx.root, {rel: content}, reason=f"editar {rel}")
         commit = ctx.git.checkpoint(ctx.root, f"edición de {rel} por {actor}")
@@ -914,14 +969,19 @@ class DevEngine:
             "tests": after.summary(),
         }
 
+    def _reader(self, dev_id: str, actor: str) -> _Ctx:
+        """Contexto de solo lectura (historial): no exige ser el dueño ni que esté parado."""
+        self._human(actor)
+        return self._context(dev_id, actor)
+
     def git_log(self, dev_id: str, *, actor: str) -> list[dict[str, str]]:
-        ctx = self.operate(dev_id, actor=actor)
+        ctx = self._reader(dev_id, actor)
         if not ctx.git.is_repo(ctx.root):
             return []
         return [c.as_dict() for c in ctx.git.log(ctx.root)]
 
     def git_diff(self, dev_id: str, commit: str, *, actor: str) -> str:
-        ctx = self.operate(dev_id, actor=actor)
+        ctx = self._reader(dev_id, actor)
         return ctx.git.diff(ctx.root, f"{commit}~1", commit)
 
     def restore(self, dev_id: str, commit: str, paths: list[str], *, actor: str) -> dict[str, Any]:
@@ -933,9 +993,22 @@ class DevEngine:
     def terminal(self, dev_id: str, command: list[str], *, actor: str) -> dict[str, Any]:
         """Orden en la carpeta del proyecto, con la política del COMPUTER ENGINE (sin shell)."""
         ctx = self.operate(dev_id, actor=actor)
-        result = ctx.runner.run(
-            ctx.root, command, title=" ".join(command)[:200], keep_output=50_000
-        )
+        try:
+            result = ctx.runner.run(
+                ctx.root, command, title=" ".join(command)[:200], keep_output=50_000
+            )
+        except NeedsApproval as exc:  # nivel 2/3: una persona decide en /ordenador
+            return {
+                "command": command,
+                "status": "waiting_approval",
+                "task_id": exc.task_id,
+                "approvals": exc.approvals,
+                "exit_code": None,
+                "output": "",
+                "error": "Esta orden necesita tu autorización en /ordenador antes de ejecutarse",
+            }
+        except ComputerError as exc:  # rechazada por la política de seguridad
+            raise DevError(str(exc), "denied") from exc
         return {
             "command": command,
             "exit_code": result.exit_code,
@@ -950,7 +1023,7 @@ class DevEngine:
             pid = self._load(s, dev_id).project_id
         return self.memory.recall(pid)
 
-    # --- contrato DevService --------------------------------------------------------------------
+    # --- contratos DevService y DevProjects -------------------------------------------------
     def analyze(self, path: str) -> Report:
         root = self.computer.files.resolve(path)
         analysis: ProjectAnalysis = analyze_project(root)
@@ -959,6 +1032,16 @@ class DevEngine:
             title=f"Análisis de {root.name}",
             summary=f"{len(analysis.files)} archivos; lenguajes: {', '.join(analysis.languages)}",
             data=data,
+        )
+
+    def request_project(self, idea: str, actor: str) -> Report:
+        """Desde CORE: crea el proyecto y lo pone en marcha (se detiene a revisar el diseño)."""
+        created = self.create(idea, actor=actor)
+        started = self.start(created["id"], actor=actor)
+        return Report(
+            title=f"Proyecto «{created['name']}»",
+            summary=f"Proyecto «{created['name']}» creado en STANLEY DEV",
+            data={k: started[k] for k in ("id", "name", "status", "blocked_reason", "path")},
         )
 
     def run_tests(self, path: str) -> Report:
@@ -1051,6 +1134,9 @@ class DevEngine:
         if not path.is_relative_to(root.resolve()) or ".git" in Path(rel).parts:
             raise DevError(f"Ruta fuera del proyecto: {rel}", "denied")
         return path
+
+    def _redact(self, text: str) -> str:
+        return self.computer.security.secrets.redact(text)
 
     def _audit(self, event: str, actor: str, data: dict[str, Any]) -> None:
         if self.audit is not None:

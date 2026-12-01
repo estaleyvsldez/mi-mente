@@ -11,7 +11,7 @@ from typing import Any, Literal
 
 from pydantic import Field
 
-from stanley.core.modules import ModuleCoordinator
+from stanley.core.modules import ModuleCoordinator, ModuleUnavailable
 from stanley.core.reasoning import ReasoningCoordinator
 from stanley.core.tools import (
     NoParams,
@@ -62,6 +62,10 @@ class ComputerParams(ToolParams):
     objective: str = Field(min_length=3, max_length=2000)
 
 
+class DevParams(ToolParams):
+    idea: str = Field(min_length=10, max_length=10_000)
+
+
 class ReportParams(ToolParams):
     run_id: str | None = Field(default=None, max_length=64)
 
@@ -75,6 +79,7 @@ def register_builtin_tools(
         *_memory_specs(modules),
         *_mission_specs(modules),
         *_computer_specs(modules),
+        *_dev_specs(modules),
     ):
         tools.register(spec)
 
@@ -507,6 +512,46 @@ def _computer_specs(modules: ModuleCoordinator) -> tuple[ToolSpec, ...]:
             20,
             "computer",
             start,
+            available,
+            verify,
+        ),
+    )
+
+
+def _dev_specs(modules: ModuleCoordinator) -> tuple[ToolSpec, ...]:
+    """Puente con STANLEY DEV (Bloque 13). CORE solo CREA el proyecto y lo pone en marcha: el
+    motor se detiene para que una persona apruebe la especificación y la arquitectura antes de
+    escribir código, y cada acción en el ordenador sigue las reglas del COMPUTER ENGINE."""
+
+    def available() -> tuple[bool, str]:
+        try:
+            modules.dev()
+        except ModuleUnavailable:
+            return False, "STANLEY DEV no está registrado"
+        return True, ""
+
+    def request(params: DevParams, ctx: ToolContext) -> ToolResult:
+        try:
+            report = modules.dev().request_project(params.idea, ctx.actor)
+        except Exception as exc:  # p. ej. actor no humano: se informa, no se oculta
+            raise ToolError(str(exc)) from exc
+        return ToolResult(dict(report.data), f"{report.summary}. Síguelo en /desarrollo")
+
+    def verify(result: ToolResult, params: Any) -> tuple[bool, str]:
+        return bool(result.data.get("id")), f"el proyecto existe ({result.data.get('status')})"
+
+    return (
+        ToolSpec(
+            "dev.request",
+            "Crear un proyecto de software",
+            "STANLEY DEV analiza la idea, diseña la arquitectura y espera tu aprobación",
+            DevParams,
+            "{id, name, status, blocked_reason}",
+            Level.N1,
+            "low",
+            20,
+            "dev",
+            request,
             available,
             verify,
         ),

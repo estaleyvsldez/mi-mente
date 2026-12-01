@@ -47,6 +47,7 @@ def test_status_reports_services_and_modules_honestly(client: TestClient) -> Non
     assert by_name.pop("memory") == "available"  # STANLEY MEMORY (Bloque 9)
     assert by_name.pop("mission_engine") == "available"  # MISSION ENGINE (Bloque 10)
     assert by_name.pop("computer") == "available"  # COMPUTER ENGINE (Bloque 11)
+    assert by_name.pop("dev") == "available"  # STANLEY DEV (Bloque 13)
     assert set(by_name.values()) == {"not_implemented"}
 
 

@@ -116,9 +116,8 @@ class TestReport:
 
 
 def parse_unittest(output: str) -> list[TestCaseResult]:
-    details = {
-        f"{m.group(3)}": m.group(4).strip()[-3000:] for m in _UNITTEST_BLOCK.finditer(output)
-    }
+    blocks = {m.group(3): m for m in _UNITTEST_BLOCK.finditer(output)}
+    details = {ident: m.group(4).strip()[-3000:] for ident, m in blocks.items()}
     results = []
     for match in _UNITTEST_LINE.finditer(output):
         _name, ident, outcome = match.groups()
@@ -126,6 +125,14 @@ def parse_unittest(output: str) -> list[TestCaseResult]:
             outcome, "skipped" if outcome.startswith("skipped") else "failed"
         )
         results.append(TestCaseResult(ident, status, _kind(ident), details.get(ident, "")))
+    # El código probado puede escribir en la salida entre «...» y «FAIL» (registros, trazas): la
+    # línea deja de reconocerse, pero el bloque FAIL/ERROR del resumen final siempre está íntegro.
+    seen = {r.id for r in results}
+    for ident, m in blocks.items():
+        if ident in seen:
+            continue
+        status = "failed" if m.group(1) == "FAIL" else "error"
+        results.append(TestCaseResult(ident, status, _kind(ident), details[ident]))
     return results
 
 

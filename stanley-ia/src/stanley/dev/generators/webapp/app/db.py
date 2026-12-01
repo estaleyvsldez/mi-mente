@@ -51,6 +51,21 @@ class Database:
                 self._connections.append(conn)
         return conn
 
+    def release(self) -> None:
+        """Cierra la conexión del hilo actual.
+
+        El servidor HTTP atiende cada petición en un hilo nuevo: sin esto, cada petición dejaría
+        una conexión (y sus descriptores de archivo) abierta hasta apagar el servidor.
+        """
+        conn: sqlite3.Connection | None = getattr(self._local, "conn", None)
+        if conn is None:
+            return
+        self._local.conn = None
+        with self._lock:
+            if conn in self._connections:
+                self._connections.remove(conn)
+        conn.close()
+
     def close(self) -> None:
         with self._lock:
             for conn in self._connections:

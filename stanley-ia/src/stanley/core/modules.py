@@ -12,6 +12,7 @@ from stanley.contracts import (
     MODULES,
     ComputerAgent,
     CyberModule,
+    DevProjects,
     MissionEngine,
     MissionMemory,
     ModuleRegistry,
@@ -72,6 +73,12 @@ class ModuleCoordinator:
         module = self.registry.get("mission_engine")
         if not isinstance(module, MissionEngine):
             raise ModuleUnavailable("mission_engine")
+        return module
+
+    def dev(self) -> DevProjects:
+        module = self.registry.get("dev")
+        if not isinstance(module, DevProjects):
+            raise ModuleUnavailable("dev")
         return module
 
     def computer(self) -> ComputerAgent:

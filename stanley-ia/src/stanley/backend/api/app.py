@@ -24,6 +24,7 @@ from stanley.backend.api.routers import (
     configuration,
     core,
     cyber,
+    dev,
     memory,
     missions,
     model_router,
@@ -44,6 +45,7 @@ from stanley.computer import ComputerEngine
 from stanley.contracts import ModuleRegistry
 from stanley.core import CoreEngine
 from stanley.cyber import CyberService
+from stanley.dev.engine import DevEngine
 from stanley.kernel import AuditLog, ConfigError
 from stanley.memory import MemoryEngine
 from stanley.memory.model_bridge import embedder_factory, model_classifier
@@ -81,10 +83,21 @@ def _startup(state: AppState) -> None:
         interrupted = computer_engine.boot()  # tareas interrumpidas → en pausa
         if interrupted:
             logger.info("Tareas del ordenador en pausa tras el reinicio: %s", interrupted)
+    dev_engine = state.modules.get("dev")
+    if isinstance(dev_engine, DevEngine):
+        blocked = dev_engine.boot()  # proyectos interrumpidos → bloqueados, reanudables
+        if blocked:
+            logger.info("Proyectos de desarrollo interrumpidos: %s", blocked)
 
 
 def _shutdown(state: AppState) -> None:
     """Apagado tolerante a fallos: aunque la BD no responda, se cierran las conexiones."""
+    dev_engine = state.modules.get("dev")
+    if isinstance(dev_engine, DevEngine):
+        try:
+            dev_engine.close()  # deja de avanzar etapas antes de cerrar el ordenador
+        except Exception:
+            logger.exception("No se pudo cerrar STANLEY DEV de forma ordenada")
     computer_engine = state.modules.get("computer")
     if isinstance(computer_engine, ComputerEngine):
         try:
@@ -179,6 +192,14 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
     state.modules.register(
         "computer", ComputerEngine(state.db, cfg.kernel, state.security, audit=audit)
     )
+    # STANLEY DEV (Bloque 13): ingeniería de software autónoma sobre el COMPUTER ENGINE, con
+    # memoria de proyecto (MEMORY) y modelos según la tarea (MODEL ROUTER). Implementa DevService.
+    computer_module = state.modules.get("computer")
+    assert isinstance(computer_module, ComputerEngine)  # noqa: S101 - registrado justo antes
+    state.modules.register(
+        "dev",
+        DevEngine(state.db, computer_module, memory=memory_engine, router=models, audit=audit),
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -235,6 +256,7 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
         memory,
         missions,
         computer,
+        dev,
         auth,
         security,
     ):

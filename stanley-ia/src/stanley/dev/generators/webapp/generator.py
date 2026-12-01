@@ -760,6 +760,15 @@ class MigrationTests(AppTestCase):
     def test_version_e_idempotencia(self) -> None:
         self.assertEqual(self.db.version(), max(m.version for m in MIGRACIONES))
         self.assertEqual(self.db.migrate(MIGRACIONES), [])  # nada pendiente
+
+    def test_conexiones_liberadas_tras_cada_peticion(self) -> None:
+        # Cada petición se atiende en un hilo nuevo: su conexión debe cerrarse al terminar
+        # (si no, el servidor agota los descriptores de archivo con el tiempo).
+        antes = len(self.db._connections)
+        for _ in range(40):  # el inicio de sesión consulta la base de datos en cada petición
+            datos = {{"email": "nadie@pruebas.local", "password": "incorrecta"}}
+            self.assertEqual(self.call("POST", "/api/auth/login", datos)[0], 401)
+        self.assertLessEqual(len(self.db._connections), antes + 1)
 {fk_test}
     def test_copia_de_seguridad_y_destructivas_rechazadas(self) -> None:
         tmp = Path(tempfile.mkdtemp())
