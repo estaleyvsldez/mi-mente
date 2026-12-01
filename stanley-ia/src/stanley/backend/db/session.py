@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from stanley.backend.errors import DatabaseUnavailableError
+from stanley.kernel.fs import create_private_file
 
 _MEMORY_URLS = {"sqlite://", "sqlite:///:memory:"}
 
@@ -41,7 +42,9 @@ class Database:
             if url in _MEMORY_URLS:
                 kwargs["poolclass"] = StaticPool
             else:
-                Path(url.split(":///", 1)[1]).parent.mkdir(parents=True, exist_ok=True)
+                db_file = Path(url.split(":///", 1)[1])
+                db_file.parent.mkdir(parents=True, exist_ok=True)
+                create_private_file(db_file)  # 0600 en POSIX; SQLite replica el modo en -wal
         self.engine: Engine = create_engine(url, **kwargs)
         if url.startswith("sqlite"):
             event.listen(self.engine, "connect", _sqlite_pragmas)

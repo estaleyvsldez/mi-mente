@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 from stanley.kernel.errors import StorageError
+from stanley.kernel.fs import create_private_file
 from stanley.kernel.ids import utc_now
 
 Scalar = str | int | float | bool | None
@@ -80,6 +81,7 @@ class SQLiteStore:
         target = str(path)
         if target != ":memory:":
             Path(target).parent.mkdir(parents=True, exist_ok=True)
+            create_private_file(Path(target))  # 0600 en POSIX antes de que SQLite la abra
         self._lock = threading.Lock()
         try:
             self._conn = sqlite3.connect(target, check_same_thread=False)

@@ -1,0 +1,546 @@
+{
+ "version": 1,
+ "note": "Semilla redactada sin acceso a las fuentes en línea: verified=false hasta sincronizar con la fuente oficial. OWASP Top 10 en su edición 2021 (comprobar si hay una edición más reciente).",
+ "entries": [
+  {
+   "type": "owasp",
+   "id": "A01:2021",
+   "title": "Broken Access Control",
+   "summary": "OWASP Top 10 2021 — A01",
+   "source": {
+    "name": "OWASP Top 10 2021",
+    "url": "https://owasp.org/Top10/A01_2021-Broken_Access_Control/"
+   }
+  },
+  {
+   "type": "owasp",
+   "id": "A02:2021",
+   "title": "Cryptographic Failures",
+   "summary": "OWASP Top 10 2021 — A02",
+   "source": {
+    "name": "OWASP Top 10 2021",
+    "url": "https://owasp.org/Top10/A02_2021-Cryptographic_Failures/"
+   }
+  },
+  {
+   "type": "owasp",
+   "id": "A03:2021",
+   "title": "Injection",
+   "summary": "OWASP Top 10 2021 — A03",
+   "source": {
+    "name": "OWASP Top 10 2021",
+    "url": "https://owasp.org/Top10/A03_2021-Injection/"
+   }
+  },
+  {
+   "type": "owasp",
+   "id": "A04:2021",
+   "title": "Insecure Design",
+   "summary": "OWASP Top 10 2021 — A04",
+   "source": {
+    "name": "OWASP Top 10 2021",
+    "url": "https://owasp.org/Top10/A04_2021-Insecure_Design/"
+   }
+  },
+  {
+   "type": "owasp",
+   "id": "A05:2021",
+   "title": "Security Misconfiguration",
+   "summary": "OWASP Top 10 2021 — A05",
+   "source": {
+    "name": "OWASP Top 10 2021",
+    "url": "https://owasp.org/Top10/A05_2021-Security_Misconfiguration/"
+   }
+  },
+  {
+   "type": "owasp",
+   "id": "A06:2021",
+   "title": "Vulnerable and Outdated Components",
+   "summary": "OWASP Top 10 2021 — A06",
+   "source": {
+    "name": "OWASP Top 10 2021",
+    "url": "https://owasp.org/Top10/A06_2021-Vulnerable_and_Outdated_Components/"
+   }
+  },
+  {
+   "type": "owasp",
+   "id": "A07:2021",
+   "title": "Identification and Authentication Failures",
+   "summary": "OWASP Top 10 2021 — A07",
+   "source": {
+    "name": "OWASP Top 10 2021",
+    "url": "https://owasp.org/Top10/A07_2021-Identification_and_Authentication_Failures/"
+   }
+  },
+  {
+   "type": "owasp",
+   "id": "A08:2021",
+   "title": "Software and Data Integrity Failures",
+   "summary": "OWASP Top 10 2021 — A08",
+   "source": {
+    "name": "OWASP Top 10 2021",
+    "url": "https://owasp.org/Top10/A08_2021-Software_and_Data_Integrity_Failures/"
+   }
+  },
+  {
+   "type": "owasp",
+   "id": "A09:2021",
+   "title": "Security Logging and Monitoring Failures",
+   "summary": "OWASP Top 10 2021 — A09",
+   "source": {
+    "name": "OWASP Top 10 2021",
+    "url": "https://owasp.org/Top10/A09_2021-Security_Logging_and_Monitoring_Failures/"
+   }
+  },
+  {
+   "type": "owasp",
+   "id": "A10:2021",
+   "title": "Server-Side Request Forgery (SSRF)",
+   "summary": "OWASP Top 10 2021 — A10",
+   "source": {
+    "name": "OWASP Top 10 2021",
+    "url": "https://owasp.org/Top10/A10_2021-Server-Side_Request_Forgery_%28SSRF%29/"
+   }
+  },
+  {
+   "type": "cwe",
+   "id": "CWE-22",
+   "title": "Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal')",
+   "summary": "",
+   "source": {
+    "name": "MITRE CWE",
+    "url": "https://cwe.mitre.org/data/definitions/22.html"
+   }
+  },
+  {
+   "type": "cwe",
+   "id": "CWE-79",
+   "title": "Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')",
+   "summary": "",
+   "source": {
+    "name": "MITRE CWE",
+    "url": "https://cwe.mitre.org/data/definitions/79.html"
+   }
+  },
+  {
+   "type": "cwe",
+   "id": "CWE-89",
+   "title": "Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')",
+   "summary": "",
+   "source": {
+    "name": "MITRE CWE",
+    "url": "https://cwe.mitre.org/data/definitions/89.html"
+   }
+  },
+  {
+   "type": "cwe",
+   "id": "CWE-200",
+   "title": "Exposure of Sensitive Information to an Unauthorized Actor",
+   "summary": "",
+   "source": {
+    "name": "MITRE CWE",
+    "url": "https://cwe.mitre.org/data/definitions/200.html"
+   }
+  },
+  {
+   "type": "cwe",
+   "id": "CWE-250",
+   "title": "Execution with Unnecessary Privileges",
+   "summary": "",
+   "source": {
+    "name": "MITRE CWE",
+    "url": "https://cwe.mitre.org/data/definitions/250.html"
+   }
+  },
+  {
+   "type": "cwe",
+   "id": "CWE-258",
+   "title": "Empty Password in Configuration File",
+   "summary": "",
+   "source": {
+    "name": "MITRE CWE",
+    "url": "https://cwe.mitre.org/data/definitions/258.html"
+   }
+  },
+  {
+   "type": "cwe",
+   "id": "CWE-307",
+   "title": "Improper Restriction of Excessive Authentication Attempts",
+   "summary": "",
+   "source": {
+    "name": "MITRE CWE",
+    "url": "https://cwe.mitre.org/data/definitions/307.html"
+   }
+  },
+  {
+   "type": "cwe",
+   "id": "CWE-319",
+   "title": "Cleartext Transmission of Sensitive Information",
+   "summary": "",
+   "source": {
+    "name": "MITRE CWE",
+    "url": "https://cwe.mitre.org/data/definitions/319.html"
+   }
+  },
+  {
+   "type": "cwe",
+   "id": "CWE-352",
+   "title": "Cross-Site Request Forgery (CSRF)",
+   "summary": "",
+   "source": {
+    "name": "MITRE CWE",
+    "url": "https://cwe.mitre.org/data/definitions/352.html"
+   }
+  },
+  {
+   "type": "cwe",
+   "id": "CWE-614",
+   "title": "Sensitive Cookie in HTTPS Session Without 'Secure' Attribute",
+   "summary": "",
+   "source": {
+    "name": "MITRE CWE",
+    "url": "https://cwe.mitre.org/data/definitions/614.html"
+   }
+  },
+  {
+   "type": "cwe",
+   "id": "CWE-693",
+   "title": "Protection Mechanism Failure",
+   "summary": "",
+   "source": {
+    "name": "MITRE CWE",
+    "url": "https://cwe.mitre.org/data/definitions/693.html"
+   }
+  },
+  {
+   "type": "cwe",
+   "id": "CWE-732",
+   "title": "Incorrect Permission Assignment for Critical Resource",
+   "summary": "",
+   "source": {
+    "name": "MITRE CWE",
+    "url": "https://cwe.mitre.org/data/definitions/732.html"
+   }
+  },
+  {
+   "type": "cwe",
+   "id": "CWE-918",
+   "title": "Server-Side Request Forgery (SSRF)",
+   "summary": "",
+   "source": {
+    "name": "MITRE CWE",
+    "url": "https://cwe.mitre.org/data/definitions/918.html"
+   }
+  },
+  {
+   "type": "cwe",
+   "id": "CWE-942",
+   "title": "Permissive Cross-domain Policy with Untrusted Domains",
+   "summary": "",
+   "source": {
+    "name": "MITRE CWE",
+    "url": "https://cwe.mitre.org/data/definitions/942.html"
+   }
+  },
+  {
+   "type": "cwe",
+   "id": "CWE-1004",
+   "title": "Sensitive Cookie Without 'HttpOnly' Flag",
+   "summary": "",
+   "source": {
+    "name": "MITRE CWE",
+    "url": "https://cwe.mitre.org/data/definitions/1004.html"
+   }
+  },
+  {
+   "type": "cwe",
+   "id": "CWE-1021",
+   "title": "Improper Restriction of Rendered UI Layers or Frames",
+   "summary": "",
+   "source": {
+    "name": "MITRE CWE",
+    "url": "https://cwe.mitre.org/data/definitions/1021.html"
+   }
+  },
+  {
+   "type": "cwe",
+   "id": "CWE-1275",
+   "title": "Sensitive Cookie with Improper SameSite Attribute",
+   "summary": "",
+   "source": {
+    "name": "MITRE CWE",
+    "url": "https://cwe.mitre.org/data/definitions/1275.html"
+   }
+  },
+  {
+   "type": "cwe",
+   "id": "CWE-1327",
+   "title": "Binding to an Unrestricted IP Address",
+   "summary": "",
+   "source": {
+    "name": "MITRE CWE",
+    "url": "https://cwe.mitre.org/data/definitions/1327.html"
+   }
+  },
+  {
+   "type": "attack",
+   "id": "T1046",
+   "title": "Network Service Discovery",
+   "summary": "",
+   "source": {
+    "name": "MITRE ATT&CK Enterprise",
+    "url": "https://attack.mitre.org/techniques/T1046/"
+   }
+  },
+  {
+   "type": "attack",
+   "id": "T1070",
+   "title": "Indicator Removal",
+   "summary": "",
+   "source": {
+    "name": "MITRE ATT&CK Enterprise",
+    "url": "https://attack.mitre.org/techniques/T1070/"
+   }
+  },
+  {
+   "type": "attack",
+   "id": "T1078",
+   "title": "Valid Accounts",
+   "summary": "",
+   "source": {
+    "name": "MITRE ATT&CK Enterprise",
+    "url": "https://attack.mitre.org/techniques/T1078/"
+   }
+  },
+  {
+   "type": "attack",
+   "id": "T1110",
+   "title": "Brute Force",
+   "summary": "",
+   "source": {
+    "name": "MITRE ATT&CK Enterprise",
+    "url": "https://attack.mitre.org/techniques/T1110/"
+   }
+  },
+  {
+   "type": "attack",
+   "id": "T1110.001",
+   "title": "Brute Force: Password Guessing",
+   "summary": "",
+   "source": {
+    "name": "MITRE ATT&CK Enterprise",
+    "url": "https://attack.mitre.org/techniques/T1110/001/"
+   }
+  },
+  {
+   "type": "attack",
+   "id": "T1133",
+   "title": "External Remote Services",
+   "summary": "",
+   "source": {
+    "name": "MITRE ATT&CK Enterprise",
+    "url": "https://attack.mitre.org/techniques/T1133/"
+   }
+  },
+  {
+   "type": "attack",
+   "id": "T1190",
+   "title": "Exploit Public-Facing Application",
+   "summary": "",
+   "source": {
+    "name": "MITRE ATT&CK Enterprise",
+    "url": "https://attack.mitre.org/techniques/T1190/"
+   }
+  },
+  {
+   "type": "attack",
+   "id": "T1021.004",
+   "title": "Remote Services: SSH",
+   "summary": "",
+   "source": {
+    "name": "MITRE ATT&CK Enterprise",
+    "url": "https://attack.mitre.org/techniques/T1021/004/"
+   }
+  },
+  {
+   "type": "attack",
+   "id": "T1595",
+   "title": "Active Scanning",
+   "summary": "",
+   "source": {
+    "name": "MITRE ATT&CK Enterprise",
+    "url": "https://attack.mitre.org/techniques/T1595/"
+   }
+  },
+  {
+   "type": "attack",
+   "id": "T1595.002",
+   "title": "Active Scanning: Vulnerability Scanning",
+   "summary": "",
+   "source": {
+    "name": "MITRE ATT&CK Enterprise",
+    "url": "https://attack.mitre.org/techniques/T1595/002/"
+   }
+  },
+  {
+   "type": "tool",
+   "id": "nmap",
+   "title": "Nmap",
+   "summary": "Descubrimiento de red y auditoría de puertos/servicios",
+   "source": {
+    "name": "Nmap",
+    "url": "https://nmap.org/"
+   }
+  },
+  {
+   "type": "tool",
+   "id": "owasp-zap",
+   "title": "OWASP ZAP",
+   "summary": "Escáner de seguridad de aplicaciones web (proxy + escaneo)",
+   "source": {
+    "name": "OWASP ZAP",
+    "url": "https://www.zaproxy.org/"
+   }
+  },
+  {
+   "type": "tool",
+   "id": "burp-suite",
+   "title": "Burp Suite",
+   "summary": "Proxy de pruebas web (edición Community gratuita)",
+   "source": {
+    "name": "Burp Suite",
+    "url": "https://portswigger.net/burp"
+   }
+  },
+  {
+   "type": "tool",
+   "id": "wireshark",
+   "title": "Wireshark / tshark",
+   "summary": "Análisis de tráfico de red",
+   "source": {
+    "name": "Wireshark / tshark",
+    "url": "https://www.wireshark.org/"
+   }
+  },
+  {
+   "type": "tool",
+   "id": "metasploit",
+   "title": "Metasploit Framework",
+   "summary": "Framework de pruebas de penetración (explotación: NO se integra la explotación)",
+   "source": {
+    "name": "Metasploit Framework",
+    "url": "https://www.metasploit.com/"
+   }
+  },
+  {
+   "type": "tool",
+   "id": "greenbone",
+   "title": "OpenVAS / Greenbone",
+   "summary": "Escáner de vulnerabilidades",
+   "source": {
+    "name": "OpenVAS / Greenbone",
+    "url": "https://www.greenbone.net/"
+   }
+  },
+  {
+   "type": "tool",
+   "id": "nikto",
+   "title": "Nikto",
+   "summary": "Escáner de servidores web",
+   "source": {
+    "name": "Nikto",
+    "url": "https://github.com/sullo/nikto"
+   }
+  },
+  {
+   "type": "tool",
+   "id": "yara",
+   "title": "YARA",
+   "summary": "Reglas de identificación de malware (análisis estático)",
+   "source": {
+    "name": "YARA",
+    "url": "https://virustotal.github.io/yara/"
+   }
+  },
+  {
+   "type": "tool",
+   "id": "kali-linux",
+   "title": "Kali Linux",
+   "summary": "Distribución con herramientas de auditoría (recomendada en VM, no en el sistema principal)",
+   "source": {
+    "name": "Kali Linux",
+    "url": "https://www.kali.org/"
+   }
+  },
+  {
+   "type": "defense",
+   "id": "least-privilege",
+   "title": "Mínimo privilegio",
+   "summary": "Cada proceso y usuario con solo los permisos imprescindibles.",
+   "source": {
+    "name": "STANLEY CYBER",
+    "url": ""
+   }
+  },
+  {
+   "type": "defense",
+   "id": "bind-loopback",
+   "title": "Escuchar solo en loopback",
+   "summary": "Los servicios de desarrollo deben escuchar en 127.0.0.1 salvo necesidad justificada.",
+   "source": {
+    "name": "STANLEY CYBER",
+    "url": ""
+   }
+  },
+  {
+   "type": "defense",
+   "id": "security-headers",
+   "title": "Cabeceras de seguridad HTTP",
+   "summary": "CSP, HSTS, X-Content-Type-Options, X-Frame-Options/frame-ancestors, Referrer-Policy.",
+   "source": {
+    "name": "STANLEY CYBER",
+    "url": ""
+   }
+  },
+  {
+   "type": "defense",
+   "id": "ssh-hardening",
+   "title": "Endurecimiento de SSH",
+   "summary": "Sin login de root, autenticación por clave, sin contraseñas vacías, MaxAuthTries bajo.",
+   "source": {
+    "name": "STANLEY CYBER",
+    "url": ""
+   }
+  },
+  {
+   "type": "defense",
+   "id": "log-integrity",
+   "title": "Integridad de registros",
+   "summary": "Registros de solo añadir con cadena de hashes y copia externa.",
+   "source": {
+    "name": "STANLEY CYBER",
+    "url": ""
+   }
+  },
+  {
+   "type": "procedure",
+   "id": "authorized-audit",
+   "title": "Procedimiento de auditoría autorizada",
+   "summary": "1) Identificar objetivo 2) Verificar propiedad o autorización escrita 3) Definir alcance, operaciones y límites 4) Registrar la autorización 5) Confirmar operaciones activas 6) Ejecutar 7) Informar con acciones realizadas.",
+   "source": {
+    "name": "STANLEY CYBER",
+    "url": ""
+   }
+  },
+  {
+   "type": "procedure",
+   "id": "evidence-handling",
+   "title": "Preservación de evidencias (pendiente: Fase 6)",
+   "summary": "Copia de trabajo, hash SHA-256 del original, cadena de custodia y registro de cada acción.",
+   "source": {
+    "name": "STANLEY CYBER",
+    "url": ""
+   }
+  }
+ ]
+}

@@ -38,8 +38,11 @@ def test_status_reports_services_and_modules_honestly(client: TestClient) -> Non
         "quant",
         "media",
         "brain_lab",
+        "cyber",
     }
-    assert {m["status"] for m in status["modules"]} == {"not_implemented"}
+    by_name = {m["name"]: m["status"] for m in status["modules"]}
+    assert by_name.pop("cyber") == "available"  # implementación real registrada
+    assert set(by_name.values()) == {"not_implemented"}
 
 
 def test_status_does_not_expose_sensitive_configuration(client: TestClient) -> None:

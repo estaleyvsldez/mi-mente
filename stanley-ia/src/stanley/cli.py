@@ -21,6 +21,12 @@ Bloque 5 (backend):
 * ``stanley backend serve [--host H] [--port P]`` arranca la API (Ctrl+C para detenerla)
 * ``stanley backend migrate [--revision R]``       aplica migraciones de la base de datos
 * ``stanley backend status``                       revisión del esquema y filas por tabla
+
+STANLEY CYBER (solo lectura; las auditorías se ejecutan por la API con autorización):
+
+* ``stanley cyber status``   postura de seguridad, correlaciones y ejecuciones recientes
+* ``stanley cyber checks``   comprobaciones implementadas
+* ``stanley cyber tools``    herramientas de seguridad externas detectadas
 """
 
 from __future__ import annotations
@@ -208,6 +214,40 @@ def _cmd_backend_status(kernel: Kernel, args: argparse.Namespace) -> int:
     return 0 if revision == head else 1
 
 
+def _cyber_print(kind: str) -> int:
+    from stanley.cyber import CyberService
+    from stanley.cyber.tools import inventory
+
+    if kind == "tools":
+        for row in inventory():
+            print(f"{row['installed']:<9} {row['integration']:<9} {row['id']:<11} {row['purpose']}")
+        return 0
+    service = CyberService.open()
+    try:
+        if kind == "checks":
+            for check in service.checks():
+                print(
+                    f"F{check['phase']} {check['operation']:<15} {check['id']:<22} {check['title']}"
+                )
+        else:
+            print(json.dumps(service.status(), ensure_ascii=False, indent=2))
+    finally:
+        service.close()
+    return 0
+
+
+def _cmd_cyber_status(kernel: Kernel, _: argparse.Namespace) -> int:
+    return _cyber_print("status")
+
+
+def _cmd_cyber_checks(kernel: Kernel, _: argparse.Namespace) -> int:
+    return _cyber_print("checks")
+
+
+def _cmd_cyber_tools(kernel: Kernel, _: argparse.Namespace) -> int:
+    return _cyber_print("tools")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="stanley", description="STANLEY IA")
     parser.add_argument("--version", action="version", version=f"stanley {__version__}")
@@ -237,6 +277,14 @@ def build_parser() -> argparse.ArgumentParser:
     migrate = backend_sub.add_parser("migrate", help="Aplica migraciones")
     migrate.add_argument("--revision", default="head", help="Revisión destino (head)")
     backend_sub.add_parser("status", help="Estado de la base de datos")
+    cyber = sub.add_parser("cyber", help="STANLEY CYBER (consultas de solo lectura)")
+    cyber_sub = cyber.add_subparsers(dest="cyber_command")
+    for name, text in (
+        ("status", "Postura de seguridad"),
+        ("checks", "Comprobaciones"),
+        ("tools", "Herramientas externas"),
+    ):
+        cyber_sub.add_parser(name, help=text)
     return parser
 
 
@@ -251,6 +299,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         ("backend", "serve"): _cmd_backend_serve,
         ("backend", "migrate"): _cmd_backend_migrate,
         ("backend", "status"): _cmd_backend_status,
+        ("cyber", "status"): _cmd_cyber_status,
+        ("cyber", "checks"): _cmd_cyber_checks,
+        ("cyber", "tools"): _cmd_cyber_tools,
         ("audit", "verify"): _cmd_audit_verify,
         ("permissions", None): _cmd_permissions,
     }
@@ -258,6 +309,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         getattr(args, "dev_command", None)
         or getattr(args, "audit_command", None)
         or getattr(args, "backend_command", None)
+        or getattr(args, "cyber_command", None)
     )
     key = (args.command, sub_command)
     handler = handlers.get(key)

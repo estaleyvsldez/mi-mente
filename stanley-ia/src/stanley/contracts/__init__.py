@@ -1,9 +1,9 @@
 """Contratos de comunicación entre los módulos de STANLEY (versión 0.1).
 
-Solo **interfaces** (``Protocol``) y objetos de datos. **Ningún módulo está implementado**: el
-registro empieza vacío y la API informa de cada uno como ``not_implemented``. Cada bloque futuro
-implementará su contrato y lo registrará con :meth:`ModuleRegistry.register`; el registro
-comprueba que la implementación cumple la interfaz.
+Solo **interfaces** (``Protocol``) y objetos de datos. El registro empieza vacío: cada módulo
+aparece como ``not_implemented`` hasta que su implementación REAL se registra con
+:meth:`ModuleRegistry.register`, que comprueba que cumple el contrato. El backend registra
+``cyber`` (módulo especializado STANLEY CYBER); el resto sigue sin implementar.
 
 Los contratos no dependen de FastAPI ni de la base de datos, para que los módulos puedan
 ejecutarse dentro del backend o como procesos aparte.
@@ -146,6 +146,26 @@ class BrainLabService(Protocol):
     def evaluate(self, model_name: str, suite: str) -> Report: ...
 
 
+@runtime_checkable
+class CyberModule(Protocol):
+    """STANLEY CYBER: auditoría AUTORIZADA y defensa. Toda ejecución exige una autorización."""
+
+    def checks(self) -> Sequence[Mapping[str, Any]]: ...
+
+    def run_check(
+        self,
+        check_id: str,
+        target: str,
+        authorization_id: str,
+        *,
+        actor: str,
+        params: dict[str, Any] | None = None,
+        confirmation_id: str | None = None,
+    ) -> Mapping[str, Any]: ...
+
+    def report(self, run_id: str | None = None) -> Mapping[str, Any]: ...
+
+
 @dataclass(frozen=True)
 class ModuleSpec:
     name: str
@@ -163,6 +183,7 @@ MODULES: tuple[ModuleSpec, ...] = (
     ModuleSpec("quant", "STANLEY QUANT: análisis cuantitativo", QuantService),
     ModuleSpec("media", "STANLEY MEDIA: investigación y contenido", MediaService),
     ModuleSpec("brain_lab", "STANLEY BRAIN LAB: modelos propios", BrainLabService),
+    ModuleSpec("cyber", "STANLEY CYBER: defensa y auditoría autorizada", CyberModule),
 )
 
 

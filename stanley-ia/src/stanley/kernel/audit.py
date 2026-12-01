@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from stanley.kernel.errors import AuditIntegrityError
+from stanley.kernel.fs import create_private_file
 from stanley.kernel.ids import utc_now
 
 GENESIS_HASH = "0" * 64
@@ -86,6 +87,7 @@ class AuditLog:
         self._path = path
         self._lock = threading.Lock()
         path.parent.mkdir(parents=True, exist_ok=True)
+        create_private_file(path)  # 0600 en POSIX desde su creación
         self._seq, self._last_hash = self._load_tail()
 
     @property

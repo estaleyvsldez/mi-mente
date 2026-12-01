@@ -18,7 +18,7 @@ class FakeCore:
 def test_all_modules_start_not_implemented() -> None:
     registry = ModuleRegistry()
     assert {m.status for m in registry.modules()} == {"not_implemented"}
-    assert len(MODULES) == 9
+    assert len(MODULES) == 10  # 9 del Bloque 5 + cyber
 
 
 def test_register_checks_contract() -> None:

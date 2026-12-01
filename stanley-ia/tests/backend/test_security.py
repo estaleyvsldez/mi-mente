@@ -62,10 +62,10 @@ def test_token_required_when_configured(make_settings: MakeSettings) -> None:
 
 def test_network_exposure_requires_token(make_settings: MakeSettings) -> None:
     with pytest.raises(ConfigError, match="STANLEY_API_TOKEN"):
-        make_settings(STANLEY_API_HOST="0.0.0.0")  # noqa: S104
+        make_settings(STANLEY_API_HOST="0.0.0.0")
     with pytest.raises(ConfigError, match="24"):
         make_settings(STANLEY_API_TOKEN="corto")  # noqa: S106
-    assert make_settings(STANLEY_API_HOST="0.0.0.0", STANLEY_API_TOKEN=TOKEN)  # noqa: S104
+    assert make_settings(STANLEY_API_HOST="0.0.0.0", STANLEY_API_TOKEN=TOKEN)
 
 
 def test_token_never_exposed(make_settings: MakeSettings) -> None:

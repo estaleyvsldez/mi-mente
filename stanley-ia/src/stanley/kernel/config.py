@@ -54,8 +54,11 @@ class Settings:
         return cls(home=home.resolve(), log_level=log_level)
 
     def ensure_dirs(self) -> None:
+        from stanley.kernel.fs import secure_dir
+
         for directory in (self.home, self.audit_path.parent, self.workspaces_dir):
             directory.mkdir(parents=True, exist_ok=True)
+            secure_dir(directory)  # 0700 en POSIX: la auditoría y las BD no son de otros usuarios
 
 
 def _read_config_file(path: Path) -> dict[str, Any]:

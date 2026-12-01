@@ -18,3 +18,10 @@ def test_cli_migrate_and_status(
     out = capsys.readouterr().out
     assert "0001_inicial / head 0001_inicial" in out
     assert "projects" in out
+
+
+def test_cli_cyber_read_only_commands(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["cyber", "checks"]) == 0
+    assert "tcp_ports" in capsys.readouterr().out
+    assert main(["cyber", "status"]) == 0
+    assert '"module": "STANLEY CYBER"' in capsys.readouterr().out

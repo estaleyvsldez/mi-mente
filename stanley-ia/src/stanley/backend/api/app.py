@@ -18,13 +18,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from stanley import __version__
 from stanley.backend.api.errors import install_error_handlers
 from stanley.backend.api.middleware import install_middleware
-from stanley.backend.api.routers import configuration, projects, runs, system, users
+from stanley.backend.api.routers import configuration, cyber, projects, runs, system, users
 from stanley.backend.api.state import AppState
 from stanley.backend.config import API_VERSION, BackendSettings
 from stanley.backend.db import Database
 from stanley.backend.db.migrate import current_revision, head_revision, upgrade
 from stanley.backend.services.system import SystemEventService
 from stanley.contracts import ModuleRegistry
+from stanley.cyber import CyberService
 from stanley.kernel import AuditLog, ConfigError
 
 API_PREFIX = f"/api/{API_VERSION}"
@@ -60,17 +61,27 @@ def _shutdown(state: AppState) -> None:
     finally:
         state.audit.append("backend.stop", "backend", {})
         state.db.dispose()
+        _close_modules(state)
+
+
+def _close_modules(state: AppState) -> None:
+    cyber_service = state.modules.get("cyber")
+    if isinstance(cyber_service, CyberService):
+        cyber_service.close()
 
 
 def create_app(settings: BackendSettings | None = None) -> FastAPI:
     cfg = settings or BackendSettings.load()
     cfg.kernel.ensure_dirs()
+    audit = AuditLog(cfg.kernel.audit_path)
     state = AppState(
         settings=cfg,
         db=Database(cfg.database_url),
-        audit=AuditLog(cfg.kernel.audit_path),
+        audit=audit,
         modules=ModuleRegistry(),
     )
+    # Módulo especializado STANLEY CYBER: implementación real del contrato CyberModule.
+    state.modules.register("cyber", CyberService.open(cfg.kernel, audit=audit))
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -78,6 +89,7 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
             _startup(state)
         except BaseException:
             state.db.dispose()  # no dejar conexiones abiertas si el arranque falla
+            _close_modules(state)
             raise
         try:
             yield
@@ -113,7 +125,7 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
             max_age=600,
         )
 
-    for module in (system, users, projects, runs, configuration):
+    for module in (system, users, projects, runs, configuration, cyber):
         app.include_router(module.router, prefix=API_PREFIX)
 
     @app.get("/api", tags=["sistema"], summary="Versiones de la API disponibles")
