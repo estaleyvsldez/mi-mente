@@ -21,6 +21,10 @@ bloqueo por intentos), ``auth_sessions`` (solo el *hash* del token), ``user_perm
 
 Bloque 13 (STANLEY DEV): ``dev_projects``, ``dev_tasks``, ``dev_runs`` y ``dev_issues`` (migración
 ``0006_desarrollo``).
+
+Bloque 14 (STANLEY QUANT): instrumentos, conjuntos de datos con procedencia, barras, ticks,
+opciones, eventos macro, estrategias, ejecuciones reproducibles, diario, alertas, límites de
+riesgo, órdenes y posiciones simuladas (migración ``0007_quant``).
 """
 
 from __future__ import annotations
@@ -801,3 +805,254 @@ class DevIssue(Base):
     fix: Mapped[str] = mapped_column(Text, default="", nullable=False)
     commit: Mapped[str] = mapped_column(String(64), default="", nullable=False)
     ts: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+
+
+# --- Bloque 14: STANLEY QUANT -----------------------------------------------------------------
+class QuantInstrument(UUIDPrimaryKey, Timestamps, Base):
+    """Instrumento: clase de activo, tamaño del tick, valor del punto, divisa y zona horaria."""
+
+    __tablename__ = "quant_instruments"
+
+    symbol: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    asset_class: Mapped[str] = mapped_column(String(20), nullable=False)
+    tick_size: Mapped[float] = mapped_column(Float, nullable=False)
+    point_value: Mapped[float] = mapped_column(Float, nullable=False)
+    currency: Mapped[str] = mapped_column(String(10), default="USD", nullable=False)
+    timezone: Mapped[str] = mapped_column(String(60), default="UTC", nullable=False)
+    meta: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+
+
+class QuantDataset(UUIDPrimaryKey, Base):
+    """Conjunto de datos con su procedencia: fuente, archivo, huella, zona, frescura y calidad."""
+
+    __tablename__ = "quant_datasets"
+
+    instrument_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("quant_instruments.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)  # bars|ticks|options|macro
+    timeframe: Mapped[str] = mapped_column(String(10), default="", nullable=False)
+    source: Mapped[str] = mapped_column(String(200), nullable=False)
+    origin: Mapped[str] = mapped_column(String(20), nullable=False)  # file|synthetic|provider
+    file_name: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    source_timezone: Mapped[str] = mapped_column(String(60), nullable=False)
+    freshness: Mapped[str] = mapped_column(String(20), nullable=False)  # historical|delayed
+    synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    start: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    end: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    rows: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    quality: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    imported_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+
+
+class QuantBar(Base):
+    __tablename__ = "quant_bars"
+    __table_args__ = (UniqueConstraint("dataset_id", "ts", name="uq_quant_bars_ts"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    dataset_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("quant_datasets.id", ondelete="CASCADE"), nullable=False
+    )
+    ts: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)  # inicio de la barra
+    open: Mapped[float] = mapped_column(Float, nullable=False)
+    high: Mapped[float] = mapped_column(Float, nullable=False)
+    low: Mapped[float] = mapped_column(Float, nullable=False)
+    close: Mapped[float] = mapped_column(Float, nullable=False)
+    volume: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    bid_volume: Mapped[float | None] = mapped_column(Float)
+    ask_volume: Mapped[float | None] = mapped_column(Float)
+
+
+class QuantTick(Base):
+    __tablename__ = "quant_ticks"
+    __table_args__ = (Index("ix_quant_ticks_dataset_ts", "dataset_id", "ts"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    dataset_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("quant_datasets.id", ondelete="CASCADE"), nullable=False
+    )
+    ts: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    price: Mapped[float] = mapped_column(Float, nullable=False)
+    size: Mapped[float] = mapped_column(Float, nullable=False)
+    bid: Mapped[float | None] = mapped_column(Float)
+    ask: Mapped[float | None] = mapped_column(Float)
+    side: Mapped[str | None] = mapped_column(String(4))  # buy|sell observado (agresor)
+
+
+class QuantOptionQuote(Base):
+    __tablename__ = "quant_option_quotes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    dataset_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("quant_datasets.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    ts: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    underlying: Mapped[str] = mapped_column(String(40), nullable=False)
+    expiration: Mapped[str] = mapped_column(String(10), nullable=False)  # AAAA-MM-DD
+    strike: Mapped[float] = mapped_column(Float, nullable=False)
+    right: Mapped[str] = mapped_column(String(1), nullable=False)  # C|P
+    bid: Mapped[float | None] = mapped_column(Float)
+    ask: Mapped[float | None] = mapped_column(Float)
+    last: Mapped[float | None] = mapped_column(Float)
+    volume: Mapped[float | None] = mapped_column(Float)
+    open_interest: Mapped[float | None] = mapped_column(Float)
+    iv: Mapped[float | None] = mapped_column(Float)  # tal como la da la fuente (no calculada)
+    underlying_price: Mapped[float | None] = mapped_column(Float)
+    trade_size: Mapped[float | None] = mapped_column(Float)
+    open_close: Mapped[str | None] = mapped_column(String(6))  # open|close solo si la fuente lo da
+
+
+class QuantMacroEvent(Base):
+    __tablename__ = "quant_macro_events"
+    __table_args__ = (UniqueConstraint("code", "ts", "country", name="uq_quant_macro_event"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    dataset_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("quant_datasets.id", ondelete="CASCADE"), index=True
+    )
+    code: Mapped[str] = mapped_column(String(20), nullable=False)  # CPI, NFP, FOMC…
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    country: Mapped[str] = mapped_column(String(10), default="US", nullable=False)
+    ts: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, index=True)
+    actual: Mapped[float | None] = mapped_column(Float)
+    forecast: Mapped[float | None] = mapped_column(Float)
+    previous: Mapped[float | None] = mapped_column(Float)
+    unit: Mapped[str] = mapped_column(String(20), default="", nullable=False)
+    importance: Mapped[int] = mapped_column(Integer, default=2, nullable=False)
+    source: Mapped[str] = mapped_column(String(300), nullable=False)
+
+
+class QuantStrategy(UUIDPrimaryKey, Timestamps, Base):
+    __tablename__ = "quant_strategies"
+
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    spec: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    spec_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+
+
+class QuantRun(UUIDPrimaryKey, Base):
+    """Backtest, walk-forward o estudio: resultado reproducible con sus referencias."""
+
+    __tablename__ = "quant_runs"
+
+    kind: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    strategy_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("quant_strategies.id", ondelete="SET NULL")
+    )
+    spec: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    datasets: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    code_version: Mapped[str] = mapped_column(String(80), nullable=False)
+    result: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    warnings: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    synthetic: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+
+
+class QuantJournalEntry(UUIDPrimaryKey, Timestamps, Base):
+    __tablename__ = "quant_journal"
+
+    owner: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    instrument: Mapped[str] = mapped_column(String(40), nullable=False)
+    ts: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, index=True)
+    session: Mapped[str] = mapped_column(String(20), default="", nullable=False)
+    direction: Mapped[str] = mapped_column(String(5), nullable=False)  # long|short
+    entry: Mapped[float] = mapped_column(Float, nullable=False)
+    stop_loss: Mapped[float | None] = mapped_column(Float)
+    take_profit: Mapped[float | None] = mapped_column(Float)
+    exit_price: Mapped[float | None] = mapped_column(Float)
+    quantity: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
+    risk: Mapped[float | None] = mapped_column(Float)
+    result: Mapped[float | None] = mapped_column(Float)
+    strategy: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    timeframe: Mapped[str] = mapped_column(String(10), default="", nullable=False)
+    entry_type: Mapped[str] = mapped_column(String(60), default="", nullable=False)
+    market_condition: Mapped[str] = mapped_column(String(60), default="", nullable=False)
+    context: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    emotions: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    mistakes: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    comments: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    screenshots: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+
+
+class QuantAlertRule(UUIDPrimaryKey, Timestamps, Base):
+    __tablename__ = "quant_alert_rules"
+
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    kind: Mapped[str] = mapped_column(String(30), nullable=False)
+    dataset_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("quant_datasets.id", ondelete="CASCADE")
+    )
+    params: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    channels: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    last_checked_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+
+class QuantAlert(Base):
+    __tablename__ = "quant_alerts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    rule_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("quant_alert_rules.id", ondelete="CASCADE"), index=True
+    )
+    ts: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+    data_ts: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    condition: Mapped[str] = mapped_column(Text, nullable=False)
+    evidence: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    deliveries: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    read: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+
+
+class QuantRiskLimits(Base):
+    __tablename__ = "quant_risk_limits"
+
+    owner: Mapped[str] = mapped_column(String(100), primary_key=True)
+    limits: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    updated_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+
+class QuantOrder(UUIDPrimaryKey, Timestamps, Base):
+    """Orden: generación → control de riesgo → envío → ejecución → confirmación."""
+
+    __tablename__ = "quant_orders"
+
+    mode: Mapped[str] = mapped_column(String(12), nullable=False)  # simulation (live: no existe)
+    broker: Mapped[str] = mapped_column(String(40), nullable=False)
+    owner: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    instrument: Mapped[str] = mapped_column(String(40), nullable=False)
+    side: Mapped[str] = mapped_column(String(4), nullable=False)  # buy|sell
+    quantity: Mapped[float] = mapped_column(Float, nullable=False)
+    order_type: Mapped[str] = mapped_column(String(10), nullable=False)  # market|limit|stop
+    price: Mapped[float | None] = mapped_column(Float)
+    stop_loss: Mapped[float | None] = mapped_column(Float)
+    take_profit: Mapped[float | None] = mapped_column(Float)
+    status: Mapped[str] = mapped_column(String(12), nullable=False, index=True)
+    risk_check: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    fill_price: Mapped[float | None] = mapped_column(Float)
+    filled_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    reason: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+
+class QuantPosition(UUIDPrimaryKey, Timestamps, Base):
+    __tablename__ = "quant_positions"
+
+    mode: Mapped[str] = mapped_column(String(12), nullable=False)
+    owner: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+    instrument: Mapped[str] = mapped_column(String(40), nullable=False)
+    quantity: Mapped[float] = mapped_column(Float, nullable=False)  # con signo
+    avg_price: Mapped[float] = mapped_column(Float, nullable=False)
+    stop_loss: Mapped[float | None] = mapped_column(Float)
+    take_profit: Mapped[float | None] = mapped_column(Float)
+    realized_pnl: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    status: Mapped[str] = mapped_column(String(8), nullable=False)  # open|closed
+    closed_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
