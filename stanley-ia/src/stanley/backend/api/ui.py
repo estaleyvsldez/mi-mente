@@ -1,8 +1,9 @@
 """Interfaz web mínima servida por el backend.
 
-Secciones: **Memoria** (``/memoria``, Bloque 9) y **Misiones y agentes** (``/misiones``,
-Bloque 10). El frontend completo (Bloque 6) no se ha construido y aquí no se reconstruye: las
-páginas son estáticas y obtienen todos los datos de la API.
+Secciones: **Memoria** (``/memoria``, Bloque 9), **Misiones y agentes** (``/misiones``,
+Bloque 10) y **Ordenador** (``/ordenador``, Bloque 11). El frontend completo (Bloque 6) no se
+ha construido y aquí no se reconstruye: las páginas son estáticas y obtienen todos los datos de
+la API.
 """
 
 from __future__ import annotations
@@ -18,6 +19,8 @@ ASSETS = {
     "memoria.css": "text/css",
     "misiones.js": "text/javascript",
     "misiones.css": "text/css",
+    "ordenador.js": "text/javascript",
+    "ordenador.css": "text/css",
 }
 
 
@@ -29,6 +32,10 @@ def install_ui(app: FastAPI) -> None:
     @app.get("/misiones", include_in_schema=False)
     def missions_page() -> HTMLResponse:
         return HTMLResponse((UI_DIR / "misiones.html").read_text(encoding="utf-8"))
+
+    @app.get("/ordenador", include_in_schema=False)
+    def computer_page() -> HTMLResponse:
+        return HTMLResponse((UI_DIR / "ordenador.html").read_text(encoding="utf-8"))
 
     @app.get("/ui/{name}", include_in_schema=False)
     def asset(name: str) -> Response:

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STANLEY · Ordenador</title>
+  <link rel="stylesheet" href="/ui/memoria.css">
+  <link rel="stylesheet" href="/ui/misiones.css">
+  <link rel="stylesheet" href="/ui/ordenador.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true">S</span><div><h1>Ordenador</h1><p class="sub">STANLEY IA · archivos, comandos, procesos y aplicaciones</p></div></div>
+    <nav class="sections" aria-label="Secciones"><a href="/ordenador" aria-current="page">Ordenador</a><a href="/misiones">Misiones</a><a href="/memoria">Memoria</a></nav>
+    <div class="who">
+      <label>Actuar como <input id="actor" value="user" maxlength="100" autocomplete="off"></label>
+      <label class="token">Token <input id="token" type="password" placeholder="solo si la API lo exige" autocomplete="off"></label>
+    </div>
+  </header>
+
+  <section class="stats" id="stats" aria-live="polite"></section>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-view="tasks" aria-selected="true">Tareas</button>
+    <button role="tab" data-view="new">Nueva tarea</button>
+    <button role="tab" data-view="approvals">Autorizaciones <span id="approval-count" class="count"></span></button>
+    <button role="tab" data-view="processes">Procesos</button>
+    <button role="tab" data-view="history">Historial</button>
+    <button role="tab" data-view="system">Equipo</button>
+  </nav>
+
+  <main>
+    <section id="view-tasks" class="view">
+      <div class="split">
+        <div class="col-list">
+          <div class="toolbar"><select id="status-filter" aria-label="Estado"><option value="">Todas</option><option value="running">En ejecución</option><option value="waiting_approval">Esperando autorización</option><option value="paused">En pausa</option><option value="completed">Completadas</option><option value="failed">Fallidas</option><option value="cancelled">Canceladas</option></select></div>
+          <ul id="task-list" class="mission-list"></ul>
+        </div>
+        <div class="col-detail" id="task-detail"><p class="muted">Elige una tarea para ver sus pasos, su progreso, el resultado y los errores.</p></div>
+      </div>
+    </section>
+
+    <section id="view-new" class="view" hidden>
+      <form id="new-form" class="form">
+        <label>¿Qué quieres que haga STANLEY en el ordenador? <textarea id="t-objective" required minlength="3" maxlength="2000" rows="3" placeholder="Ej.: Crea una aplicación de gestión de inventario y déjala funcionando"></textarea></label>
+        <div class="chips" id="examples" aria-label="Ejemplos"></div>
+        <details><summary>Pasos explícitos (opcional, JSON)</summary>
+          <label>Lista de pasos <textarea id="t-steps" rows="6" placeholder='[{"title": "Listar", "action": "files.list", "params": {"path": "."}}]'></textarea></label>
+        </details>
+        <div class="row"><label>Tiempo máximo (s) <input id="t-timeout" type="number" min="5" max="7200" value="900"></label></div>
+        <div class="row"><button class="primary" type="submit">Crear e iniciar</button></div>
+        <p class="note">Las acciones de bajo riesgo se ejecutan sin preguntar. Borrar, modificar configuraciones importantes, instalar dependencias no autorizadas, usar la red o actuar sobre el escritorio esperan tu autorización.</p>
+      </form>
+      <hr>
+      <form id="check-form" class="form">
+        <label>Comprobar un comando (no se ejecuta) <input id="c-command" maxlength="500" placeholder="python -m pytest -q"></label>
+        <div class="row"><button type="submit">Comprobar</button></div>
+        <div id="check-result" aria-live="polite"></div>
+      </form>
+    </section>
+
+    <section id="view-approvals" class="view" hidden>
+      <p class="muted">STANLEY explica qué quiere hacer antes de pedir permiso. Sin tu respuesta no se hace nada. Las autorizaciones caducan a las 24 horas y sirven una sola vez.</p>
+      <ul id="approvals" class="cards"></ul>
+    </section>
+
+    <section id="view-processes" class="view" hidden>
+      <ul id="processes" class="cards"></ul>
+      <pre id="logs" class="logs" hidden></pre>
+    </section>
+
+    <section id="view-history" class="view" hidden>
+      <div class="toolbar"><select id="history-filter" aria-label="Resultado"><option value="">Todo</option><option value="ok">Correctas</option><option value="failed">Fallidas</option><option value="denied">Rechazadas por seguridad</option><option value="approval_required">Pidieron autorización</option><option value="cancelled">Canceladas</option></select></div>
+      <div class="table-wrap"><table class="history"><thead><tr><th>Fecha</th><th>Quién</th><th>Solicitado</th><th>Ejecutado</th><th>Herramienta</th><th>Nivel</th><th>Resultado</th><th>Duración</th><th>Error</th></tr></thead><tbody id="history"></tbody></table></div>
+    </section>
+
+    <section id="view-system" class="view" hidden>
+      <div id="system" class="mon-grid"></div>
+    </section>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/ui/ordenador.js"></script>
+</body>
+</html>

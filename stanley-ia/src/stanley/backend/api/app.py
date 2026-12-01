@@ -19,6 +19,7 @@ from stanley import __version__
 from stanley.backend.api.errors import install_error_handlers
 from stanley.backend.api.middleware import install_middleware
 from stanley.backend.api.routers import (
+    computer,
     configuration,
     core,
     cyber,
@@ -37,6 +38,7 @@ from stanley.backend.core_tools import register_backend_tools
 from stanley.backend.db import Database
 from stanley.backend.db.migrate import current_revision, head_revision, upgrade
 from stanley.backend.services.system import SystemEventService
+from stanley.computer import ComputerEngine
 from stanley.contracts import ModuleRegistry
 from stanley.core import CoreEngine
 from stanley.cyber import CyberService
@@ -46,6 +48,7 @@ from stanley.memory.model_bridge import embedder_factory, model_classifier
 from stanley.missions import MissionEngine
 from stanley.router import ModelRouter
 from stanley.router.core_bridge import RouterModelProvider
+from stanley.security import SecurityEngine
 
 API_PREFIX = f"/api/{API_VERSION}"
 logger = logging.getLogger("stanley.backend")
@@ -71,10 +74,21 @@ def _startup(state: AppState) -> None:
         recovered = mission_engine.boot()  # agentes sembrados y misiones interrumpidas recuperadas
         if recovered:
             logger.info("Misiones recuperadas tras el reinicio (en pausa): %s", recovered)
+    computer_engine = state.modules.get("computer")
+    if isinstance(computer_engine, ComputerEngine):
+        interrupted = computer_engine.boot()  # tareas interrumpidas → en pausa
+        if interrupted:
+            logger.info("Tareas del ordenador en pausa tras el reinicio: %s", interrupted)
 
 
 def _shutdown(state: AppState) -> None:
     """Apagado tolerante a fallos: aunque la BD no responda, se cierran las conexiones."""
+    computer_engine = state.modules.get("computer")
+    if isinstance(computer_engine, ComputerEngine):
+        try:
+            computer_engine.close()  # detiene los procesos gestionados y las tareas en curso
+        except Exception:
+            logger.exception("No se pudo cerrar el Computer Engine de forma ordenada")
     mission_engine = state.modules.get("mission_engine")
     if isinstance(mission_engine, MissionEngine):
         try:
@@ -95,6 +109,9 @@ def _shutdown(state: AppState) -> None:
 
 
 def _close_modules(state: AppState) -> None:
+    computer_engine = state.modules.get("computer")
+    if isinstance(computer_engine, ComputerEngine) and not computer_engine.booted:
+        computer_engine.close()  # arranque fallido: solo libera sus hilos
     mission_engine = state.modules.get("mission_engine")
     if isinstance(mission_engine, MissionEngine) and not mission_engine.booted:
         mission_engine.close()  # arranque fallido: solo libera sus hilos
@@ -145,6 +162,14 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
     state.modules.register(
         "mission_engine",
         MissionEngine(state.db, cfg.kernel, audit=audit, router=models, memory=memory_engine),
+    )
+
+    # SECURITY ENGINE (Bloque 12): secretos, validación, amenazas, sandbox, auditoría y sesiones.
+    state.security = SecurityEngine(state.db, audit, sandbox_dir=cfg.kernel.home / "sandbox")
+    # COMPUTER ENGINE (Bloque 11): archivos, comandos, procesos y aplicaciones, protegido por el
+    # Security Engine. Arranca (recupera tareas y procesos) en _startup.
+    state.modules.register(
+        "computer", ComputerEngine(state.db, cfg.kernel, state.security, audit=audit)
     )
 
     @asynccontextmanager
@@ -200,6 +225,7 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
         model_router,
         memory,
         missions,
+        computer,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
 

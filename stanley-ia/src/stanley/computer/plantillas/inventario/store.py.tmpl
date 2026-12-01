@@ -1,0 +1,102 @@
+"""Almacén del inventario: SQLite de la biblioteca estándar, sin dependencias externas."""
+
+from __future__ import annotations
+
+import sqlite3
+import threading
+from typing import Any
+
+MAX_NAME = 120
+
+
+class InventoryError(ValueError):
+    """Dato inválido u operación no permitida (p. ej. stock negativo)."""
+
+
+class NotFoundError(LookupError):
+    """El producto no existe."""
+
+
+class Inventory:
+    def __init__(self, path: str = ":memory:") -> None:
+        self._db = sqlite3.connect(path, check_same_thread=False)
+        self._db.row_factory = sqlite3.Row
+        self._lock = threading.Lock()
+        with self._lock, self._db:
+            self._db.execute(
+                "CREATE TABLE IF NOT EXISTS productos ("
+                " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                " nombre TEXT NOT NULL UNIQUE COLLATE NOCASE,"
+                " categoria TEXT NOT NULL DEFAULT '',"
+                " cantidad INTEGER NOT NULL CHECK (cantidad >= 0),"
+                " precio REAL NOT NULL CHECK (precio >= 0))"
+            )
+
+    def close(self) -> None:
+        self._db.close()
+
+    @staticmethod
+    def _validate(nombre: Any, cantidad: Any, precio: Any) -> tuple[str, int, float]:
+        if not isinstance(nombre, str) or not nombre.strip():
+            raise InventoryError("El nombre es obligatorio")
+        if len(nombre.strip()) > MAX_NAME:
+            raise InventoryError(f"El nombre no puede superar {MAX_NAME} caracteres")
+        if isinstance(cantidad, bool) or not isinstance(cantidad, int) or cantidad < 0:
+            raise InventoryError("La cantidad debe ser un entero mayor o igual que 0")
+        if isinstance(precio, bool) or not isinstance(precio, int | float) or precio < 0:
+            raise InventoryError("El precio debe ser un número mayor o igual que 0")
+        return nombre.strip(), cantidad, float(precio)
+
+    def add(
+        self, nombre: Any, cantidad: Any = 0, precio: Any = 0.0, categoria: Any = ""
+    ) -> dict[str, Any]:
+        name, qty, price = self._validate(nombre, cantidad, precio)
+        category = str(categoria or "").strip()[:60]
+        try:
+            with self._lock, self._db:
+                cursor = self._db.execute(
+                    "INSERT INTO productos (nombre, categoria, cantidad, precio)"
+                    " VALUES (?, ?, ?, ?)",
+                    (name, category, qty, price),
+                )
+        except sqlite3.IntegrityError as exc:
+            raise InventoryError(f"Ya existe un producto llamado «{name}»") from exc
+        return self.get(int(cursor.lastrowid or 0))
+
+    def get(self, product_id: int) -> dict[str, Any]:
+        with self._lock:
+            row = self._db.execute("SELECT * FROM productos WHERE id = ?", (product_id,)).fetchone()
+        if row is None:
+            raise NotFoundError(f"No existe el producto {product_id}")
+        return dict(row)
+
+    def list(self) -> list[dict[str, Any]]:
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM productos ORDER BY nombre").fetchall()
+        return [dict(r) for r in rows]
+
+    def adjust_stock(self, product_id: int, delta: Any) -> dict[str, Any]:
+        if isinstance(delta, bool) or not isinstance(delta, int):
+            raise InventoryError("El ajuste debe ser un número entero")
+        product = self.get(product_id)
+        if product["cantidad"] + delta < 0:
+            raise InventoryError("No hay stock suficiente")
+        with self._lock, self._db:
+            self._db.execute(
+                "UPDATE productos SET cantidad = cantidad + ? WHERE id = ?", (delta, product_id)
+            )
+        return self.get(product_id)
+
+    def delete(self, product_id: int) -> None:
+        self.get(product_id)
+        with self._lock, self._db:
+            self._db.execute("DELETE FROM productos WHERE id = ?", (product_id,))
+
+    def summary(self, low_stock: int = 5) -> dict[str, Any]:
+        products = self.list()
+        return {
+            "productos": len(products),
+            "unidades": sum(p["cantidad"] for p in products),
+            "valor_total": round(sum(p["cantidad"] * p["precio"] for p in products), 2),
+            "stock_bajo": [p["nombre"] for p in products if p["cantidad"] <= low_stock],
+        }

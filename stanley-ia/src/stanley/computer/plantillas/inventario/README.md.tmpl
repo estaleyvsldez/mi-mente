@@ -1,0 +1,32 @@
+# Inventario
+
+Aplicación web de gestión de inventario creada por STANLEY (Computer Engine, Bloque 11).
+
+- Solo usa la biblioteca estándar de Python (sin dependencias externas).
+- Datos en SQLite (`inventario.db`), consultas con parámetros.
+- Escucha solo en `127.0.0.1`.
+
+## Uso
+
+```
+python app.py --port 8080
+```
+
+Abre `http://127.0.0.1:8080`.
+
+## Pruebas
+
+```
+python -m unittest discover -s tests -v
+```
+
+## API
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/health` | Estado |
+| GET | `/api/productos` | Lista de productos |
+| POST | `/api/productos` | Crear (`nombre`, `cantidad`, `precio`, `categoria`) |
+| POST | `/api/productos/<id>/stock` | Ajustar stock (`delta`) |
+| DELETE | `/api/productos/<id>` | Eliminar |
+| GET | `/api/resumen` | Totales y productos con stock bajo |

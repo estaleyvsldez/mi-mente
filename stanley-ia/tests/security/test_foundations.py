@@ -292,3 +292,22 @@ def test_sandbox_describes_isolation_honestly(tmp_path: Path) -> None:
     info = SandboxManager(tmp_path).describe()
     assert info["filesystem_isolation"] is False  # no se afirma lo que no existe
     assert info["network_isolation"] is network_isolation_available()
+
+
+@pytest.mark.skipif(not network_isolation_available(), reason="este sistema no aísla la red")
+def test_sandbox_keeps_loopback_but_not_the_outside(tmp_path: Path) -> None:
+    """Dentro del espacio de red aislado, 127.0.0.1 funciona (pruebas de una app web) y el
+    exterior no existe."""
+    script = _script(
+        tmp_path,
+        "lo.py",
+        "import socket, threading\n"
+        "srv = socket.socket(); srv.bind(('127.0.0.1', 0)); srv.listen(1)\n"
+        "threading.Thread(target=lambda: srv.accept()[0].sendall(b'eco'), daemon=True).start()\n"
+        "print('LOCAL', socket.create_connection(srv.getsockname(), timeout=2).recv(3))\n"
+        "try:\n    socket.create_connection(('1.1.1.1', 53), timeout=2)\n    print('EXTERIOR')\n"
+        "except OSError:\n    print('SIN EXTERIOR')\n",
+    )
+    result = SandboxManager(tmp_path / "sbx").run([sys.executable, str(script)], tmp_path)
+    assert "LOCAL b'eco'" in result.output
+    assert "SIN EXTERIOR" in result.output

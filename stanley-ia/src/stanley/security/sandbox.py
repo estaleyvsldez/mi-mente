@@ -11,9 +11,10 @@ CPU                 ``RLIMIT_CPU``                               Job Object (tie
 Tamaño de archivo   ``RLIMIT_FSIZE``                             no
 Nº de archivos      ``RLIMIT_NOFILE``                            no
 Nº de procesos      no                                           Job Object (procesos activos)
-Red                 espacio de nombres de red vacío              **no** (sin aislamiento de red)
-                    (``unshare -rn``) si el sistema lo permite;
-                    si no, **no** hay aislamiento de red
+Red                 espacio de nombres de red propio             **no** (sin aislamiento de red)
+                    (``unshare -rn``) con solo 127.0.0.1, si el
+                    sistema lo permite; si no, **no** hay
+                    aislamiento de red
 Sistema de          **no hay aislamiento real**: solo se comprueban las rutas de los argumentos,
 archivos            el directorio de trabajo y se usa un directorio temporal propio
 Variables           entorno mínimo: **ninguna** variable ``STANLEY_*`` ni credenciales
@@ -92,7 +93,7 @@ def network_isolation_available() -> bool:
             if sys.platform.startswith("linux") and unshare:
                 try:
                     probe = subprocess.run(  # noqa: S603 - binario del sistema, argumentos fijos
-                        [unshare, "-rn", "--", sys.executable, "-c", "pass"],
+                        [*_netns_prefix(unshare), sys.executable, "-c", "pass"],
                         capture_output=True,
                         timeout=10,
                         check=False,
@@ -101,6 +102,12 @@ def network_isolation_available() -> bool:
                 except (OSError, subprocess.SubprocessError):
                     _network_probe = False
         return _network_probe
+
+
+def _netns_prefix(unshare: str) -> list[str]:
+    """``unshare -rn`` + lanzador que enciende ``lo`` (127.0.0.1 funciona; el exterior, no)."""
+    launcher = Path(__file__).with_name("netns_launch.py")
+    return [unshare, "-rn", "--", sys.executable, "-I", str(launcher)]
 
 
 def _posix_limits(limits: Limits) -> Callable[[], None]:
@@ -289,7 +296,7 @@ class SandboxManager:
             kwargs["preexec_fn"] = _posix_limits(limits)
             isolation["resource_limits"] = "rlimit"
             if not limits.network and network_isolation_available():
-                argv = [shutil.which("unshare") or "unshare", "-rn", "--", *argv]
+                argv = [*_netns_prefix(shutil.which("unshare") or "unshare"), *argv]
                 isolation["network_isolated"] = True
         elif os.name == "nt":
             kwargs["creationflags"] = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)

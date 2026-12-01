@@ -1,0 +1,105 @@
+"""Pruebas de la aplicación de inventario (unittest de la biblioteca estándar)."""
+
+from __future__ import annotations
+
+import json
+import sys
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from app import create_server
+from store import Inventory, InventoryError, NotFoundError
+
+
+class InventoryTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.inv = Inventory()
+
+    def tearDown(self) -> None:
+        self.inv.close()
+
+    def test_add_and_list(self) -> None:
+        self.inv.add("Silla", 3, 25.5, "Muebles")
+        self.inv.add("Mesa", 1, 80)
+        self.assertEqual([p["nombre"] for p in self.inv.list()], ["Mesa", "Silla"])
+
+    def test_validation(self) -> None:
+        for bad in [("", 1, 1), ("X", -1, 1), ("X", 1, -2), ("X", "3", 1), ("X", True, 1)]:
+            with self.assertRaises(InventoryError):
+                self.inv.add(*bad)
+
+    def test_duplicate_name(self) -> None:
+        self.inv.add("Silla")
+        with self.assertRaises(InventoryError):
+            self.inv.add("silla")
+
+    def test_stock_cannot_go_negative(self) -> None:
+        product = self.inv.add("Lápiz", 2, 0.5)
+        self.assertEqual(self.inv.adjust_stock(product["id"], 3)["cantidad"], 5)
+        with self.assertRaises(InventoryError):
+            self.inv.adjust_stock(product["id"], -6)
+
+    def test_delete_and_missing(self) -> None:
+        product = self.inv.add("Goma")
+        self.inv.delete(product["id"])
+        with self.assertRaises(NotFoundError):
+            self.inv.get(product["id"])
+
+    def test_summary(self) -> None:
+        self.inv.add("A", 2, 10)
+        self.inv.add("B", 10, 1.5)
+        summary = self.inv.summary()
+        self.assertEqual(summary["unidades"], 12)
+        self.assertEqual(summary["valor_total"], 35.0)
+        self.assertEqual(summary["stock_bajo"], ["A"])
+
+    def test_sql_injection_is_inert(self) -> None:
+        self.inv.add("x'); DROP TABLE productos; --", 1, 1)
+        self.assertEqual(len(self.inv.list()), 1)
+
+
+class ApiTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.server = create_server(0)
+        self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    def tearDown(self) -> None:
+        self.server.shutdown()
+        self.server.server_close()
+
+    def call(self, method: str, path: str, body: Any = None) -> tuple[int, Any]:
+        data = json.dumps(body).encode() if body is not None else None
+        request = urllib.request.Request(self.base + path, data=data, method=method)
+        request.add_header("Content-Type", "application/json")
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:  # solo 127.0.0.1
+                raw = response.read()
+                return response.status, json.loads(raw) if raw else None
+        except urllib.error.HTTPError as exc:
+            return exc.code, json.loads(exc.read())
+
+    def test_flow(self) -> None:
+        self.assertEqual(self.call("GET", "/api/health"), (200, {"status": "ok"}))
+        status, created = self.call("POST", "/api/productos", {"nombre": "Silla", "cantidad": 4})
+        self.assertEqual(status, 201)
+        status, updated = self.call("POST", f"/api/productos/{created['id']}/stock", {"delta": -1})
+        self.assertEqual((status, updated["cantidad"]), (200, 3))
+        self.assertEqual(self.call("GET", "/api/resumen")[1]["unidades"], 3)
+        self.assertEqual(self.call("DELETE", f"/api/productos/{created['id']}")[0], 204)
+
+    def test_errors(self) -> None:
+        self.assertEqual(self.call("POST", "/api/productos", {"nombre": ""})[0], 400)
+        self.assertEqual(self.call("GET", "/api/productos/999/nada")[0], 404)
+        self.assertEqual(self.call("DELETE", "/api/productos/999")[0], 404)
+
+
+if __name__ == "__main__":
+    unittest.main()

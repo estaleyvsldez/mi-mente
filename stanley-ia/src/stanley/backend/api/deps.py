@@ -13,12 +13,13 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, Query, Request
+from fastapi import Depends, Header, Query, Request
 from sqlalchemy.orm import Session
 
 from stanley.backend.api.state import AppState
 from stanley.backend.repositories import MAX_LIMIT
 from stanley.backend.services.context import RequestContext
+from stanley.kernel.actors import is_human
 
 
 def get_state(request: Request) -> AppState:
@@ -58,3 +59,31 @@ def get_pagination(
 UoW = Annotated[UnitOfWork, Depends(get_uow)]
 Page = Annotated[Pagination, Depends(get_pagination)]
 State = Annotated[AppState, Depends(get_state)]
+
+
+def get_actor(
+    request: Request,
+    declared: Annotated[
+        str | None,
+        Header(alias="X-Stanley-Actor", max_length=100, description="Quién actúa (ver docs)"),
+    ] = None,
+) -> str:
+    """Quién hace la petición.
+
+    * Con sesión iniciada (Bloque 12): **la persona de la sesión**. La cabecera
+      ``X-Stanley-Actor`` solo puede *rebajar* la identidad a un actor no humano (``ai``,
+      ``agent:<id>``…) para marcar que la petición la origina un modelo; nunca suplantar a otra
+      persona ni elevar privilegios.
+    * Sin cuentas configuradas (modo local, solo desde este equipo): la cabecera o ``user``.
+    """
+    name = (declared or "").strip()
+    identity = getattr(request.state, "identity", None)
+    if identity is None:
+        return name or "user"
+    if name and not is_human(name):
+        return name
+    actor: str = identity.actor
+    return actor
+
+
+Actor = Annotated[str, Depends(get_actor)]

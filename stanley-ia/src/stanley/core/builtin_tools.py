@@ -58,6 +58,10 @@ class MissionParams(ToolParams):
     goal: str = Field(min_length=5, max_length=4000)
 
 
+class ComputerParams(ToolParams):
+    objective: str = Field(min_length=3, max_length=2000)
+
+
 class ReportParams(ToolParams):
     run_id: str | None = Field(default=None, max_length=64)
 
@@ -70,6 +74,7 @@ def register_builtin_tools(
         *_cyber_specs(modules),
         *_memory_specs(modules),
         *_mission_specs(modules),
+        *_computer_specs(modules),
     ):
         tools.register(spec)
 
@@ -456,6 +461,52 @@ def _mission_specs(modules: ModuleCoordinator) -> tuple[ToolSpec, ...]:
             20,
             "mission_engine",
             create,
+            available,
+            verify,
+        ),
+    )
+
+
+def _computer_specs(modules: ModuleCoordinator) -> tuple[ToolSpec, ...]:
+    """Puente con el COMPUTER ENGINE (contrato ``ComputerAgent``). CORE solo INICIA la tarea; las
+    autorizaciones de nivel 2 y 3 las sigue pidiendo el Computer Engine a una persona."""
+
+    def available() -> tuple[bool, str]:
+        ok = modules.is_available("computer")
+        return ok, "" if ok else "El Computer Engine no está registrado"
+
+    def start(params: ComputerParams, ctx: ToolContext) -> ToolResult:
+        import json
+
+        from stanley.contracts import ComputerAction
+
+        outcome = modules.computer().execute(
+            ComputerAction("task.start", {"objective": params.objective, "actor": ctx.actor})
+        )
+        if not outcome.ok:
+            raise ToolError(outcome.error or "El Computer Engine rechazó la tarea")
+        data = json.loads(outcome.output)
+        return ToolResult(
+            data,
+            f"Tarea del ordenador {data['task_id']} iniciada ({data['status']}). "
+            "Síguela en /ordenador",
+        )
+
+    def verify(result: ToolResult, params: Any) -> tuple[bool, str]:
+        return bool(result.data.get("task_id")), f"la tarea existe ({result.data.get('status')})"
+
+    return (
+        ToolSpec(
+            "computer.task",
+            "Tarea en el ordenador",
+            "Inicia una tarea del Computer Engine (archivos, comandos, procesos)",
+            ComputerParams,
+            "{task_id, status, steps}",
+            Level.N1,
+            "medium",
+            20,
+            "computer",
+            start,
             available,
             verify,
         ),

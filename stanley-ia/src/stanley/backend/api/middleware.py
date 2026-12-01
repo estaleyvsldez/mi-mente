@@ -34,6 +34,9 @@ PUBLIC_PATHS = frozenset(
         "/ui/memoria.css",
         "/ui/misiones.js",
         "/ui/misiones.css",
+        "/ordenador",
+        "/ui/ordenador.js",
+        "/ui/ordenador.css",
     }
 )
 SECURITY_HEADERS = {

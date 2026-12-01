@@ -48,6 +48,8 @@ stanley = [
     "backend/ui/*.html",
     "backend/ui/*.css",
     "backend/ui/*.js",
+    "computer/plantillas/*/*.tmpl",
+    "computer/plantillas/*/tests/*.tmpl",
 ]
 
 [tool.pytest.ini_options]

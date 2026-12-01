@@ -1,14 +1,21 @@
 """Module Coordinator: consulta el registro REAL de módulos antes de usar cualquiera.
 
 No supone que un módulo exista: si no está registrado (``not_implemented``), lo comunica y CORE no
-lo simula. Hoy el único módulo especializado registrado es ``cyber``.
+lo simula.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from stanley.contracts import MODULES, CyberModule, MissionEngine, MissionMemory, ModuleRegistry
+from stanley.contracts import (
+    MODULES,
+    ComputerAgent,
+    CyberModule,
+    MissionEngine,
+    MissionMemory,
+    ModuleRegistry,
+)
 
 #: Capacidades que aporta cada módulo cuando está disponible (para explicar decisiones).
 MODULE_CAPABILITIES: dict[str, list[str]] = {
@@ -21,7 +28,12 @@ MODULE_CAPABILITIES: dict[str, list[str]] = {
     "memory": ["recordar", "buscar recuerdos", "memoria de proyectos", "contexto histórico"],
     "mission_engine": ["misiones complejas con agentes", "planificación", "revisión"],
     "model_router": ["selección de modelos"],
-    "computer": ["agente de Windows"],
+    "computer": [
+        "archivos y carpetas",
+        "comandos controlados en el sandbox",
+        "procesos gestionados",
+        "aplicaciones del escritorio (con autorización)",
+    ],
 }
 
 
@@ -60,6 +72,12 @@ class ModuleCoordinator:
         module = self.registry.get("mission_engine")
         if not isinstance(module, MissionEngine):
             raise ModuleUnavailable("mission_engine")
+        return module
+
+    def computer(self) -> ComputerAgent:
+        module = self.registry.get("computer")
+        if not isinstance(module, ComputerAgent):
+            raise ModuleUnavailable("computer")
         return module
 
     def cyber(self) -> CyberModule:

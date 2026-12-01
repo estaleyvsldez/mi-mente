@@ -68,6 +68,13 @@ class TaskPlanner:
             "cyber.status": lambda g: self._add(
                 "Postura de seguridad", "cyber.status", {}, module="cyber"
             ),
+            "computer.task": lambda g: self._add(
+                "Iniciar la tarea en el ordenador",
+                "computer.task",
+                {"objective": g.entities["objective"]},
+                module="computer",
+                criteria="La tarea existe en el Computer Engine al consultarla",
+            ),
             "mission.create": lambda g: self._add(
                 "Crear y lanzar la misión",
                 "missions.create",

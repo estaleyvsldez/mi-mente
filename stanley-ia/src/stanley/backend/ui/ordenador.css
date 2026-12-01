@@ -1,0 +1,13 @@
+.s-running, .s-pending, .s-planning { color: var(--accent); }
+.s-completed, .s-ok { color: var(--ok); }
+.s-failed, .s-cancelled, .s-denied { color: var(--danger); }
+.s-waiting_approval, .s-paused, .s-skipped, .s-approval_required, .s-retry, .s-interrupted { color: var(--warn); }
+.logs { white-space: pre-wrap; background: var(--accent-soft); padding: 10px; border-radius: 8px; font-size: .82rem; max-height: 22em; overflow: auto; }
+.table-wrap { overflow-x: auto; }
+table.history { border-collapse: collapse; width: 100%; font-size: .83rem; }
+table.history th, table.history td { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: left; vertical-align: top; }
+table.history td { overflow-wrap: anywhere; max-width: 28em; }
+.step .err { color: var(--danger); white-space: pre-wrap; font-size: .82rem; max-height: 9em; overflow: auto; }
+.result-list { margin: 4px 0; padding-left: 18px; font-size: .88rem; }
+.yes { color: var(--ok); font-weight: 600; } .no { color: var(--danger); font-weight: 600; }
+hr { border: none; border-top: 1px solid var(--line); margin: 18px 0; }

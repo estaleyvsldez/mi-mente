@@ -155,6 +155,20 @@ MISSIONS: list[Rule] = [
         ),
     ),
 ]
+# COMPUTER ENGINE (Bloque 11): acciones en el ordenador. Van DESPUÉS de las sensibles: «borra el
+# archivo…» sigue pidiendo aclaración en CORE (se hace desde /ordenador, con autorización).
+COMPUTER: list[Rule] = [
+    (
+        "computer.task",
+        _has(
+            r"^(en (el|mi) ordenador|ordenador\s*:)",
+            r"\b(crea|construye|desarrolla|haz|monta)\w* (una |la )?aplicacion\b.*\binventario\b",
+            r"^ejecuta (el comando )?[\"'`«“]",
+            r"^crea (una |la )?carpeta\b",
+            r"^abre (el |la )?(editor|navegador|explorador|calculadora)\b",
+        ),
+    ),
+]
 # STANLEY MEMORY (Bloque 9): se comprueban antes que CYBER («recuerda que los logs…» es memoria)
 MEMORY: list[Rule] = [
     (
@@ -229,6 +243,7 @@ GOAL_KINDS = frozenset(
     + [k for k, _, _ in DOMAINS]
     + [k for k, _ in MEMORY]
     + [k for k, _ in MISSIONS]
+    + [k for k, _ in COMPUTER]
     + [k for k, _ in CYBER]
     + [k for k, _ in GENERAL]
 )
@@ -249,6 +264,7 @@ EXPECTED = {
     "cyber.status": "Postura de seguridad actual",
     "knowledge.search": "Entradas de la base de conocimientos de seguridad con su fuente",
     "mission.create": "Misión creada, planificada e iniciada en el Mission Engine",
+    "computer.task": "Tarea creada e iniciada en el Computer Engine",
     "memory.remember": "Recuerdo guardado en STANLEY MEMORY y verificado",
     "memory.search": "Recuerdos relevantes con su origen",
     "memory.project": "Memoria del proyecto: estado, tareas pendientes y recuerdos",
@@ -262,6 +278,7 @@ def _classify(clause: str) -> tuple[str | None, str | None]:
     groups: list[tuple[list[Rule], str | None]] = [
         (MISSIONS, "mission_engine"),
         (SENSITIVE, None),
+        (COMPUTER, "computer"),
         (MEMORY, "memory"),
         (CYBER, "cyber"),
     ]
@@ -293,7 +310,12 @@ _ABOUT = re.compile(r"\b(?:de|del|sobre|acerca de)\s+(.+)$", re.IGNORECASE)
 
 def _assistant_entities(kind: str, clause: str, entities: dict[str, Any]) -> dict[str, Any]:
     """Entidades de las intenciones de misiones (Bloque 10) y memoria (Bloque 9)."""
-    if kind == "mission.create":
+    if kind == "computer.task":
+        objective = re.sub(
+            r"^(en (el|mi) ordenador|ordenador\s*:)\s*,?", "", clause.strip(), flags=re.I
+        )
+        entities["objective"] = objective.strip(" ,:") or None
+    elif kind == "mission.create":
         goal = _MISSION_PREFIX.sub("", clause, count=1).strip(" :,.")
         entities["goal"] = goal if len(goal.split()) >= 2 else None
     elif kind == "memory.remember":
@@ -328,7 +350,7 @@ def _goal_entities(kind: str, clause: str, entities: dict[str, Any]) -> dict[str
             if re.search(r"access|nginx|apache|web", text)
             else "auth"
         )
-    elif kind.startswith(("mission.", "memory.")):
+    elif kind.startswith(("mission.", "memory.", "computer.")):
         entities = _assistant_entities(kind, clause, entities)
     elif kind == "knowledge.search":
         refs = entities.get("references")
@@ -368,6 +390,17 @@ def _missing(goal: Goal) -> str | None:
     return None
 
 
+def _clauses(text: str) -> list[str]:
+    """Frases de la instrucción. Una tarea del ordenador es UN objetivo aunque lleve «y» («crea
+    la aplicación y déjala funcionando»): no se parte (salvo que empiece con una acción sensible).
+    """
+    if any(matches(normalize(text.strip(" ,."))) for _, matches in COMPUTER) and not any(
+        matches(normalize(text)) for _, matches in SENSITIVE
+    ):
+        return [text.strip(" ,.")]
+    return split_clauses(text) or [text]
+
+
 class IntentAnalyzer:
     def __init__(
         self, reasoning: ReasoningCoordinator, is_available: Callable[[str], bool]
@@ -383,7 +416,7 @@ class IntentAnalyzer:
         sensitive: list[str] = []
         unknown: list[str] = []
         source = "rules"
-        for clause in split_clauses(text) or [text]:
+        for clause in _clauses(text):
             kind, module = _classify(clause)
             if kind is None:
                 kind, module, source = self._ask_model(clause, source)
