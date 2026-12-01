@@ -105,6 +105,21 @@ En total, 47 pruebas en `tests/computer/` y 7 de la API.
 4. Las denegaciones en la planificación no quedaban en la auditoría de seguridad.
 5. La prueba dependía del fin de línea de Windows.
 
+**CI de GitHub Actions** (`stanley-ci`, ejecución 46648590384, commit `5fb80c5`): **7/7 trabajos en verde**.
+
+| Trabajo | Resultado |
+|---|---|
+| Ubuntu, Python 3.12 y 3.13 | 604 pasadas, 2 omitidas (las pruebas de red aislada se omiten si el ejecutor no permite `unshare`; en local se ejecutan) |
+| Windows, Python 3.12 y 3.13 | 599 pasadas, 7 omitidas (las propias de POSIX) |
+| Seguridad (pip-audit + detect-secrets) e instalación | En verde |
+
+Antes de este resultado, dos ejecuciones fallaron:
+
+- **daf9b2c:** la prueba del fin de línea de Windows.
+- **8575ffc:** una prueba de tiempo del Bloque 10 en un ejecutor de Windows cargado. Las tareas sí iban en paralelo; ahora la prueba mide el solape real.
+
+Ambas se corrigieron (ver CHANGELOG).
+
 ## 6. Limitaciones pendientes
 
 1. **Sin aislamiento real del sistema de archivos** en el sandbox (solo rutas, directorio de trabajo, entorno y recursos). **Sin aislamiento de red en Windows.**

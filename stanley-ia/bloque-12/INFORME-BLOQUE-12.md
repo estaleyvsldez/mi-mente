@@ -101,6 +101,21 @@ En total: 115 pruebas en `tests/security/` y 29 en `test_security_engine.py`.
 6. La contraseña de una cuenta de servicio se ocultaba en la única respuesta que debía mostrarla.
 7. Una raíz igual al área protegida abría toda el área (validador de rutas).
 
+**CI de GitHub Actions** (`stanley-ci`, ejecución 46648590384, commit `5fb80c5`): **7/7 trabajos en verde**.
+
+| Trabajo | Resultado |
+|---|---|
+| Ubuntu, Python 3.12 y 3.13 | 604 pasadas, 2 omitidas (las pruebas de red aislada se omiten si el ejecutor no permite `unshare`; en local se ejecutan) |
+| Windows, Python 3.12 y 3.13 | 599 pasadas, 7 omitidas (las propias de POSIX) |
+| Seguridad (pip-audit + detect-secrets) e instalación | En verde |
+
+Antes de este resultado, dos ejecuciones fallaron:
+
+- **daf9b2c:** la prueba del fin de línea de Windows.
+- **8575ffc:** una prueba de tiempo del Bloque 10 en un ejecutor de Windows cargado. Las tareas sí iban en paralelo; ahora la prueba mide el solape real.
+
+Ambas se corrigieron (ver CHANGELOG).
+
 ## 6. Vulnerabilidades y límites pendientes
 
 1. **Sandbox:** sin aislamiento del sistema de archivos; sin aislamiento de red en Windows; ventana breve antes del Job Object en Windows.

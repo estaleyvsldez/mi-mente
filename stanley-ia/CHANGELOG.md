@@ -28,6 +28,8 @@
 - **Secrets Manager:** ahora lee la misma configuración que el backend, no `os.environ`.
 - **Contraseña de las cuentas de servicio:** se ocultaba en la única respuesta que debía mostrarla.
 
+- **Prueba de paralelismo de misiones (Bloque 10):** medía el tiempo total en un ejecutor de CI cargado. Ahora mide el solape real de las tareas.
+
 ### Cambiado (compatibilidad)
 - Los clientes de la API deben iniciar sesión.
   - `public_view.auth_required` es siempre `true`; el antiguo significado pasa a `bearer_required`.
