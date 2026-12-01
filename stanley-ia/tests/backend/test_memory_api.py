@@ -7,7 +7,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 
 from stanley.backend.api import create_app
-from tests.backend.conftest import API, MakeSettings, create_project, data
+from tests.backend.conftest import API, MakeSettings, authenticate, create_project, data
 
 M = f"{API}/memory"
 HUMAN = {"X-Stanley-Actor": "Stanley"}
@@ -22,8 +22,10 @@ def remember(client: TestClient, content: str, **extra: Any) -> dict[str, Any]:
 def test_1_2_memory_persists_after_app_restart(make_settings: MakeSettings) -> None:
     settings = make_settings()
     with TestClient(create_app(settings)) as client:
+        authenticate(client)
         saved = remember(client, "Mi objetivo es terminar STANLEY IA este año.")
     with TestClient(create_app(settings)) as client:  # backend nuevo, misma base de datos
+        authenticate(client)  # el propietario y su contraseña también persisten
         again = data(client.get(f"{M}/memories/{saved['memory']['id']}"))
         assert again["content"] == "Mi objetivo es terminar STANLEY IA este año."
         found = data(client.post(f"{M}/search", json={"query": "terminar STANLEY"}))
@@ -57,7 +59,8 @@ def test_api_crud_search_history_and_stats(client: TestClient) -> None:
     # actividad registrada en el registro existente del backend
     activity = data(client.get(f"{API}/activity", params={"entity_id": memory_id}))
     assert {a["action"] for a in activity} == {"create", "update"}
-    assert all(a["actor"] == "memory:Stanley" for a in activity)
+    # Bloque 12: la cabecera dice «Stanley», pero la identidad sale de la sesión (sin suplantación)
+    assert all(a["actor"] == "memory:user" for a in activity)
 
 
 def test_api_permissions_validation_and_deletion(client: TestClient) -> None:
@@ -148,8 +151,10 @@ def test_ui_is_public_but_data_requires_token(make_settings: MakeSettings) -> No
     with TestClient(create_app(make_settings(STANLEY_API_TOKEN=token))) as client:
         assert client.get("/memoria").status_code == 200
         assert client.get(f"{M}/stats").status_code == 401
-        ok = client.get(f"{M}/stats", headers={"Authorization": f"Bearer {token}"})
-        assert ok.status_code == 200
+        client.headers["Authorization"] = f"Bearer {token}"
+        assert client.get(f"{M}/stats").status_code == 401  # token sí, sesión no (Bloque 12)
+        authenticate(client)
+        assert client.get(f"{M}/stats").status_code == 200
 
 
 def test_10_core_uses_memory_end_to_end(client: TestClient) -> None:

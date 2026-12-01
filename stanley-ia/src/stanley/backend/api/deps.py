@@ -61,20 +61,14 @@ Page = Annotated[Pagination, Depends(get_pagination)]
 State = Annotated[AppState, Depends(get_state)]
 
 
-def get_actor(
-    request: Request,
-    declared: Annotated[
-        str | None,
-        Header(alias="X-Stanley-Actor", max_length=100, description="Quién actúa (ver docs)"),
-    ] = None,
-) -> str:
-    """Quién hace la petición.
+def acting(request: Request, declared: str | None) -> str:
+    """Identidad efectiva de quien actúa.
 
-    * Con sesión iniciada (Bloque 12): **la persona de la sesión**. La cabecera
-      ``X-Stanley-Actor`` solo puede *rebajar* la identidad a un actor no humano (``ai``,
-      ``agent:<id>``…) para marcar que la petición la origina un modelo; nunca suplantar a otra
-      persona ni elevar privilegios.
-    * Sin cuentas configuradas (modo local, solo desde este equipo): la cabecera o ``user``.
+    * Con sesión iniciada (Bloque 12): **la persona de la sesión**. Lo que declare el cliente
+      (cabecera ``X-Stanley-Actor`` o campos ``actor``/``approved_by``) solo puede *rebajar* la
+      identidad a un actor no humano (``ai``, ``agent:<id>``…) para marcar que la petición la
+      origina un modelo; nunca suplantar a otra persona ni elevar privilegios.
+    * Sin sesión (solo uso interno, p. ej. pruebas del motor sin API): lo declarado o ``user``.
     """
     name = (declared or "").strip()
     identity = getattr(request.state, "identity", None)
@@ -84,6 +78,16 @@ def get_actor(
         return name
     actor: str = identity.actor
     return actor
+
+
+def get_actor(
+    request: Request,
+    declared: Annotated[
+        str | None,
+        Header(alias="X-Stanley-Actor", max_length=100, description="Ver acting()"),
+    ] = None,
+) -> str:
+    return acting(request, declared)
 
 
 Actor = Annotated[str, Depends(get_actor)]

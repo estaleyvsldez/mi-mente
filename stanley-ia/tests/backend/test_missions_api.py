@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 import tests.missions.extension  # noqa: F401 - plantillas de prueba (esperas reales)
 from stanley.backend.api import create_app
-from tests.backend.conftest import API, MakeSettings, data
+from tests.backend.conftest import API, MakeSettings, authenticate, data
 
 M = f"{API}/missions"
 HUMAN = {"X-Stanley-Actor": "Stanley"}
@@ -144,6 +144,7 @@ def test_core_delegates_missions(client: TestClient, tmp_path: Path) -> None:
 def test_10_application_restart_recovers_mission(make_settings: MakeSettings) -> None:
     settings = make_settings()
     with TestClient(create_app(settings)) as client:
+        authenticate(client)
         mission_id = data(
             client.post(
                 M,
@@ -157,6 +158,7 @@ def test_10_application_restart_recovers_mission(make_settings: MakeSettings) ->
         )["id"]
         time.sleep(0.7)
     with TestClient(create_app(settings)) as client:  # STANLEY arranca de nuevo
+        authenticate(client)
         recovered = data(client.get(f"{M}/{mission_id}"))
         assert recovered["status"] == "PAUSED"
         assert recovered["tasks"][0]["status"] == "COMPLETED"

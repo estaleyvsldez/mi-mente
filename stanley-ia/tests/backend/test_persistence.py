@@ -15,17 +15,19 @@ from stanley.backend.db.models import Project, Task
 from stanley.backend.schemas.projects import ProjectCreate
 from stanley.backend.services.context import RequestContext
 from stanley.backend.services.projects import ProjectService
-from tests.backend.conftest import API, MakeSettings, create_project, data
+from tests.backend.conftest import API, MakeSettings, authenticate, create_project, data
 
 
 def test_data_survives_restart(make_settings: MakeSettings) -> None:
     settings = make_settings()
     with TestClient(create_app(settings)) as first:
+        authenticate(first)
         project = create_project(first, "persistente")
         first.post(f"{API}/projects/{project['id']}/tasks", json={"title": "sobrevivir"})
         first.put(f"{API}/settings/arranques", json={"value": 1})
 
     with TestClient(create_app(settings)) as second:  # nuevo proceso lógico, misma BD
+        authenticate(second)
         again = data(second.get(f"{API}/projects/{project['id']}"))
         assert again == project
         tasks = data(second.get(f"{API}/projects/{project['id']}/tasks"))

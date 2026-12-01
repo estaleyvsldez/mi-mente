@@ -8,6 +8,7 @@ from fastapi import APIRouter, Request
 
 from stanley.backend.api.deps import Page, UoW
 from stanley.backend.api.responses import ok, page
+from stanley.backend.errors import ConflictError
 from stanley.backend.schemas.common import ApiResponse
 from stanley.backend.schemas.users import (
     ProfileRead,
@@ -19,6 +20,11 @@ from stanley.backend.schemas.users import (
 from stanley.backend.services.users import UserService
 
 router = APIRouter(prefix="/users", tags=["usuarios"])
+
+
+def _is_self(request: Request, user_id: str) -> bool:
+    identity = getattr(request.state, "identity", None)
+    return identity is not None and identity.user_id == user_id
 
 
 @router.post("", status_code=201, response_model=ApiResponse[UserRead])
@@ -49,6 +55,10 @@ def get_user(request: Request, uow: UoW, user_id: str) -> ApiResponse[UserRead]:
 def update_user(
     request: Request, uow: UoW, user_id: str, payload: UserUpdate
 ) -> ApiResponse[UserRead]:
+    if _is_self(request, user_id) and (payload.role is not None or payload.is_active is False):
+        raise ConflictError(
+            "No puedes cambiar tu propio rol ni desactivarte (evita perder el acceso)"
+        )
     with uow.transaction() as session:
         data = UserRead.model_validate(UserService(session, uow.ctx).update(user_id, payload))
     return ok(request, data)
@@ -56,6 +66,8 @@ def update_user(
 
 @router.delete("/{user_id}", response_model=ApiResponse[dict[str, Any]])
 def delete_user(request: Request, uow: UoW, user_id: str) -> ApiResponse[dict[str, Any]]:
+    if _is_self(request, user_id):
+        raise ConflictError("No puedes eliminar tu propia cuenta")
     with uow.transaction() as session:
         UserService(session, uow.ctx).delete(user_id)
     return ok(request, {"id": user_id, "deleted": True, "mode": "soft"})

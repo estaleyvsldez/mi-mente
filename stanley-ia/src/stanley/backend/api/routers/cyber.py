@@ -15,7 +15,7 @@ from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import PlainTextResponse
 from pydantic import Field
 
-from stanley.backend.api.deps import State
+from stanley.backend.api.deps import State, acting
 from stanley.backend.api.responses import ok
 from stanley.backend.errors import BackendError, DomainValidationError, NotFoundError
 from stanley.backend.schemas.common import ApiResponse, InputModel
@@ -148,7 +148,7 @@ def run_check(
         payload.check_id,
         payload.target,
         payload.authorization_id,
-        actor=payload.actor,
+        actor=acting(request, payload.actor),
         params=payload.params,
         confirmation_id=payload.confirmation_id,
     )
@@ -163,7 +163,8 @@ def run_check(
 def confirm(
     request: Request, state: State, confirmation_id: str, payload: ConfirmRequest
 ) -> ApiResponse[dict[str, Any]]:
-    return ok(request, _guard(_cyber(state).confirm, confirmation_id, payload.approved_by))
+    approver = acting(request, payload.approved_by)
+    return ok(request, _guard(_cyber(state).confirm, confirmation_id, approver))
 
 
 @router.get("/runs", response_model=ApiResponse[list[dict[str, Any]]])
@@ -203,7 +204,10 @@ def update_finding(
 ) -> ApiResponse[dict[str, Any]]:
     service = _cyber(state)
     return ok(
-        request, _guard(service.set_finding_status, finding_id, payload.status, payload.actor)
+        request,
+        _guard(
+            service.set_finding_status, finding_id, payload.status, acting(request, payload.actor)
+        ),
     )
 
 

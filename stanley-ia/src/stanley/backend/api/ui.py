@@ -1,13 +1,16 @@
 """Interfaz web mínima servida por el backend.
 
 Secciones: **Memoria** (``/memoria``, Bloque 9), **Misiones y agentes** (``/misiones``,
-Bloque 10) y **Ordenador** (``/ordenador``, Bloque 11). El frontend completo (Bloque 6) no se
+Bloque 10), **Ordenador** (``/ordenador``, Bloque 11), **Seguridad** (``/seguridad``) y
+**Acceso** (``/acceso``, Bloque 12). Las páginas no contienen datos: todo se pide a la API con la
+sesión (``sesion.js``). El frontend completo (Bloque 6) no se
 ha construido y aquí no se reconstruye: las páginas son estáticas y obtienen todos los datos de
 la API.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -21,21 +24,30 @@ ASSETS = {
     "misiones.css": "text/css",
     "ordenador.js": "text/javascript",
     "ordenador.css": "text/css",
+    "sesion.js": "text/javascript",
+    "acceso.js": "text/javascript",
+    "seguridad.js": "text/javascript",
+    "seguridad.css": "text/css",
+}
+PAGES = {
+    "/memoria": "memoria.html",
+    "/misiones": "misiones.html",
+    "/ordenador": "ordenador.html",
+    "/acceso": "acceso.html",
+    "/seguridad": "seguridad.html",
 }
 
 
+def _page(filename: str) -> Callable[[], HTMLResponse]:
+    def page() -> HTMLResponse:
+        return HTMLResponse((UI_DIR / filename).read_text(encoding="utf-8"))
+
+    return page
+
+
 def install_ui(app: FastAPI) -> None:
-    @app.get("/memoria", include_in_schema=False)
-    def memory_page() -> HTMLResponse:
-        return HTMLResponse((UI_DIR / "memoria.html").read_text(encoding="utf-8"))
-
-    @app.get("/misiones", include_in_schema=False)
-    def missions_page() -> HTMLResponse:
-        return HTMLResponse((UI_DIR / "misiones.html").read_text(encoding="utf-8"))
-
-    @app.get("/ordenador", include_in_schema=False)
-    def computer_page() -> HTMLResponse:
-        return HTMLResponse((UI_DIR / "ordenador.html").read_text(encoding="utf-8"))
+    for route, filename in PAGES.items():
+        app.add_api_route(route, _page(filename), include_in_schema=False, methods=["GET"])
 
     @app.get("/ui/{name}", include_in_schema=False)
     def asset(name: str) -> Response:

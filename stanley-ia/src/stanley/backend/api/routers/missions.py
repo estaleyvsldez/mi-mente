@@ -1,18 +1,19 @@
 """API del Mission Engine y de los agentes (``/api/v1/missions``, ``/api/v1/agents``).
 
-Quién actúa: cabecera ``X-Stanley-Actor`` (por defecto ``user``). Solo una persona puede
-autorizar o rechazar acciones de nivel 2 y 3 (403 para ``ai``, ``core`` o agentes).
+Quién actúa: la persona de la sesión (Bloque 12; la cabecera ``X-Stanley-Actor`` solo puede
+declarar un actor no humano). Solo una persona puede autorizar o rechazar acciones de nivel 2 y
+3 (403 para ``ai``, ``core`` o agentes).
 """
 
 from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Header, Query, Request
+from fastapi import APIRouter, Query, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import Field
 
-from stanley.backend.api.deps import State
+from stanley.backend.api.deps import Actor, State
 from stanley.backend.api.responses import ok
 from stanley.backend.errors import (
     BackendError,
@@ -25,7 +26,6 @@ from stanley.missions import ApprovalForbidden, MissionEngine, MissionError, Mis
 from stanley.missions.models import MissionCreate
 
 router = APIRouter(tags=["misiones y agentes"])
-Actor = Annotated[str, Header(alias="X-Stanley-Actor", min_length=1, max_length=100)]
 
 
 class ForbiddenError(BackendError):
@@ -66,7 +66,7 @@ def _call(function: Any, *args: Any, validation: bool = False, **kwargs: Any) ->
 
 @router.post("/missions", status_code=201, summary="Crear una misión (planifica y la inicia)")
 def create_mission(
-    body: MissionCreate, request: Request, state: State, actor: Actor = "user"
+    body: MissionCreate, request: Request, state: State, actor: Actor
 ) -> ApiResponse[dict[str, Any]]:
     return ok(request, _call(_engine(state).create, body, actor=actor, validation=True))
 
@@ -100,7 +100,7 @@ def approvals(request: Request, state: State) -> ApiResponse[list[dict[str, Any]
 
 @router.post("/missions/approvals/{approval_id}/approve", summary="Autorizar (solo una persona)")
 def approve(
-    approval_id: str, body: Decision, request: Request, state: State, actor: Actor = "user"
+    approval_id: str, body: Decision, request: Request, state: State, actor: Actor
 ) -> ApiResponse[dict[str, Any]]:
     return ok(
         request,
@@ -117,7 +117,7 @@ def approve(
 
 @router.post("/missions/approvals/{approval_id}/reject", summary="Rechazar (solo una persona)")
 def reject(
-    approval_id: str, body: Decision, request: Request, state: State, actor: Actor = "user"
+    approval_id: str, body: Decision, request: Request, state: State, actor: Actor
 ) -> ApiResponse[dict[str, Any]]:
     return ok(
         request,
@@ -159,7 +159,7 @@ def control(
     action: Literal["start", "pause", "resume", "cancel"],
     request: Request,
     state: State,
-    actor: Actor = "user",
+    actor: Actor,
 ) -> ApiResponse[dict[str, Any]]:
     engine = _engine(state)
     function = {
@@ -173,7 +173,7 @@ def control(
 
 @router.post("/missions/{mission_id}/tasks/{task_key}/retry", summary="Reintentar una tarea")
 def retry(
-    mission_id: str, task_key: str, request: Request, state: State, actor: Actor = "user"
+    mission_id: str, task_key: str, request: Request, state: State, actor: Actor
 ) -> ApiResponse[dict[str, Any]]:
     return ok(request, _call(_engine(state).retry_task, mission_id, task_key, actor=actor))
 

@@ -19,6 +19,7 @@ from stanley import __version__
 from stanley.backend.api.errors import install_error_handlers
 from stanley.backend.api.middleware import install_middleware
 from stanley.backend.api.routers import (
+    auth,
     computer,
     configuration,
     core,
@@ -28,6 +29,7 @@ from stanley.backend.api.routers import (
     model_router,
     projects,
     runs,
+    security,
     system,
     users,
 )
@@ -48,7 +50,7 @@ from stanley.memory.model_bridge import embedder_factory, model_classifier
 from stanley.missions import MissionEngine
 from stanley.router import ModelRouter
 from stanley.router.core_bridge import RouterModelProvider
-from stanley.security import SecurityEngine
+from stanley.security import SecretsManager, SecurityEngine
 
 API_PREFIX = f"/api/{API_VERSION}"
 logger = logging.getLogger("stanley.backend")
@@ -165,7 +167,13 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
     )
 
     # SECURITY ENGINE (Bloque 12): secretos, validación, amenazas, sandbox, auditoría y sesiones.
-    state.security = SecurityEngine(state.db, audit, sandbox_dir=cfg.kernel.home / "sandbox")
+    state.security = SecurityEngine(
+        state.db,
+        audit,
+        sandbox_dir=cfg.kernel.home / "sandbox",
+        policy=cfg.auth,
+        secrets=SecretsManager(cfg.sensitive_env),
+    )
     # COMPUTER ENGINE (Bloque 11): archivos, comandos, procesos y aplicaciones, protegido por el
     # Security Engine. Arranca (recupera tareas y procesos) en _startup.
     state.modules.register(
@@ -203,13 +211,14 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
         max_body_bytes=cfg.max_body_bytes,
         api_token=cfg.api_token,
         audit=state.audit,
+        security=state.security,
     )
     if cfg.cors_origins:
         app.add_middleware(
             CORSMiddleware,
             allow_origins=list(cfg.cors_origins),
             allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-            allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+            allow_headers=["Authorization", "Content-Type", "X-Request-ID", "X-Stanley-Session"],
             allow_credentials=False,
             max_age=600,
         )
@@ -226,6 +235,8 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
         memory,
         missions,
         computer,
+        auth,
+        security,
     ):
         app.include_router(module.router, prefix=API_PREFIX)
 

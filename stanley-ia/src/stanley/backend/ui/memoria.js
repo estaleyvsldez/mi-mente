@@ -52,16 +52,7 @@ function toast(message) {
 }
 
 async function api(path, options = {}) {
-  const headers = { "Content-Type": "application/json", "X-Stanley-Actor": $("actor").value.trim() || "user" };
-  const token = $("token").value.trim();
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const response = await fetch(API + path, { ...options, headers });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const message = body.error ? body.error.message : `HTTP ${response.status}`;
-    throw new Error(message);
-  }
-  return body;
+  return window.StanleySession.raw(path, options); // sesión del Bloque 12
 }
 
 const date = (iso) => (iso ? new Date(iso).toLocaleString("es") : "—");
@@ -298,6 +289,9 @@ function bind() {
   $("edit-cancel").addEventListener("click", () => $("edit").close());
 }
 
-bind();
-loadProjects().catch(() => {});
-refresh();
+window.StanleySession.mount().then((me) => {
+  if (!me) return;
+  bind();
+  loadProjects().catch(() => {});
+  refresh();
+});

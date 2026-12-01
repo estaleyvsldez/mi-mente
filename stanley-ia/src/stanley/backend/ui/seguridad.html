@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STANLEY · Seguridad</title>
+  <link rel="stylesheet" href="/ui/memoria.css">
+  <link rel="stylesheet" href="/ui/misiones.css">
+  <link rel="stylesheet" href="/ui/ordenador.css">
+  <link rel="stylesheet" href="/ui/seguridad.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true">S</span><div><h1>Seguridad</h1><p class="sub">STANLEY IA · sesiones, permisos, auditoría y amenazas</p></div></div>
+    <nav class="sections" aria-label="Secciones"><a href="/ordenador">Ordenador</a><a href="/misiones">Misiones</a><a href="/memoria">Memoria</a><a href="/seguridad" aria-current="page">Seguridad</a></nav>
+    <div class="who" id="who"></div>
+  </header>
+
+  <section class="stats" id="stats" aria-live="polite"></section>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-view="summary" aria-selected="true">Resumen</button>
+    <button role="tab" data-view="events">Auditoría</button>
+    <button role="tab" data-view="sessions">Sesiones</button>
+    <button role="tab" data-view="users">Usuarios y permisos</button>
+    <button role="tab" data-view="scan">Analizar</button>
+    <button role="tab" data-view="account">Mi cuenta</button>
+  </nav>
+
+  <main>
+    <section id="view-summary" class="view"><div id="summary" class="mon-grid"></div></section>
+
+    <section id="view-events" class="view" hidden>
+      <div class="toolbar">
+        <select id="f-event" aria-label="Evento"><option value="">Todos los eventos</option><option>login_ok</option><option>login_failed</option><option>account_locked</option><option>access_denied</option><option>tool_executed</option><option>tool_denied</option><option>threat_detected</option><option>secret_redacted</option><option>approval</option><option>permission_change</option><option>logout</option></select>
+        <select id="f-severity" aria-label="Gravedad"><option value="">Todas las gravedades</option><option>info</option><option>low</option><option>medium</option><option>high</option><option>critical</option></select>
+      </div>
+      <div class="table-wrap"><table class="history"><thead><tr><th>Fecha</th><th>Quién</th><th>Evento</th><th>Módulo</th><th>Operación</th><th>Permiso</th><th>Herramienta</th><th>Resultado</th><th>Gravedad</th><th>Amenaza</th></tr></thead><tbody id="events"></tbody></table></div>
+    </section>
+
+    <section id="view-sessions" class="view" hidden><ul id="sessions" class="cards"></ul></section>
+
+    <section id="view-users" class="view" hidden>
+      <div id="users"></div>
+      <hr>
+      <form id="service-form" class="form">
+        <label>Nueva cuenta de servicio (para un proceso de IA: lee y escribe, nunca ejecuta ni aprueba) <input id="svc-name" pattern="[a-z0-9_.\-]{3,50}" maxlength="50" placeholder="asistente" required></label>
+        <div class="row"><button type="submit">Crear cuenta de servicio</button></div>
+        <p id="svc-result" class="note" hidden></p>
+      </form>
+    </section>
+
+    <section id="view-scan" class="view" hidden>
+      <form id="scan-form" class="form">
+        <label>Texto, comando, ruta o consulta SQL <textarea id="scan-text" rows="4" maxlength="100000" required></textarea></label>
+        <div class="row"><select id="scan-kind" aria-label="Tipo"><option value="text">Texto (inyección de instrucciones, SQL, secretos)</option><option value="command">Comando</option><option value="path">Ruta</option><option value="sql">SQL</option></select><button class="primary" type="submit">Analizar</button></div>
+      </form>
+      <div id="scan-result" aria-live="polite"></div>
+      <p class="note">La detección es por reglas: encuentra patrones conocidos, no todos los ataques posibles. Por eso el contenido externo se trata siempre como dato no confiable, lo detecte o no.</p>
+    </section>
+
+    <section id="view-account" class="view" hidden>
+      <form id="pw-form" class="form">
+        <label>Contraseña actual <input id="pw-current" type="password" required maxlength="256" autocomplete="current-password"></label>
+        <label>Contraseña nueva (mínimo 12) <input id="pw-new" type="password" required minlength="12" maxlength="256" autocomplete="new-password"></label>
+        <div class="row"><button class="primary" type="submit">Cambiar contraseña</button></div>
+        <p class="muted">Al cambiarla se cierran todas tus sesiones.</p>
+      </form>
+    </section>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/ui/sesion.js"></script>
+  <script src="/ui/seguridad.js"></script>
+</body>
+</html>

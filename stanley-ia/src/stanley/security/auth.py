@@ -205,40 +205,50 @@ class AuthManager:
         self, username: str, password: str, *, client: str = "", user_agent: str = ""
     ) -> tuple[str, dict[str, Any]]:
         now = utcnow()
+        failure: AuthError | None = None
+        # El fallo se decide DENTRO de la transacción pero se lanza FUERA: así el contador de
+        # intentos y el bloqueo se guardan (lanzar dentro desharía la transacción).
         with self.db.transaction() as session:
             user = session.scalar(
                 select(User).where(User.username == username, User.deleted_at.is_(None))
             )
             if user is None or not user.password_hash:
                 verify_password(password, self._dummy)  # mismo coste: no revela si existe
-                raise AuthError(GENERIC_LOGIN_ERROR)
-            if user.locked_until is not None and user.locked_until > now:
+                failure = AuthError(GENERIC_LOGIN_ERROR)
+            elif user.locked_until is not None and user.locked_until > now:
                 verify_password(password, self._dummy)
-                raise AuthError("Cuenta bloqueada temporalmente por intentos fallidos", "locked")
-            if not verify_password(password, user.password_hash) or not user.is_active:
+                failure = AuthError(
+                    "Cuenta bloqueada temporalmente por intentos fallidos", "locked"
+                )
+            elif not verify_password(password, user.password_hash) or not user.is_active:
                 user.failed_logins += 1
                 if user.failed_logins >= self.policy.max_failed:
                     user.locked_until = now + timedelta(minutes=self.policy.lockout_minutes)
                     user.failed_logins = 0
-                    raise AuthError(
+                    failure = AuthError(
                         "Cuenta bloqueada temporalmente por intentos fallidos", "locked_now"
                     )
-                raise AuthError(GENERIC_LOGIN_ERROR)
-            user.failed_logins = 0
-            user.locked_until = None
-            user.last_login_at = now
-            token = secrets.token_urlsafe(32)
-            row = AuthSession(
-                user_id=user.id,
-                token_hash=token_hash(token),
-                expires_at=now + timedelta(hours=self.policy.session_hours),
-                last_seen_at=now,
-                client=client[:100],
-                user_agent=user_agent[:200],
-            )
-            session.add(row)
-            session.flush()
-            return token, self._session_view(row, user)
+                else:
+                    failure = AuthError(GENERIC_LOGIN_ERROR)
+            else:
+                user.failed_logins = 0
+                user.locked_until = None
+                user.last_login_at = now
+                token = secrets.token_urlsafe(32)
+                row = AuthSession(
+                    user_id=user.id,
+                    token_hash=token_hash(token),
+                    expires_at=now + timedelta(hours=self.policy.session_hours),
+                    last_seen_at=now,
+                    client=client[:100],
+                    user_agent=user_agent[:200],
+                )
+                session.add(row)
+                session.flush()
+                view = self._session_view(row, user)
+        if failure is not None:
+            raise failure
+        return token, view
 
     def authenticate(self, token: str) -> Identity | None:
         if not token or len(token) > 200:

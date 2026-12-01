@@ -12,7 +12,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Query, Request, Response
 from pydantic import Field
 
-from stanley.backend.api.deps import State
+from stanley.backend.api.deps import State, acting
 from stanley.backend.api.responses import ok
 from stanley.backend.errors import BackendError, ConflictError, NotFoundError
 from stanley.backend.schemas.common import ApiResponse, InputModel
@@ -87,7 +87,7 @@ def submit(
         _core(state).submit,
         payload.instruction,
         session_id=payload.session_id,
-        actor=payload.actor,
+        actor=acting(request, payload.actor),
         auto_run=payload.auto_run,
         wait=payload.wait,
     )
@@ -131,7 +131,7 @@ def run_mission(
 def cancel_mission(
     request: Request, state: State, mission_id: str, payload: CancelRequest
 ) -> ApiResponse[dict[str, Any]]:
-    return ok(request, _call(_core(state).cancel, mission_id, payload.actor))
+    return ok(request, _call(_core(state).cancel, mission_id, acting(request, payload.actor)))
 
 
 @router.post(
@@ -148,7 +148,11 @@ def approve_step(
     payload: ApproveRequest,
 ) -> ApiResponse[dict[str, Any]]:
     mission = _call(
-        _core(state).approve, mission_id, step_id, payload.approved_by, wait=payload.wait
+        _core(state).approve,
+        mission_id,
+        step_id,
+        acting(request, payload.approved_by),
+        wait=payload.wait,
     )
     _status_code(response, mission, created=False)
     return ok(request, mission)

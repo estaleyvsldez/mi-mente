@@ -10,11 +10,8 @@
 <body>
   <header class="top">
     <div class="brand"><span class="logo" aria-hidden="true">S</span><div><h1>Misiones</h1><p class="sub">STANLEY IA · agentes especializados</p></div></div>
-    <nav class="sections" aria-label="Secciones"><a href="/ordenador">Ordenador</a><a href="/misiones" aria-current="page">Misiones</a><a href="/memoria">Memoria</a></nav>
-    <div class="who">
-      <label>Actuar como <input id="actor" value="user" maxlength="100" autocomplete="off"></label>
-      <label class="token">Token <input id="token" type="password" placeholder="solo si la API lo exige" autocomplete="off"></label>
-    </div>
+    <nav class="sections" aria-label="Secciones"><a href="/ordenador">Ordenador</a><a href="/misiones" aria-current="page">Misiones</a><a href="/memoria">Memoria</a><a href="/seguridad">Seguridad</a></nav>
+    <div class="who" id="who"></div>
   </header>
 
   <section class="stats" id="stats" aria-live="polite"></section>
@@ -73,6 +70,7 @@
     </section>
   </main>
   <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/ui/sesion.js"></script>
   <script src="/ui/misiones.js"></script>
 </body>
 </html>

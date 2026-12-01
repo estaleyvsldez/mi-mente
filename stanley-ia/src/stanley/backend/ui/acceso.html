@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STANLEY · Acceso</title>
+  <link rel="stylesheet" href="/ui/memoria.css">
+  <link rel="stylesheet" href="/ui/seguridad.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true">S</span><div><h1>Acceso</h1><p class="sub">STANLEY IA · inicio de sesión</p></div></div>
+  </header>
+  <main class="login-main">
+    <section class="view login" id="login-view" hidden>
+      <h2>Iniciar sesión</h2>
+      <form id="login-form" class="form">
+        <label>Usuario <input id="l-user" required maxlength="50" autocomplete="username"></label>
+        <label>Contraseña <input id="l-pass" type="password" required maxlength="256" autocomplete="current-password"></label>
+        <details><summary>Token de la API (solo si el backend lo exige)</summary>
+          <label>Token <input id="l-bearer" type="password" maxlength="200" autocomplete="off"></label>
+        </details>
+        <button class="primary" type="submit">Entrar</button>
+      </form>
+    </section>
+    <section class="view login" id="setup-view" hidden>
+      <h2>Configurar el propietario</h2>
+      <p class="note">Es la primera vez: crea la cuenta del propietario. Solo se puede hacer desde este mismo equipo y una única vez. La contraseña se guarda únicamente como hash scrypt.</p>
+      <form id="setup-form" class="form">
+        <label>Usuario <input id="s-user" required maxlength="50" pattern="[A-Za-z0-9_.\-]+" autocomplete="username"></label>
+        <label>Nombre visible <input id="s-name" maxlength="100"></label>
+        <label>Contraseña (mínimo 12 caracteres) <input id="s-pass" type="password" required minlength="12" maxlength="256" autocomplete="new-password"></label>
+        <label>Repite la contraseña <input id="s-pass2" type="password" required minlength="12" maxlength="256" autocomplete="new-password"></label>
+        <button class="primary" type="submit">Crear propietario</button>
+      </form>
+    </section>
+    <p id="msg" class="no" role="alert"></p>
+  </main>
+  <script src="/ui/sesion.js"></script>
+  <script src="/ui/acceso.js"></script>
+</body>
+</html>

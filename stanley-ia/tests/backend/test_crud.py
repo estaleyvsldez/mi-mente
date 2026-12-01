@@ -24,7 +24,7 @@ def test_users_and_profiles_crud(client: TestClient) -> None:
 
     assert data(client.delete(f"{API}/users/{user['id']}"))["mode"] == "soft"
     assert client.get(f"{API}/users/{user['id']}").status_code == 404
-    assert data(client.get(f"{API}/users")) == []
+    assert [u["username"] for u in data(client.get(f"{API}/users"))] == ["user"]  # propietario
 
 
 def test_projects_crud_pagination_and_filters(client: TestClient) -> None:

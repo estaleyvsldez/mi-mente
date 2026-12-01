@@ -12,7 +12,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Body, Query, Request, Response
 from pydantic import Field, ValidationError
 
-from stanley.backend.api.deps import State
+from stanley.backend.api.deps import State, acting
 from stanley.backend.api.responses import ok
 from stanley.backend.errors import BackendError, DomainValidationError, NotFoundError
 from stanley.backend.schemas.common import ApiResponse, InputModel
@@ -145,13 +145,14 @@ def budget_approve(
     body: BudgetApproval, request: Request, state: State
 ) -> ApiResponse[dict[str, Any]]:
     rt = _router(state)
+    approver = acting(request, body.approved_by)
     try:
         data = rt.costs.approve_extra(
-            approved_by=body.approved_by, extra_usd=body.extra_usd, period=body.period
+            approved_by=approver, extra_usd=body.extra_usd, period=body.period
         )
     except BudgetApprovalForbidden as exc:
         raise ForbiddenError(str(exc)) from exc
-    rt.audit.append("router.budget.approve", body.approved_by, data)
+    rt.audit.append("router.budget.approve", approver, data)
     return ok(request, data)
 
 

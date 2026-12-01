@@ -99,7 +99,8 @@ _RULES: list[tuple[str, str, str, Level]] = [
     ("GET", r"/computer(/.*)?", "computer", Level.READ),
     ("POST", r"/computer/(plan|commands/check)", "computer", Level.READ),
     ("*", r"/computer(/.*)?", "computer", Level.EXECUTE),
-    ("GET", r"/security/(status|me)", "security", Level.READ),
+    ("GET", r"/security/status", "security", Level.READ),
+    ("POST", r"/security/scan", "security", Level.READ),
     ("*", r"/security(/.*)?", "security", Level.ADMIN),
 ]
 _COMPILED = [(m, re.compile(p + r"/?"), mod, lvl) for m, p, mod, lvl in _RULES]

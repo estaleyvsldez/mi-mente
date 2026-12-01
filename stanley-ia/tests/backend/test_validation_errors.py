@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
 from stanley.backend.api import create_app
-from tests.backend.conftest import API, MakeSettings, create_project, data
+from tests.backend.conftest import API, MakeSettings, authenticate, create_project, data
 
 
 def _error(response: Any) -> dict[str, Any]:
@@ -137,6 +137,7 @@ def test_unhandled_errors_do_not_leak_details(make_settings: MakeSettings) -> No
 
     # raise_server_exceptions=False: lo que recibe un cliente real (el servidor sigue vivo)
     with TestClient(app, raise_server_exceptions=False) as client:
+        authenticate(client)
         response = client.get(f"{API}/_explota")
     assert response.status_code == 500
     assert _error(response) == {

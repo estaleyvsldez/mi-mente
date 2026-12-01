@@ -182,4 +182,5 @@ def test_stanley_config_review(
         "CORS permite orígenes remotos sin HTTPS",
         "Límite de peticiones muy alto",
     ]
-    assert run["inventory"]["backend"]["auth_required"] is False
+    assert run["inventory"]["backend"]["auth_required"] is True  # Bloque 12: sesión obligatoria
+    assert run["inventory"]["backend"]["bearer_required"] is False

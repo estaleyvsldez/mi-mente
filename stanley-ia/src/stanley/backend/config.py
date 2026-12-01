@@ -14,6 +14,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from stanley.kernel import ConfigError, Settings
+from stanley.security.auth import MIN_SCRYPT_N, SCRYPT_N, AuthPolicy
+from stanley.security.secrets import SENSITIVE_NAME
 
 API_VERSION = "v1"
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
@@ -62,6 +64,12 @@ class BackendSettings:
     max_body_bytes: int = 1_048_576
     api_token: str | None = field(default=None, repr=False)
     auto_migrate: bool = True
+    auth: AuthPolicy = field(default_factory=AuthPolicy)
+    # Variables STANLEY_* sensibles de la MISMA fuente que esta configuración (para el Secrets
+    # Manager: ocultarlas en cualquier salida). Nunca se muestran ni se comparan.
+    sensitive_env: Mapping[str, str] = field(
+        default_factory=dict, repr=False, compare=False, hash=False
+    )
 
     @classmethod
     def load(cls, env: Mapping[str, str] | None = None) -> BackendSettings:
@@ -78,6 +86,18 @@ class BackendSettings:
             max_body_bytes=_int(environ, "STANLEY_MAX_BODY_BYTES", 1_048_576, 1024, 50_000_000),
             api_token=environ.get("STANLEY_API_TOKEN") or None,
             auto_migrate=environ.get("STANLEY_AUTO_MIGRATE", "1") not in {"0", "false", "no"},
+            sensitive_env={
+                k: v
+                for k, v in environ.items()
+                if k.startswith("STANLEY_") and SENSITIVE_NAME.search(k)
+            },
+            auth=AuthPolicy(
+                session_hours=_int(environ, "STANLEY_SESSION_HOURS", 12, 1, 168),
+                idle_minutes=_int(environ, "STANLEY_SESSION_IDLE_MINUTES", 60, 1, 1440),
+                max_failed=_int(environ, "STANLEY_LOGIN_MAX_FAILED", 5, 1, 20),
+                lockout_minutes=_int(environ, "STANLEY_LOGIN_LOCKOUT_MINUTES", 15, 1, 1440),
+                scrypt_n=_int(environ, "STANLEY_SCRYPT_N", SCRYPT_N, MIN_SCRYPT_N, 2**20),
+            ),
         )
         settings.validate()
         return settings
@@ -90,6 +110,8 @@ class BackendSettings:
             )
         if self.api_token is not None and len(self.api_token) < 24:
             raise ConfigError("STANLEY_API_TOKEN debe tener al menos 24 caracteres")
+        if self.auth.scrypt_n & (self.auth.scrypt_n - 1):
+            raise ConfigError("STANLEY_SCRYPT_N debe ser una potencia de 2")
         if not self.database_url.startswith(("sqlite", "postgresql")):
             raise ConfigError("STANLEY_DATABASE_URL debe ser sqlite:// o postgresql://")
 
@@ -107,7 +129,8 @@ class BackendSettings:
         return {
             "api_version": API_VERSION,
             "database_engine": "sqlite" if self.is_sqlite else "postgresql",
-            "auth_required": self.api_token is not None,
+            "auth_required": True,  # Bloque 12: sesión obligatoria en la API
+            "bearer_required": self.api_token is not None,
             "rate_limit_per_minute": self.rate_limit_per_minute,
             "cors_origins": list(self.cors_origins),
         }

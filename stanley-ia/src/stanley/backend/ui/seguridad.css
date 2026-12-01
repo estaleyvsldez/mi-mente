@@ -1,0 +1,10 @@
+.login-main { max-width: 480px; margin: 40px auto; padding: 0 16px; }
+.view.login { border-radius: var(--radius); }
+.sev-high, .sev-critical { color: var(--danger); font-weight: 600; }
+.sev-medium { color: var(--warn); }
+.perm-grid { border-collapse: collapse; width: 100%; font-size: .82rem; }
+.perm-grid th, .perm-grid td { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; }
+.perm-grid select { padding: 2px 4px; font-size: .8rem; }
+.override { outline: 2px solid var(--accent); }
+#toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+#toast.show { opacity: 1; }

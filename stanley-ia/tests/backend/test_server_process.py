@@ -82,6 +82,19 @@ def _data(response: httpx.Response, status: int = 200) -> Any:
     return response.json()["data"]
 
 
+def _login(api: httpx.Client) -> str:
+    """Bloque 12: propietario (solo la primera vez, desde 127.0.0.1) e inicio de sesión real."""
+    owner = {
+        "username": "user",
+        "password": "propietario-de-pruebas-2026",  # pragma: allowlist secret
+    }
+    if not _data(api.get("/api/v1/auth/status"))["configured"]:
+        _data(api.post("/api/v1/auth/bootstrap", json=owner), 201)
+    token = str(_data(api.post("/api/v1/auth/login", json=owner))["token"])
+    api.headers["X-Stanley-Session"] = token
+    return token
+
+
 def test_real_server_stores_and_recovers_data_after_restart(tmp_path: Path) -> None:
     port = _free_port()
     env = {
@@ -93,6 +106,8 @@ def test_real_server_stores_and_recovers_data_after_restart(tmp_path: Path) -> N
 
     with running_server(env, port) as api:
         assert _data(api.get("/api/v1/health"))["status"] == "ok"
+        assert api.get("/api/v1/projects").status_code == 401  # sin sesión no hay datos
+        token = _login(api)
         project = _data(
             api.post("/api/v1/projects", json={"slug": "real", "name": "Servidor real"}), 201
         )
@@ -111,6 +126,7 @@ def test_real_server_stores_and_recovers_data_after_restart(tmp_path: Path) -> N
     assert (tmp_path / "real.db").is_file()
 
     with running_server(env, port) as api:  # segundo arranque: nuevo proceso
+        api.headers["X-Stanley-Session"] = token  # la sesión sigue siendo válida tras reiniciar
         assert _data(api.get(f"/api/v1/projects/{project['id']}")) == project
         tasks = _data(api.get(f"/api/v1/projects/{project['id']}/tasks"))
         assert [t["id"] for t in tasks] == [task["id"]]
