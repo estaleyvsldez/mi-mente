@@ -24,7 +24,7 @@ def by_key(task: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 # 1. Lectura de archivos ---------------------------------------------------------------------
 def test_1_read_files(engine: ComputerEngine, run: Run) -> None:
-    (engine.workspace / "notas.txt").write_text("hola STANLEY\n", encoding="utf-8")
+    (engine.workspace / "notas.txt").write_bytes(b"hola STANLEY\n")  # bytes exactos en Windows
     task = run(step("Leer", "files.read", path="notas.txt"))
     assert task["status"] == "completed"
     result = by_key(task)["s1"]["result"]
