@@ -129,6 +129,10 @@ _SENSITIVE = re.compile(
     r"\b(salud|enfermedad|diagnostico|medicamento|medico|terapia|religion|sueldo|salario|"
     r"deuda|direccion de casa|mi casa esta)\b)"
 )
+# Identificadores técnicos (UUID y huellas hexadecimales): no son teléfonos ni datos personales
+_IDENTIFIERS = re.compile(
+    r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\b[0-9a-f]{16,}\b"
+)
 _PASSWORD = re.compile(r"\b(contrasena|password|passwd|pin)\s*(es|:|=)\s*\S+", re.IGNORECASE)
 _QUOTED = re.compile(r'"([^"]{2,60})"|«([^»]{2,60})»')
 _NEGATION = re.compile(r"\b(no|nunca|jamas|ya no|tampoco|ningun|ninguna|not|never)\b")
@@ -228,7 +232,7 @@ def announces_update(text: str) -> bool:
 def assess(text: str, *, has_project: bool = False) -> Assessment:
     norm = normalize(text).strip()
     untrusted = bool(_INJECTION.search(norm))
-    sensitive = bool(_SENSITIVE.search(norm))
+    sensitive = bool(_SENSITIVE.search(_IDENTIFIERS.sub(" ", norm)))
     tokens = words(text)
     entities = sorted({a or b for a, b in _QUOTED.findall(text)})
     if _TRIVIAL.match(norm) or len(tokens) < 3:
