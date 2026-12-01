@@ -1,0 +1,296 @@
+[
+  {
+    "paso": "Sin sesión → /acceso → /desarrollo",
+    "resultado": {
+      "url": "http://127.0.0.1:44477/desarrollo",
+      "sesion": true
+    }
+  },
+  {
+    "paso": "Módulo dev en el registro",
+    "resultado": [
+      {
+        "name": "dev",
+        "description": "STANLEY DEV: ingeniería de software",
+        "contract": "DevService v0.1",
+        "status": "available"
+      }
+    ]
+  },
+  {
+    "paso": "Idea «parecida a Uber» analizada",
+    "resultado": {
+      "estado": "blocked",
+      "motivo": "design_review",
+      "etapas": [
+        "analyze",
+        "design"
+      ],
+      "preguntas": [
+        "tarifa",
+        "pagos",
+        "mapas"
+      ],
+      "notas": [
+        "Análisis por reglas (arquetipos y extracción de entidades)"
+      ]
+    }
+  },
+  {
+    "paso": "Pipeline tras aprobar el diseño",
+    "resultado": {
+      "estado": "completed",
+      "etapas": [
+        "analyze",
+        "design",
+        "plan",
+        "generate",
+        "test",
+        "debug",
+        "review",
+        "verify",
+        "deliver"
+      ],
+      "segundos": 10.6,
+      "entrega": {
+        "commit": "840071dd816d76265a9a615f860195a361f46bfe",
+        "tests": {
+          "ok": true,
+          "tests": 42,
+          "failing": 0,
+          "by_kind": {
+            "unit": {
+              "passed": 35,
+              "failed": 0,
+              "skipped": 0
+            },
+            "integration": {
+              "passed": 3,
+              "failed": 0,
+              "skipped": 0
+            },
+            "e2e": {
+              "passed": 2,
+              "failed": 0,
+              "skipped": 0
+            },
+            "performance": {
+              "passed": 2,
+              "failed": 0,
+              "skipped": 0
+            }
+          },
+          "checks": {
+            "pruebas (unittest)": "passed",
+            "compilación (compileall)": "passed",
+            "lint (ruff)": "passed",
+            "tipos (mypy)": "passed",
+            "JavaScript (node --check)": "passed"
+          },
+          "regressions": [],
+          "fixed": []
+        },
+        "review": {
+          "score": 91,
+          "findings": 18
+        },
+        "issues": 0,
+        "run": "python servidor.py --port 8080",
+        "admin": "python servidor.py --crear-admin correo@ejemplo.com"
+      }
+    }
+  },
+  {
+    "paso": "Ejecuciones registradas",
+    "resultado": [
+      {
+        "tipo": "verify",
+        "estado": "passed",
+        "resumen": {
+          "http": {
+            "/": 200,
+            "/api/meta": 200,
+            "/app.js": 200
+          }
+        }
+      },
+      {
+        "tipo": "review",
+        "estado": "passed",
+        "resumen": {
+          "score": 91
+        }
+      },
+      {
+        "tipo": "test",
+        "estado": "passed",
+        "resumen": {
+          "tests": 42,
+          "failing": 0
+        }
+      }
+    ]
+  },
+  {
+    "paso": "Pruebas tras el cambio con error",
+    "resultado": {
+      "http": 200,
+      "resumen": {
+        "ok": false,
+        "tests": 6,
+        "failing": 6,
+        "by_kind": {
+          "unit": {
+            "passed": 0,
+            "failed": 6,
+            "skipped": 0
+          }
+        },
+        "checks": {
+          "pruebas (unittest)": "failed",
+          "compilación (compileall)": "passed",
+          "lint (ruff)": "failed",
+          "tipos (mypy)": "failed",
+          "JavaScript (node --check)": "passed"
+        }
+      }
+    }
+  },
+  {
+    "paso": "Errores detectados",
+    "resultado": [
+      {
+        "id": 1,
+        "run_id": 6,
+        "test": "unittest.loader._FailedTest.test_auth",
+        "category": "ejecución",
+        "exception": "NameError",
+        "file": "app/servicios.py",
+        "line": 19,
+        "root_cause": "NameError en app/servicios.py:19: name 're' is not defined. Did you forget to import 're'?",
+        "status": "fixed",
+        "fix": "Falta «import re» en app/servicios.py",
+        "commit": "681c9cc30d3e9a06a2bdaff22cc2c158d2ecb186",
+        "ts": "2026-12-01T18:15:29.938347+00:00"
+      }
+    ]
+  },
+  {
+    "paso": "Historial Git",
+    "resultado": [
+      "STANLEY DEV: corrección: Falta «import re» en app/servicios.py",
+      "STANLEY DEV: edición de app/servicios.py por stanley",
+      "STANLEY DEV: generación de Plataforma de viajes (tipo Uber)"
+    ]
+  },
+  {
+    "paso": "Terminal: «rm -rf /»",
+    "resultado": {
+      "http": 403,
+      "respuesta": {
+        "code": "forbidden",
+        "message": "Paso 1 rechazado por seguridad: Comando peligroso: borrado_recursivo",
+        "details": {}
+      }
+    }
+  },
+  {
+    "paso": "Terminal: «git push» (nivel 3)",
+    "resultado": {
+      "http": 200,
+      "respuesta": "waiting_approval"
+    }
+  },
+  {
+    "paso": "Leer fuera del proyecto",
+    "resultado": {
+      "http": 403,
+      "mensaje": "Ruta fuera del proyecto: ../../../../stanley.db"
+    }
+  },
+  {
+    "paso": "Aplicación generada arranca",
+    "resultado": {
+      "url": "http://127.0.0.1:45959"
+    }
+  },
+  {
+    "paso": "CORE → STANLEY DEV",
+    "resultado": {
+      "http": 201,
+      "estado": "COMPLETED",
+      "plan": [
+        "dev.request"
+      ],
+      "respuesta": "Hecho.\n✔ Crear el proyecto de software en STANLEY DEV: Proyecto «Reservas de clases de un gimnasio» creado en STANLEY DEV. Síguelo en /desarrollo\nObjetivo cumplido: 1/1 criterios verificados con evidencias."
+    }
+  },
+  {
+    "paso": "Lectora: listar proyectos",
+    "resultado": 200
+  },
+  {
+    "paso": "Lectora: crear proyecto",
+    "resultado": {
+      "http": 403,
+      "mensaje": "Sin permiso EXECUTE en el módulo dev"
+    }
+  },
+  {
+    "paso": "Lectora: terminal",
+    "resultado": {
+      "http": 403
+    }
+  },
+  {
+    "paso": "Tipo sin generador (videojuego)",
+    "resultado": {
+      "estado": "blocked",
+      "motivo": "no_generator",
+      "mensaje": "«Videojuego» todavía no tiene generador en STANLEY DEV. Tecnologías recomendadas: Godot, Unity o Pygame. Necesitaría: Motor del juego y recursos gráficos. No se genera nada que no se pueda verificar."
+    }
+  },
+  {
+    "paso": "Reinicio del servidor a mitad del pipeline",
+    "resultado": {
+      "antes": [
+        "testing",
+        "test"
+      ],
+      "despues": [
+        "blocked",
+        "interrupted",
+        "test",
+        [
+          "analyze",
+          "design",
+          "plan",
+          "generate",
+          "test"
+        ]
+      ],
+      "mensaje": "Servidor detenido"
+    }
+  },
+  {
+    "paso": "Reanudado",
+    "resultado": {
+      "estado": "completed",
+      "etapas": [
+        "analyze",
+        "design",
+        "plan",
+        "generate",
+        "test",
+        "debug",
+        "review",
+        "verify",
+        "deliver"
+      ]
+    }
+  },
+  {
+    "paso": "Errores de consola del navegador",
+    "resultado": []
+  }
+]
