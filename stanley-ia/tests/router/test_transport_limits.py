@@ -71,7 +71,8 @@ def test_connection_refused() -> None:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     with pytest.raises(TransportError) as err:
-        UrllibTransport().request("GET", f"http://127.0.0.1:{port}/", headers={}, timeout_s=2)
+        # Windows reintenta ~2 s antes de rechazar un puerto cerrado: margen amplio
+        UrllibTransport().request("GET", f"http://127.0.0.1:{port}/", headers={}, timeout_s=10)
     assert err.value.kind == "connection"
 
 
