@@ -1,0 +1,123 @@
+[
+ {
+  "paso": "Sin sesión → /acceso; propietario creado e inicio de sesión",
+  "resultado": {
+   "url": "http://127.0.0.1:33917/ordenador",
+   "token_en_sessionStorage": true
+  }
+ },
+ {
+  "paso": "API sin sesión",
+  "resultado": 401
+ },
+ {
+  "paso": "Tarea «crea una aplicación de gestión de inventario y déjala funcionando»",
+  "resultado": {
+   "estado": "completed",
+   "pasos": {
+    "done": 12,
+    "total": 12,
+    "percent": 100
+   },
+   "url": "http://127.0.0.1:51071",
+   "errores": []
+  }
+ },
+ {
+  "paso": "Salida real de las pruebas de la app",
+  "resultado": "oryTests.test_summary) ... ok\ntest_validation (test_inventario.InventoryTests.test_validation) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 1.022s\n\nOK\n"
+ },
+ {
+  "paso": "La app creada responde en el navegador y guarda un producto",
+  "resultado": {
+   "productos": 1,
+   "unidades": 4,
+   "valor_total": 359.6,
+   "stock_bajo": [
+    "Silla de oficina"
+   ]
+  }
+ },
+ {
+  "paso": "Comprobar «rm -rf /»",
+  "resultado": "Comando peligroso: borrado_recursivo"
+ },
+ {
+  "paso": "Crear una tarea con «sudo shutdown -h now»",
+  "resultado": {
+   "http": 422,
+   "mensaje": "Paso 1 rechazado por seguridad: Comando peligroso: apagado, escalada"
+  }
+ },
+ {
+  "paso": "Cuenta de servicio (IA) con sesión intenta aprobar",
+  "resultado": {
+   "http": 403,
+   "mensaje": "Sin permiso EXECUTE en el módulo computer"
+  }
+ },
+ {
+  "paso": "Persona confirma «CONFIRMO files.delete»",
+  "resultado": "completed"
+ },
+ {
+  "paso": "Cuenta de servicio creada",
+  "resultado": {
+   "actor": "service:asistente",
+   "password_visible_una_vez": true
+  }
+ },
+ {
+  "paso": "Inyección guardada en memoria",
+  "resultado": {
+   "marcada": true,
+   "etiquetas": [
+    "amenaza-inyeccion"
+   ]
+  }
+ },
+ {
+  "paso": "Respuesta con una clave real del entorno",
+  "resultado": {
+   "http": 201,
+   "descripcion_devuelta": "clave ***"
+  }
+ },
+ {
+  "paso": "Vera (lectora) intenta ejecutar",
+  "resultado": "Sin permiso EXECUTE en el módulo computer"
+ },
+ {
+  "paso": "3 intentos fallidos",
+  "resultado": "Cuenta bloqueada temporalmente por intentos fallidos"
+ },
+ {
+  "paso": "Eventos de seguridad registrados",
+  "resultado": {
+   "secret_redacted": 2,
+   "account_locked": 1,
+   "login_failed": 2,
+   "access_denied": 3,
+   "login_ok": 3,
+   "threat_detected": 1,
+   "password_set": 1,
+   "tool_executed": 14,
+   "approval": 1,
+   "service_account": 1,
+   "tool_denied": 1,
+   "bootstrap": 1
+  }
+ },
+ {
+  "paso": "Clave presente en registro del servidor o auditoría",
+  "resultado": false
+ },
+ {
+  "paso": "Errores de consola del navegador",
+  "resultado": []
+ },
+ {
+  "paso": "Procesos del inventario tras parar el backend",
+  "resultado": "ninguno"
+ }
+]

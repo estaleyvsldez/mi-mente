@@ -180,14 +180,14 @@ async function loadHistory() {
 async function loadSystem() {
   const st = await api("/computer/status");
   const sb = st.sandbox;
-  const section = (title, ...items) => el("section", {}, el("h3", {}, title), el("ul", {}, items.flat().map((i) => el("li", {}, i))));
+  const section = (title, lines) => el("section", {}, el("h3", {}, title), el("ul", {}, lines.map((line) => el("li", {}, line))));
   fill($("system"),
-    section("Sandbox (aislamiento real comprobado)",
+    section("Sandbox (aislamiento real comprobado)", [
       ["Límites de recursos: ", sb.resources], ["Red aislada en comandos: ", yesno(sb.network_isolation)],
-      ["Sistema de archivos aislado: ", yesno(sb.filesystem_isolation)], sb.filesystem_note, `Entorno: ${sb.env}`),
+      ["Sistema de archivos aislado: ", yesno(sb.filesystem_isolation)], sb.filesystem_note, `Entorno: ${sb.env}`]),
     section("Carpetas autorizadas", st.roots),
     section("Aplicaciones", st.applications.map((a) => [`${a.name}: `, yesno(a.available), a.reason ? ` (${a.reason})` : ""])),
-    section("Pantalla", ["Captura: ", yesno(st.screen.capture_available)], st.screen.reason || `Método: ${st.screen.method}`, st.screen.pending),
+    section("Pantalla", [["Captura: ", yesno(st.screen.capture_available)], st.screen.reason || `Método: ${st.screen.method}`, st.screen.pending]),
     section("Acciones", st.actions),
     section("Dependencias autorizadas", st.authorized_packages.length ? st.authorized_packages : ["ninguna (instalar pide autorización)"]));
 }

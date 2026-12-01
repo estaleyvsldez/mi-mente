@@ -10,4 +10,4 @@ Bloque 9: STANLEY MEMORY (stanley.memory): memoria persistente, organizada y sel
 Bloque 10: MISSION ENGINE (stanley.missions): misiones complejas con agentes especializados.
 """
 
-__version__ = "0.9.0"
+__version__ = "0.11.0"

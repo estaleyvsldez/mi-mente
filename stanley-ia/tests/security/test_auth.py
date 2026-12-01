@@ -194,6 +194,8 @@ def test_service_accounts_can_never_execute_or_administer(db: Database, auth: Au
         ("POST", "/memory/search", "memory", Level.READ),
         ("DELETE", "/memory/memories/x", "memory", Level.WRITE),
         ("POST", "/router/budget/approve", "model_router", Level.ADMIN),
+        ("GET", "/auth/me", "system", Level.READ),  # cualquier usuario: su propia sesión
+        ("POST", "/auth/logout", "system", Level.READ),
         ("GET", "/ruta/desconocida", "security", Level.ADMIN),  # cerrado por defecto
     ],
 )

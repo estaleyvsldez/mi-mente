@@ -1,6 +1,6 @@
 # Documentación de la API — STANLEY IA backend
 
-**Versión de la API:** `v1` · **Paquete:** 0.9.0 · **Base:** `http://127.0.0.1:8765/api/v1`
+**Versión de la API:** `v1` · **Paquete:** 0.11.0 · **Base:** `http://127.0.0.1:8765/api/v1`
 
 La documentación interactiva se genera sola desde el código:
 - **Swagger UI:** `http://127.0.0.1:8765/api/docs`
@@ -65,7 +65,8 @@ Ctrl+C hace una **parada ordenada**: registra el evento `shutdown` en la base de
 - **Paginación:** `?limit=` (1–200, 50 por defecto) y `?offset=` (0 o más).
 
 ### Autenticación
-- **Por defecto no hay token**, pero la API solo escucha en `127.0.0.1`, es decir, solo es accesible desde el propio equipo.
+- **Desde el Bloque 12, toda ruta de `/api` exige una sesión**: `POST /api/v1/auth/login` → cabecera `X-Stanley-Session: <token>`. Públicas: `/api`, `/api/v1/health`, `/api/v1/auth/{status,login,bootstrap}` y la documentación. Además, cada ruta exige un nivel (READ/WRITE/EXECUTE/ADMIN) en su módulo: 401 sin sesión, 403 sin nivel. Ver [docs/security/SECURITY_ENGINE.md](docs/security/SECURITY_ENGINE.md).
+- La API solo escucha en `127.0.0.1` por defecto.
 - Si defines `STANLEY_API_TOKEN` (mínimo 24 caracteres, en `.env`), todas las rutas salvo `/api` y `/api/v1/health` exigen `Authorization: Bearer <token>`. Cada fallo queda en la auditoría del núcleo, sin el token.
 - **Escuchar en otra interfaz** (por ejemplo, `0.0.0.0`) **sin token está prohibido**: el backend no arranca.
 
@@ -223,3 +224,14 @@ El Model Router ofrece además vectores (embeddings) para la memoria mediante `M
 - agentes: ver y configurar.
 
 Interfaz web: `GET /misiones`. Referencia: [docs/missions/MISSION_ENGINE.md](docs/missions/MISSION_ENGINE.md).
+
+## 12. COMPUTER ENGINE (`/api/v1/computer`)
+
+18 endpoints: estado y capacidades, catálogo de acciones, tareas (crear, listar, detalle, iniciar, pausar, reanudar, cancelar), autorizaciones (listar, autorizar, rechazar; **403** si no es una persona), historial de actividad, procesos (listar, registro, detener), archivos y comprobación de comandos. Interfaz web: `GET /ordenador`. Referencia: [docs/computer/COMPUTER_ENGINE.md](docs/computer/COMPUTER_ENGINE.md).
+
+## 13. SECURITY ENGINE (`/api/v1/auth`, `/api/v1/security`)
+
+- `auth`: estado, primer propietario (solo local), inicio y cierre de sesión, identidad y cambio de contraseña.
+- `security`: monitor, auditoría, sesiones, usuarios y permisos, contraseñas, desbloqueo, cuentas de servicio y análisis de amenazas.
+
+Interfaz web: `GET /acceso` y `GET /seguridad`. Referencia: [docs/security/SECURITY_ENGINE.md](docs/security/SECURITY_ENGINE.md).

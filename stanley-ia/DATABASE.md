@@ -20,7 +20,7 @@ SQLite se configura en cada conexión con:
 
 > **Sobre el núcleo:** `~/.stanley/stanley.db` (el `DocumentStore` del Bloque 3, con las instantáneas de herramientas) es **otra base de datos** que gestiona el núcleo. Se mantienen separadas por ahora para no mezclar migraciones. Con PostgreSQL convivirán en la misma base de datos (ver la sección 8).
 
-## 2. Tablas (21 + `alembic_version` + índice `memory_fts`)
+## 2. Tablas (28 + `alembic_version` + índice `memory_fts`)
 
 ```mermaid
 erDiagram
@@ -57,6 +57,13 @@ erDiagram
 | `mission_runs` (Bloque 10) | Cada intento: estado, tiempos, modelo, tokens, error | `id` | FK `CASCADE` |
 | `mission_events` (Bloque 10) | Historial de la misión | `id` | FK `CASCADE` |
 | `mission_approvals` (Bloque 10) | Autorizaciones de nivel 2/3: explicación, estado, caducidad, quién decidió, uso único | `id` (UUID) | FK `CASCADE` |
+| `computer_tasks` (Bloque 11) | Tareas del ordenador: objetivo, pasos (JSON), herramientas, permisos, estado, resultado, errores, límite | `id` (UUID) | — |
+| `computer_actions` (Bloque 11) | Registro de actividad: solicitado, ejecutado, herramienta, nivel, resultado, error, duración, amenazas | `id` | FK `CASCADE` |
+| `computer_approvals` (Bloque 11) | Autorizaciones de nivel 2/3, ligadas a los parámetros, un solo uso, caducidad | `id` (UUID) | FK `CASCADE` |
+| `computer_processes` (Bloque 11) | Procesos gestionados: orden, PID, puerto, estado, registro | `id` (UUID) | FK `SET NULL` |
+| `auth_sessions` (Bloque 12) | Sesiones: **solo el SHA-256 del token**, caducidad, última actividad, revocación | `id` (UUID) | FK a `users` (`CASCADE`) |
+| `user_permissions` (Bloque 12) | Nivel concedido a un usuario en un módulo | `id` | `(user_id, module)` único |
+| `security_events` (Bloque 12) | Auditoría de seguridad sin secretos | `id` | — |
 | `memory_fts` (Bloque 9, solo SQLite) | Índice FTS5 de palabras clave (`unicode61`, sin diacríticos) | `memory_id` | Lo mantiene el servicio en la misma transacción |
 
 Decisiones de diseño:
@@ -64,6 +71,7 @@ Decisiones de diseño:
 - **Fechas en UTC con zona:** tipo `UTCDateTime`, porque SQLite no guarda zonas; se normaliza al escribir y al leer.
 - **Enums como texto + CHECK:** portables; la base de datos rechaza valores inválidos aunque se salte la API.
 - **Convención de nombres** de restricciones (`pk_`, `fk_`, `uq_`, `ck_`, `ix_`): migraciones deterministas.
+- **`users` (Bloque 12):** `password_hash` (scrypt; nunca la contraseña), `is_service`, `failed_logins`, `locked_until`, `last_login_at`, `password_changed_at` (migración `0005_seguridad`).
 - **La memoria (Bloque 9) usa esta misma base de datos** (migración `0002_memoria`): no hay bases paralelas. Su configuración está en `system_settings` (clave `memory`). Ver [docs/memory/MEMORY_ARCHITECTURE.md](docs/memory/MEMORY_ARCHITECTURE.md).
 
 ## 3. Operaciones de persistencia

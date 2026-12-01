@@ -144,6 +144,8 @@ def test_4_read_write_execute_admin(client: TestClient) -> None:
     v = login(client, "vera", "clave-de-vera-1234")
     m = login(client, "mario", "clave-de-mario-123")
     project = {"slug": "p1", "name": "P1"}
+    # cualquier usuario gestiona SU sesión (las páginas la necesitan para cargar)
+    assert data(client.get(f"{API}/auth/me", headers=v))["role"] == "viewer"
     # READ
     assert client.get(f"{API}/projects", headers=v).status_code == 200
     # WRITE: el lector no, el miembro sí
@@ -382,3 +384,26 @@ def test_14_previous_blocks_work_behind_the_security_engine(client: TestClient) 
     for page in ("/memoria", "/misiones", "/ordenador", "/seguridad", "/acceso"):
         assert client.get(page).status_code == 200, page
     assert sys.version_info >= (3, 12)
+
+
+def test_every_api_route_has_an_explicit_permission(client: TestClient) -> None:
+    """Ninguna ruta real cae en el «cerrado por defecto» por olvido (solo /security es ADMIN)."""
+    from stanley.security import Level, route_permission
+
+    paths = client.app.openapi()["paths"]  # type: ignore[attr-defined]
+    fallback = [
+        (method.upper(), path)
+        for path, item in paths.items()
+        if path.startswith("/api/v1/") and not path.startswith("/api/v1/security")
+        for method in item
+        if route_permission(method.upper(), path.removeprefix("/api/v1"))
+        == ("security", Level.ADMIN)
+    ]
+    assert fallback == []
+
+
+def test_member_and_viewer_can_read_status(client: TestClient) -> None:
+    make_user(client, "vera", "viewer", "clave-de-vera-1234")
+    v = login(client, "vera", "clave-de-vera-1234")
+    for path in ("/status", "/version", "/model-configs"):
+        assert client.get(f"{API}{path}", headers=v).status_code == 200, path

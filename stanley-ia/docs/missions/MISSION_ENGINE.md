@@ -1,6 +1,6 @@
 # MISSION ENGINE — Arquitectura
 
-**Versión:** STANLEY 0.9.0 · **Paquete:** `stanley.missions` · **API:** `/api/v1/missions`, `/api/v1/agents` · **Interfaz:** `/misiones` · **Contrato:** `MissionEngine` (sin cambios)
+**Versión:** STANLEY 0.9.0 (sin cambios funcionales en 0.11.0; desde el Bloque 12 la identidad sale de la sesión) · **Paquete:** `stanley.missions` · **API:** `/api/v1/missions`, `/api/v1/agents` · **Interfaz:** `/misiones` · **Contrato:** `MissionEngine` (sin cambios)
 
 El Mission Engine recibe objetivos complejos en lenguaje natural y los resuelve con agentes especializados:
 - los convierte en un **plan** con dependencias, criterios de aceptación y riesgos;

@@ -61,8 +61,18 @@ ROLE_DEFAULTS: dict[str, dict[str, Level]] = {
 # (método o "*", expresión de la ruta tras /api/v1, módulo, nivel). Gana la PRIMERA coincidencia.
 _RULES: list[tuple[str, str, str, Level]] = [
     ("GET", r"/health", "system", Level.READ),
-    ("*", r"/auth/.*", "security", Level.READ),  # la propia ruta valida la sesión
-    ("GET", r"/(system|modules|capabilities|stats|activity|events)(/.*)?", "system", Level.READ),
+    # Rutas de la propia sesión (quién soy, cerrar sesión, cambiar MI contraseña): cualquier
+    # usuario autenticado. Todos los roles tienen READ en «system».
+    ("*", r"/auth/(me|logout|password)", "system", Level.READ),
+    ("*", r"/auth/(status|login|bootstrap)", "system", Level.READ),  # públicas (sin sesión)
+    (
+        "GET",
+        r"/(system|modules|capabilities|stats|activity|events|version|status)(/.*)?",
+        "system",
+        Level.READ,
+    ),
+    ("GET", r"/model-configs(/.*)?", "configuration", Level.READ),
+    ("*", r"/model-configs(/.*)?", "configuration", Level.ADMIN),
     ("GET", r"/users(/.*)?", "users", Level.READ),
     ("*", r"/users(/.*)?", "users", Level.ADMIN),
     ("GET", r"/projects(/.*)?", "projects", Level.READ),

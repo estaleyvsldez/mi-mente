@@ -39,14 +39,14 @@ async function loadSummary() {
     card(st.auth.active_sessions, "sesiones activas"), card(d.login_failed, "inicios fallidos (24 h)"),
     card(st.auth.locked_accounts.length, "cuentas bloqueadas"), card(d.access_denied, "accesos denegados (24 h)"),
     card(d.tool_denied, "acciones rechazadas (24 h)"), card(d.threats_detected, "amenazas detectadas (24 h)"));
-  const section = (title, ...items) => el("section", {}, el("h3", {}, title), el("ul", {}, items.flat().map((i) => el("li", {}, i))));
+  const section = (title, lines) => el("section", {}, el("h3", {}, title), el("ul", {}, lines.map((line) => el("li", {}, line))));
   const p = st.auth.policy;
   fill($("summary"),
-    section("Autenticación", `Contraseñas: hash ${p.password_hash}`, `Sesión: ${p.session_hours} h máximo, ${p.idle_minutes} min de inactividad`,
-      `Bloqueo: ${p.max_failed} intentos → ${p.lockout_minutes} min`, st.auth.locked_accounts.map((a) => `Bloqueada: ${a.username} hasta ${date(a.locked_until)}`)),
+    section("Autenticación", [`Contraseñas: hash ${p.password_hash}`, `Sesión: ${p.session_hours} h máximo, ${p.idle_minutes} min de inactividad`,
+      `Bloqueo: ${p.max_failed} intentos → ${p.lockout_minutes} min`, ...st.auth.locked_accounts.map((a) => `Bloqueada: ${a.username} hasta ${date(a.locked_until)}`)]),
     section("Amenazas por tipo (24 h)", Object.keys(d.threats_by_category).length ? Object.entries(d.threats_by_category).map(([k, v]) => `${k}: ${v}`) : ["ninguna"]),
-    section("Sandbox (aislamiento comprobado)", ["Límites de recursos: ", st.sandbox.resources], ["Red aislada: ", yesno(st.sandbox.network_isolation)],
-      ["Sistema de archivos aislado: ", yesno(st.sandbox.filesystem_isolation)], st.sandbox.filesystem_note),
+    section("Sandbox (aislamiento comprobado)", [["Límites de recursos: ", st.sandbox.resources], ["Red aislada: ", yesno(st.sandbox.network_isolation)],
+      ["Sistema de archivos aislado: ", yesno(st.sandbox.filesystem_isolation)], st.sandbox.filesystem_note]),
     section("Secretos configurados (solo nombres)", st.secrets.length ? st.secrets.map((s) => [`${s.name}: `, yesno(s.configured)]) : ["ninguno"]),
     section("Últimos eventos", st.recent.map((e) => `${date(e.ts)} · ${e.actor} · ${e.event} · ${e.result}`)));
 }

@@ -1,5 +1,63 @@
 # Registro de cambios
 
+## [0.11.0] — 2026-12-01 · Bloque 12: SECURITY ENGINE
+
+### Añadido
+- **`stanley.security`**, con sus componentes:
+  - Authentication Manager: scrypt, sesiones con hash del token, caducidad absoluta y por inactividad, bloqueo por intentos, mensajes genéricos;
+  - Permission System: READ/WRITE/EXECUTE/ADMIN por módulo, roles y concesiones;
+  - Secrets Manager: inventario sin valores y ocultación global, también en `logging`;
+  - Input/Output Validator, Command Policy y Threat Detector (7 categorías);
+  - Audit Logger: `security_events` + auditoría del núcleo;
+  - Sandbox Manager: rlimits, red aislada real con `unshare` cuando el sistema lo permite, Job Objects en Windows, entorno sin secretos y limpieza;
+  - ToolGuard y Security Monitor.
+- **Migración `0005_seguridad`:** columnas de autenticación en `users`; tablas `auth_sessions`, `user_permissions` y `security_events`.
+- **La API exige sesión** (`X-Stanley-Session`) y el nivel del módulo en cada ruta, que está cerrada por defecto.
+  - La identidad sale de la sesión: `X-Stanley-Actor` y los campos `actor`/`approved_by` solo pueden declarar un actor no humano.
+  - Las cuentas de servicio (IA) nunca ejecutan, aprueban ni administran.
+- **Output Validator:** ninguna respuesta JSON sale con secretos.
+- **Detección de inyección de instrucciones** en lo que entra en la memoria.
+- **API** `/api/v1/auth` y `/api/v1/security`; **CLI** `stanley security bootstrap|set-password|unlock|status`.
+- **Interfaz:** páginas `/acceso` y `/seguridad`; sesión compartida (`sesion.js`) en Memoria, Misiones y Ordenador, sin el campo libre «Actuar como».
+- **Identidad de actores centralizada** en `stanley.kernel.actors`: sustituye a 5 listas distintas de «actores IA».
+
+### Corregido
+- **Bloqueo por intentos:** se deshacía al lanzar el error dentro de la transacción, así que el bloqueo nunca se activaba.
+- **Rutas `/auth/me|logout|password`:** exigían el módulo `security`, de modo que un usuario sin ese permiso no podía cargar ninguna página.
+- **Comprobación de sesión con la base de datos caída:** ahora responde 503, no 500.
+- **Secrets Manager:** ahora lee la misma configuración que el backend, no `os.environ`.
+- **Contraseña de las cuentas de servicio:** se ocultaba en la única respuesta que debía mostrarla.
+
+### Cambiado (compatibilidad)
+- Los clientes de la API deben iniciar sesión.
+  - `public_view.auth_required` es siempre `true`; el antiguo significado pasa a `bearer_required`.
+  - Las pruebas usan un propietario de prueba (`user`).
+
+## [0.10.0] — 2026-12-01 · Bloque 11: COMPUTER ENGINE
+
+### Añadido
+- **`stanley.computer`**, con sus componentes:
+  - Computer Controller y Execution Monitor;
+  - File, Terminal, Process y Application Manager;
+  - Screen Analyzer;
+  - Action Executor (12 acciones) y Error Handler.
+- Tareas con pasos, herramientas, permisos, estado (`pending/planning/running/waiting_approval/paused/completed/failed/cancelled`), resultado, errores y registro.
+- **Riesgo y autorización:**
+  - niveles 1/2/3 (nivel 3 con `CONFIRMO <acción>`);
+  - autorizaciones de un solo uso, ligadas a los parámetros y con caducidad;
+  - tiempo límite, cancelación inmediata, pausa, reintentos con corrección determinista y recuperación tras reinicio.
+- **Migración `0004_ordenador`:** tablas `computer_tasks`, `computer_actions` (registro de actividad), `computer_approvals` y `computer_processes`.
+- **Ejemplo del enunciado:** «crea una aplicación de gestión de inventario y déjala funcionando» → código, 9 pruebas reales ejecutadas en el sandbox, arranque, verificación de la API y la aplicación en marcha.
+- **Integración:**
+  - contrato `ComputerAgent`;
+  - herramienta, agente y tipo de misión «ordenador» en el Mission Engine;
+  - intención y herramienta `computer.task` en CORE.
+- **API** `/api/v1/computer` (18 endpoints) y **página `/ordenador`** en la interfaz existente.
+
+### Corregido
+- La sustitución `${…}` alteraba el contenido de los archivos generados (JavaScript con plantillas). El contenido es ahora literal.
+- Dentro del espacio de red aislado, 127.0.0.1 no funcionaba (`lo` apagada) y fallaban las pruebas de la aplicación generada. Un lanzador enciende `lo`; el exterior sigue sin red.
+
 ## [0.9.0] — 2026-12-01 · Bloque 10: MISSION ENGINE y sistema multiagente
 
 ### Añadido

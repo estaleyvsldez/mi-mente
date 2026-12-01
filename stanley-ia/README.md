@@ -83,6 +83,21 @@ Bloque 10: **MISSION ENGINE** (`stanley.missions`), misiones complejas con agent
 
 Ver [`docs/missions/MISSION_ENGINE.md`](docs/missions/MISSION_ENGINE.md) y [`bloque-10/INFORME-BLOQUE-10.md`](bloque-10/INFORME-BLOQUE-10.md).
 
+Bloque 11: **COMPUTER ENGINE** (`stanley.computer`), STANLEY trabajando en el ordenador.
+- Archivos y carpetas, comandos sin shell en un sandbox, procesos gestionados, aplicaciones y captura de pantalla (cuando hay escritorio).
+- Lo de bajo riesgo se ejecuta solo; borrar, configuraciones críticas, red y escritorio esperan tu autorización. Registro de actividad completo.
+- Ejemplo real: «crea una aplicación de gestión de inventario y déjala funcionando», con sus pruebas ejecutadas y la aplicación respondiendo.
+- API `/api/v1/computer` y sección **Ordenador** en `http://127.0.0.1:8765/ordenador`.
+
+Ver [`docs/computer/COMPUTER_ENGINE.md`](docs/computer/COMPUTER_ENGINE.md) y [`bloque-11/INFORME-BLOQUE-11.md`](bloque-11/INFORME-BLOQUE-11.md).
+
+Bloque 12: **SECURITY ENGINE** (`stanley.security`).
+- Inicio de sesión obligatorio (contraseñas scrypt, sesiones que caducan, bloqueo por intentos).
+- Permisos READ/WRITE/EXECUTE/ADMIN por módulo; secretos ocultos en registros y respuestas; detección de amenazas; auditoría; sandbox con límites.
+- La primera vez, abre `http://127.0.0.1:8765/acceso` para crear el propietario (o `stanley security bootstrap <usuario>`). Monitor en `/seguridad`.
+
+Ver [`docs/security/SECURITY_ENGINE.md`](docs/security/SECURITY_ENGINE.md) y [`bloque-12/INFORME-BLOQUE-12.md`](bloque-12/INFORME-BLOQUE-12.md).
+
 ## Uso rápido
 
 Instalación completa: [INSTALLATION.md](INSTALLATION.md). En resumen (Windows):
