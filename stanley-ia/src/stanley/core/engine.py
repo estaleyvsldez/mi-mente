@@ -233,6 +233,7 @@ class CoreEngine:
         if MissionStatus(mission["status"]) in FINAL_MISSION:
             return mission
         self.monitor.transition(mission, MissionStatus.RUNNING, "ejecutando el plan")
+        self.store.save(mission)  # visible de inmediato (API, cancelación)
         steps = [PlanStep.from_dict(s) for s in mission["plan"]]
         started = time.monotonic()
         for step in order(steps):
@@ -493,7 +494,9 @@ class CoreEngine:
         if status in FINAL_MISSION:
             return mission
         self.audit.append("core.mission.cancel_requested", actor, {"mission": mission_id})
-        if status is MissionStatus.RUNNING:
+        if status is MissionStatus.RUNNING or self._lock(mission_id).locked():
+            # Se está ejecutando en otro hilo: no se toca el almacén (lo sobrescribiría);
+            # el hilo se detiene antes del siguiente paso y guarda el estado CANCELLED.
             self.monitor.request_cancel(mission_id)  # se detiene antes del siguiente paso
             self.monitor.event(mission, "cancel_requested", f"pedido por {actor}")
             mission["cancel_requested"] = True
