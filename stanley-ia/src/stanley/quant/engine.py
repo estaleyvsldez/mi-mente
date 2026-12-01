@@ -45,7 +45,16 @@ from stanley.memory import MemoryEngine
 from stanley.quant import alerts as alert_engine
 from stanley.quant import analysis, backtest, indicators, journal, options, orderflow, research
 from stanley.quant import synthetic as synth
-from stanley.quant.data import Bar, DataError, parse_bars, parse_ticks, read_rows, sha256, zone
+from stanley.quant.data import (
+    Bar,
+    DataError,
+    parse_bars,
+    parse_ticks,
+    read_rows,
+    sha256,
+    timeframe_name,
+    zone,
+)
 from stanley.quant.execution import LIVE_DISABLED, OrderIn, SimulatedBroker, apply_fill
 from stanley.quant.instruments import InstrumentSpec, generic, preset
 from stanley.quant.macro import MacroEvent, parse_calendar, reaction, upcoming
@@ -215,8 +224,15 @@ class QuantEngine:
         seconds: int = 60,
         price: float = 100.0,
         start: datetime | None = None,
+        regimes: bool = False,
     ) -> dict[str, Any]:
-        """Conjunto SINTÉTICO para pruebas y demostraciones (marcado en todo resultado)."""
+        """Conjunto SINTÉTICO para pruebas y demostraciones (marcado en todo resultado).
+
+        Por defecto es un paseo aleatorio puro: ninguna estrategia debería tener ventaja real
+        sobre él (tras costes, la esperanza es negativa). ``regimes=True`` añade tramos de
+        tendencia artificiales, útiles solo para probar detectores de tendencia; con ellos los
+        backtests de seguimiento de tendencia salen favorables por construcción.
+        """
         self._human(actor)
         if not 10 <= count <= 200_000:
             raise QuantError("count debe estar entre 10 y 200 000")
@@ -231,22 +247,22 @@ class QuantEngine:
                 price=price,
                 tick=spec.tick_size,
                 vol=0.0008,
-                regime_every=max(50, count // 10),
+                regime_every=max(50, count // 10) if regimes else 0,
             )
             if kind == "bars"
             else synth.ticks(seed=seed, start=begin, count=count, price=price, tick=spec.tick_size)
         )
         digest = hashlib.sha256(
-            f"synthetic:{kind}:{symbol}:{seed}:{count}:{seconds}:{price}".encode()
+            f"synthetic:{kind}:{symbol}:{seed}:{count}:{seconds}:{price}:{regimes}".encode()
         ).hexdigest()
         try:
             return self.store.save_dataset(
                 spec=spec,
                 kind=kind,
                 items=items,
-                quality={"synthetic": True, "score": None},
+                quality={"synthetic": True, "score": None, "trend_regimes": regimes},
                 meta={
-                    "timeframe": f"{seconds // 60}m" if kind == "bars" else "",
+                    "timeframe": timeframe_name(seconds) if kind == "bars" else "",
                     "source": synth.SYNTHETIC_WARNING,
                     "origin": "synthetic",
                     "file_name": "",

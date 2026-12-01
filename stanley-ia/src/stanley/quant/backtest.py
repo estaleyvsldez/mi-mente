@@ -436,6 +436,7 @@ def metrics(
         "sharpe": stats.sharpe(daily, ppy),
         "sortino": stats.sortino(daily, ppy),
         "ratio_basis": f"rendimientos diarios del capital ({len(daily)} días), × √{int(ppy)}",
+        "ratio_days": len(daily),
         "avg_bars_in_trade": statistics.fmean(t.bars for t in trades) if trades else None,
         "avg_time_in_trade_minutes": seconds / 60 if seconds is not None else None,
         "largest_win": max(pnls) if pnls else None,
@@ -484,12 +485,21 @@ def _warnings(result: BacktestResult) -> list[str]:
     n = len(result.trades)
     if n < 30:
         out.append(f"Solo {n} operaciones: muestra pequeña, las estadísticas son poco fiables")
+    days = result.metrics.get("ratio_days", 0)
+    if result.trades and days < MIN_RATIO_DAYS:
+        out.append(
+            f"Sharpe y Sortino calculados con solo {days} rendimientos diarios: estimación muy "
+            f"inestable (se recomiendan al menos {MIN_RATIO_DAYS} días)"
+        )
     if result.ambiguous_bars:
         out.append(
             f"{result.ambiguous_bars} barras con stop y objetivo a la vez: se asumió el stop "
             "primero (peor caso); los datos de mayor resolución lo resolverían"
         )
     return out
+
+
+MIN_RATIO_DAYS = 30
 
 
 # --- validación -----------------------------------------------------------------------------------

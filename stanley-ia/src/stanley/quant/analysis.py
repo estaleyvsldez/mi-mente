@@ -51,22 +51,32 @@ def periods_per_year(bars: Sequence[Bar], asset_class: str = "stock") -> tuple[f
 
 # --- tendencia y estructura -------------------------------------------------------------------
 def trend(bars: Sequence[Bar], window: int = 50) -> dict[str, Any]:
-    data = list(bars[-window:])
-    reg = stats.linregress([math.log(b.close) for b in data])
+    """Tendencia = deriva media de los rendimientos distinta de cero (prueba t, p < 0,05).
+
+    No se usa la regresión del precio contra el tiempo: sobre un paseo aleatorio esa regresión
+    da pendientes "significativas" espurias (los precios no son independientes entre sí; los
+    rendimientos, aproximadamente, sí).
+    """
+    data = list(bars[-window - 1 :])
+    rets = log_returns(data)
     closes = [b.close for b in bars]
     fast, slow = ind.last(ind.ema(closes, 20)), ind.last(ind.ema(closes, 50))
-    if reg is None:
+    test = stats.t_test_one(rets)
+    if test["p"] is None or len(rets) < 10:
         return {"label": "sin datos suficientes", "period": period(data)}
     label = "lateral"
-    if reg.p < 0.05:
-        label = "alcista" if reg.slope > 0 else "bajista"
+    if test["p"] < 0.05:
+        label = "alcista" if stats.mean(rets) > 0 else "bajista"
     return {
         "label": label,
-        "criterion": "pendiente de la regresión del log-precio con p < 0,05",
-        "slope_pct_per_bar": reg.slope * 100,
-        "t": reg.t,
-        "p": reg.p,
-        "r2": reg.r2,
+        "criterion": (
+            f"media de los {len(rets)} últimos rendimientos logarítmicos distinta de 0 "
+            "(prueba t, p < 0,05); «lateral» = sin deriva demostrable"
+        ),
+        "mean_return_pct_per_bar": stats.mean(rets) * 100,
+        "t": test["t"],
+        "p": test["p"],
+        "n": len(rets),
         "ema20_above_ema50": (fast > slow) if fast is not None and slow is not None else None,
         "period": period(data),
     }

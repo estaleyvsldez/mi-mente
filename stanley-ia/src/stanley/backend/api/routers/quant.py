@@ -85,6 +85,7 @@ class SyntheticIn(InputModel):
     count: int = Field(default=5000, ge=10, le=200_000)
     seconds: int = Field(default=60, ge=1, le=86400)
     price: float = Field(default=100.0, gt=0)
+    regimes: bool = False  # tramos de tendencia artificiales (solo para probar detectores)
 
 
 class BacktestIn(InputModel):

@@ -299,16 +299,28 @@ def read_rows(raw: bytes) -> tuple[list[str] | None, list[list[str]]]:
     if len(rows) > MAX_ROWS:
         raise DataError(f"Demasiadas filas ({len(rows)}); máximo {MAX_ROWS}")
     first = rows[0]
-    has_header = not all(_numeric(c) for c in first[1:] if c.strip()) or not _numeric(
-        first[0]
-        .replace(" ", "")
+    has_header = not all(_value_like(c) for c in first if c.strip())
+    return (first, rows[1:]) if has_header else (None, rows)
+
+
+_TIME_LIKE = re.compile(r"^\d{1,2}:\d{2}(:\d{2}(\.\d+)?)?$")
+
+
+def _value_like(cell: str) -> bool:
+    """Número, fecha, hora o fecha-hora: lo que aparece en una fila de datos, no en una cabecera."""
+    text = cell.strip()
+    if _numeric(text) or _TIME_LIKE.match(text):
+        return True
+    return _numeric(
+        text.replace(" ", "")
         .replace("-", "")
         .replace(":", "")
         .replace("/", "")
         .replace(".", "")
         .replace("T", "")
+        .replace("Z", "")
+        .replace("+", "")
     )
-    return (first, rows[1:]) if has_header else (None, rows)
 
 
 def _num(cell: str) -> float:
@@ -322,6 +334,24 @@ def _optional(row: list[str], index: int | None) -> float | None:
     if index is None or index >= len(row) or not row[index].strip():
         return None
     return _num(row[index])
+
+
+def _resolve_time_columns(cols: dict[str, int]) -> bool:
+    """Una sola columna de fecha u hora (``date`` o ``time``) contiene la fecha y hora completas.
+
+    Devuelve False si no hay ninguna forma de obtener el instante de cada fila.
+    """
+    if "ts" in cols:
+        cols.pop("date", None)
+        cols.pop("time", None)
+        return True
+    if {"date", "time"} <= cols.keys():
+        return True
+    for key in ("date", "time"):
+        if key in cols:
+            cols["ts"] = cols.pop(key)
+            return True
+    return False
 
 
 def _timestamp(row: list[str], cols: dict[str, int], tz: ZoneInfo, order: str | None) -> datetime:
@@ -391,10 +421,10 @@ def parse_bars(
         else _headerless_bars(len(rows[0]))
     )
     missing = [k for k in ("open", "high", "low", "close") if k not in cols]
-    if missing or not ("ts" in cols or {"date", "time"} <= cols.keys() or "date" in cols):
-        raise DataError(f"Faltan columnas: {missing or ['fecha/hora']}. Cabecera: {header}")
-    if "ts" not in cols and "time" not in cols:
-        cols["ts"] = cols.pop("date")
+    if not _resolve_time_columns(cols):
+        missing.append("fecha/hora")
+    if missing:
+        raise DataError(f"Faltan columnas: {missing}. Cabecera: {header}")
     report = QualityReport(rows_read=len(rows))
     bars: list[Bar] = []
     offset = 2 if header else 1
@@ -573,7 +603,7 @@ def parse_ticks(
     size_cols = _mapping(header, ("volume",))
     if "volume" in size_cols:
         cols["size"] = size_cols["volume"]
-    if "price" not in cols or not ("ts" in cols or {"date", "time"} <= cols.keys()):
+    if not _resolve_time_columns(cols) or "price" not in cols:
         raise DataError(f"Faltan columnas de ticks (fecha/hora y precio). Cabecera: {header}")
     report = QualityReport(rows_read=len(rows))
     ticks: list[Tick] = []
