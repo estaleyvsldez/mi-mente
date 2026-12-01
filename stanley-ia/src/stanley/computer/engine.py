@@ -1132,14 +1132,22 @@ class ComputerEngine:
         }
 
 
-def _compact(value: Any, depth: int = 0) -> Any:
-    """Recorta resultados grandes para guardarlos (la salida completa no se necesita)."""
+def _compact(value: Any, depth: int = 0, limit: int = 6000) -> Any:
+    """Recorta resultados grandes para guardarlos. La salida de un comando (``output``) ya viene
+    limitada por ``keep_output`` y se guarda entera: quien la pidió la necesita (p. ej. las
+    pruebas de STANLEY DEV)."""
     if depth > 6:
         return "…"
     if isinstance(value, str):
-        return value if len(value) <= 6000 else value[:1500] + "\n[…]\n" + value[-4000:]
+        if len(value) <= limit:
+            return value
+        return value[: limit // 4] + "\n[…]\n" + value[-(limit * 2 // 3) :]
     if isinstance(value, dict):
-        return {str(k): _compact(v, depth + 1) for k, v in value.items() if k != "content"}
+        return {
+            str(k): _compact(v, depth + 1, 500_000 if k == "output" else limit)
+            for k, v in value.items()
+            if k != "content"
+        }
     if isinstance(value, list):
         return [_compact(v, depth + 1) for v in value[:200]]
     return value

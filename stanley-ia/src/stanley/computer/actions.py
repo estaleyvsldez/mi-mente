@@ -69,6 +69,8 @@ class CommandP(P):
     timeout_s: float = Field(default=120, ge=1, le=3600)
     network: bool = False
     expect_exit: int | None = 0
+    # Salida que se conserva (la final). STANLEY DEV la amplía para leer todas las pruebas.
+    keep_output: int = Field(default=20_000, ge=1000, le=500_000)
 
 
 class StartP(P):
@@ -309,7 +311,7 @@ class ActionExecutor:
         ctx.on_process(None)
         data = {
             "exit_code": result.returncode,
-            "output": result.output[-20_000:],
+            "output": result.output[-p.keep_output :],
             "duration_s": result.duration_s,
             "isolation": result.isolation,
         }

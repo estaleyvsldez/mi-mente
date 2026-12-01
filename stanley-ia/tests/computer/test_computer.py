@@ -471,3 +471,16 @@ def test_concurrent_tasks_do_not_interfere(engine: ComputerEngine) -> None:
         t.start()
     for t in threads:
         t.join()
+
+
+def test_option_values_are_not_treated_as_paths(engine: ComputerEngine) -> None:
+    """Un mensaje de commit con «archivo.py:39» no es una ruta (antes se rechazaba)."""
+    decision, argv = engine.terminal.check(
+        ["git", "commit", "-m", "corrección en app/seguridad.py:39"], engine.workspace
+    )
+    assert decision.allowed
+    assert argv[-1] == "corrección en app/seguridad.py:39"
+    from stanley.computer.errors import ActionError
+
+    with pytest.raises(ActionError):  # una ruta real que escapa sigue rechazándose
+        engine.terminal.check(["git", "add", "../../fuera.txt"], engine.workspace)

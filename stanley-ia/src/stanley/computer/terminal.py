@@ -22,6 +22,8 @@ from stanley.security import CommandDecision, CommandPolicy, Limits, SandboxMana
 from stanley.security.sandbox import SandboxedProcess
 
 PYTHON_NAMES = {"python", "python3", "py", "python.exe"}
+# Opciones cuyo valor siguiente es texto, no una ruta (mensajes, formatos, configuración de git).
+VALUE_FLAGS = frozenset({"-m", "--message", "-c", "--format", "--pretty", "--author", "-k"})
 
 
 def _looks_like_path(arg: str) -> bool:
@@ -45,6 +47,8 @@ class TerminalManager:
         for index, arg in enumerate(argv):
             if index == 0 and arg.lower() in PYTHON_NAMES:
                 argv[0] = sys.executable
+            elif index > 0 and argv[index - 1] in VALUE_FLAGS:
+                continue  # el valor de -m (mensaje), -c (configuración)… no es una ruta
             elif _looks_like_path(arg):
                 self.files.resolve(arg, base=cwd)  # lanza ActionError(denied) si escapa
         return decision, argv
