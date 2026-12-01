@@ -354,3 +354,46 @@ def test_core_answers_with_real_lab_state(client: TestClient) -> None:
     assert [s["tool"] for s in answer["plan"]] == ["quant.request"]
     assert "1 conjuntos de datos (1 sintéticos)" in answer["response"]
     assert "no hay datos en tiempo real" in answer["response"]
+
+
+def test_analysis_endpoints_and_lifecycle(client: TestClient) -> None:
+    a = _synthetic(client)
+    b = _synthetic(client, seed=4, symbol="NQ")
+    mtf = data(
+        client.post(f"{Q}/analysis/mtf", json={"dataset_id": a["id"], "frames": ["5m", "1h"]})
+    )
+    assert set(mtf["frames"]) == {"5m", "1h"}
+    corr = data(client.post(f"{Q}/analysis/correlations", json={"dataset_ids": [a["id"], b["id"]]}))
+    assert corr["observations"] == 2999
+    assert corr["matrix"][0][0]["pearson"] == 1.0
+    assert abs(corr["matrix"][0][1]["pearson"]) < 0.1  # paseos aleatorios independientes
+    assert "no implica causalidad" in corr["note"]
+    indicator = client.post(
+        f"{Q}/analysis/indicator",
+        json={"dataset_id": a["id"], "name": "x", "expression": "shift(close, -1)"},
+    )
+    assert indicator.status_code == 422  # el futuro no se puede consultar
+    sessions = data(client.get(f"{Q}/datasets/{a['id']}/sessions"))
+    assert sessions
+    ticks = _synthetic(client, kind="ticks", count=2000, seconds=1)
+    flow = data(client.get(f"{Q}/datasets/{ticks['id']}/orderflow", params={"bar_seconds": 60}))
+    assert flow["delta"]["basis"]["label"] == "observado"
+    assert "iceberg" in flow["unavailable"]
+    size = data(client.post(f"{Q}/risk/size", json={"symbol": "ES", "entry": 5000, "stop": 4990}))
+    assert size["quantity"] == 2
+    assert client.get(f"{Q}/datasets/no-existe/overview").status_code == 404
+    rule = data(
+        client.post(
+            f"{Q}/alerts/rules",
+            json={"name": "Volumen", "kind": "volume_spike", "dataset_id": a["id"]},
+        )
+    )
+    assert client.delete(f"{Q}/alerts/rules/{rule['id']}").status_code == 200
+    entry = {"instrument": "ES", "ts": "2024-01-15T15:00:00Z", "direction": "long", "entry": 5000}
+    created = data(client.post(f"{Q}/journal", json=entry))
+    assert client.delete(f"{Q}/journal/{created['id']}").status_code == 200
+    assert data(client.get(f"{Q}/journal")) == []
+    assert client.delete(f"{Q}/datasets/{b['id']}").status_code == 200
+    assert {d["id"] for d in data(client.get(f"{Q}/datasets"))} == {a["id"], ticks["id"]}
+    bad = client.post(f"{Q}/strategies", json={"name": "mala", "entry_long": "__import__('os')"})
+    assert bad.status_code == 422

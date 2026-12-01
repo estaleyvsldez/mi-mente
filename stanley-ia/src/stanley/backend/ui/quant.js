@@ -109,7 +109,7 @@ function histogram(values, bins = 30) {
     const center = min + (i + 0.5) * step;
     s.append(sv("rect", { x: i * bw, y: h - 15 - (c / top) * (h - 30), width: bw - 1, height: (c / top) * (h - 30), class: center >= 0 ? "up" : "down" }));
   });
-  const lab = sv("text", { x: w - 66, y: h - 4 }); lab.textContent = `${fmt(min)} … ${fmt(max)}`; s.append(lab);
+  const lab = sv("text", { x: w - 4, y: h - 4, "text-anchor": "end" }); lab.textContent = `${fmt(min)} … ${fmt(max)}`; s.append(lab);
   return s;
 }
 function heatmap(rows, cols, value) {
@@ -153,7 +153,7 @@ VIEWS.overview = async (box) => {
     el("h2", {}, `${ov.instrument.symbol} · ${ov.instrument.name}`),
     candles(bars.bars, tech.volume_profile),
     caption(ds, ` · últimas ${bars.bars.length} barras · Volume Profile: POC ${fmt(tech.volume_profile.poc)}, VA ${fmt(tech.volume_profile.val)}–${fmt(tech.volume_profile.vah)} (${tech.volume_profile.method})`),
-    metrics([["Último cierre", ov.last.close], ["Tendencia", t.label], ["p de la pendiente", t.p, 4], ["Estructura", ov.structure.bias], ["ATR", v.atr], ["Vol. realizada anual %", v.realized_vol_annual_pct], ["RSI 14", m.rsi14], ["ROC 10 %", m.roc_pct], ["Posición en rango %", r.position_pct], ["Volumen relativo", l.relative_volume]]),
+    metrics([["Último cierre", ov.last.close], ["Tendencia", t.label], ["p (deriva de rendimientos)", t.p, 4], ["Estructura", ov.structure.bias], ["ATR", v.atr], ["Vol. realizada anual %", v.realized_vol_annual_pct], ["RSI 14", m.rsi14], ["ROC 10 %", m.roc_pct], ["Posición en rango %", r.position_pct], ["Volumen relativo", l.relative_volume]]),
     el("p", { class: "caption" }, `Tendencia: ${t.criterion}. Estructura: ${ov.structure.criterion}. Anualización: ${v.annualization}. Volumen relativo: ${l.relative_basis}.`),
     el("h3", {}, "Rupturas de estructura recientes"),
     table(["Tipo", "Dirección", "Instante", "Cierre", "Nivel roto"], ov.structure.events.slice(-8).reverse().map((e) => [e.type, e.direction, date(e.ts), e.close, e.level])));

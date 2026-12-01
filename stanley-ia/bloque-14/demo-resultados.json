@@ -1,0 +1,250 @@
+[
+ {
+  "paso": "Estado inicial (sin datos)",
+  "resultado": {
+   "aviso": "Datos en tiempo real: no (Ningún proveedor en tiempo real conectado: todos los datos son históricos). Ejecución real: deshabilitada. Investigador IA: sin modelo conectado. Versión del código: 0.13.0+quant.88d635be2c54.",
+   "vista": "Elige un conjunto de barras (o importa uno en «Market Data»)."
+  }
+ },
+ {
+  "paso": "Conjunto sintético de barras",
+  "resultado": {
+   "symbol": "ES",
+   "kind": "bars",
+   "timeframe": "1m",
+   "rows": 20000,
+   "start": "2024-01-02T14:30:00+00:00",
+   "end": "2024-01-16T11:49:00+00:00",
+   "synthetic": true,
+   "freshness": "historical",
+   "sha256": "42baac703992dc4c…",
+   "calidad": null
+  }
+ },
+ {
+  "paso": "Conjunto sintético de ticks",
+  "resultado": {
+   "http": 201,
+   "filas": 6000,
+   "sintetico": true
+  }
+ },
+ {
+  "paso": "Importación CSV (formato NinjaTrader, 122 líneas con 1 duplicado y 1 conflicto)",
+  "resultado": {
+   "rows_read": 122,
+   "accepted": 119,
+   "rejected": {
+    "duplicado con valores distintos": 1
+   },
+   "examples": [
+    "duplicado con valores distintos (2025-01-15T15:30:00+00:00)"
+   ],
+   "duplicates_dropped": 1,
+   "duplicate_conflicts": 1,
+   "unsorted": false,
+   "ambiguous_times": 0,
+   "timeframe": "1m",
+   "gaps": {
+    "count": 1,
+    "by_kind": {
+     "dentro del día": 1
+    },
+    "long": 0,
+    "missing_intervals_excl_weekends": 1,
+    "largest": [
+     {
+      "from": "2025-01-15T15:28:00+00:00",
+      "to": "2025-01-15T15:30:00+00:00",
+      "hours": 0.03
+     }
+    ]
+   },
+   "outliers": [],
+   "zero_volume": 0,
+   "notes": [
+    "Marcas de cierre convertidas a inicio de barra"
+   ],
+   "score": 97
+  }
+ },
+ {
+  "paso": "Market Overview",
+  "resultado": "5984,75Último cierrelateralTendencia0,8608p (deriva de rendimientos)alcistaEstructura7,08ATR47,87Vol. realizada anual %48,03RSI 14-0,14ROC 10 %38,51Posición en rango %1,08Volumen relativo"
+ },
+ {
+  "paso": "Technical Analysis (volume profile)",
+  "resultado": "5974POC5920VAL6036VAH70,28% en Value Area19HVN18LVN"
+ },
+ {
+  "paso": "Order Flow",
+  "resultado": {
+   "lado agresor": "observado (100 % observado)"
+  }
+ },
+ {
+  "paso": "Options Flow",
+  "resultado": "Importa una cadena de opciones (CSV con timestamp, expiration, strike, right, bid, ask, volume, open_interest, underlying_price…) en «Market Data»."
+ },
+ {
+  "paso": "Macro",
+  "resultado": "Solo eventos importados con su fuente; ninguno se genera"
+ },
+ {
+  "paso": "Estrategias",
+  "resultado": [
+   "Cruce EMA 9/21"
+  ]
+ },
+ {
+  "paso": "Backtest (todo el periodo)",
+  "resultado": {
+   "trades": 480,
+   "net_profit": 10057.395064829416,
+   "win_rate_pct": 31.25,
+   "profit_factor": 1.0611799134535864,
+   "expectancy": 20.952906385061283,
+   "max_drawdown": 15820.535107522446,
+   "sharpe": 3.2901970810276775,
+   "commissions": 2400.0,
+   "slippage_cost": 10425.0,
+   "look_ahead": {
+    "ok": true,
+    "cuts": 5,
+    "mismatches": [],
+    "method": "señales recalculadas con los datos cortados en varios puntos"
+   },
+   "avisos": [
+    "DATOS SINTÉTICOS — generados para pruebas; no representan ningún mercado",
+    "Resultado histórico simulado: no garantiza resultados futuros ni es una recomendación",
+    "Sharpe y Sortino calculados con solo 14 rendimientos diarios: estimación muy inestable (se recomiendan al menos 30 días)"
+   ],
+   "version": "0.13.0+quant.88d635be2c54"
+  }
+ },
+ {
+  "paso": "Interpretación",
+  "resultado": "automático (sin modelo): 480 operaciones entre 2024-01-02T14:30:00+00:00 y 2024-01-16T11:49:00+00:00: beneficio neto 10057.40, tasa de acierto 31.2 %, profit factor 1.06, drawdown máximo 15820.54. Resultado histórico simulado; no garantiza resultados futuros. | 5 cifras comprobadas con los datos calculados"
+ },
+ {
+  "paso": "Walk-forward",
+  "resultado": {
+   "periodo": [
+    "2024-01-02T14:30:00+00:00",
+    "2024-01-16T11:49:00+00:00"
+   ],
+   "ventanas": 18,
+   "oos": 17125.495664322327,
+   "eficiencia": 0.6326414228461061,
+   "flags": []
+  }
+ },
+ {
+  "paso": "Estudio",
+  "resultado": "DATOS SINTÉTICOS: el estudio no dice nada sobre ningún mercado real"
+ },
+ {
+  "paso": "Diario (6 operaciones introducidas a mano, ejemplo)",
+  "resultado": {
+   "global": {
+    "trades": 6,
+    "closed": 6,
+    "net": 250.0,
+    "win_rate_pct": 50.0,
+    "profit_factor": 1.25,
+    "expectancy": 41.666666666666664,
+    "avg_r": 0.3333333333333333
+   },
+   "patrones": [
+    {
+     "type": "error repetido",
+     "detail": "entrada tardía",
+     "occurrences": 3,
+     "net_result": -1000.0,
+     "trade_ids": [
+      "2436db05-ed95-4211-be5b-bb0fe39f086d",
+      "6ceb554e-6ecb-435b-ac05-06e145586a59",
+      "feafeba6-1cdd-4a91-b973-6418579cb37b"
+     ]
+    },
+    {
+     "type": "posible operación de revancha",
+     "detail": "más tamaño en < 30 min tras una pérdida",
+     "occurrences": 1,
+     "net_result": -500.0,
+     "trade_ids": [
+      "6ceb554e-6ecb-435b-ac05-06e145586a59"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "paso": "Orden simulada 1",
+  "resultado": "Confirmada (simulación): buy 1 ES a 5000.25"
+ },
+ {
+  "paso": "Orden simulada 2 (50 contratos)",
+  "resultado": "Rechazada: Riesgo 12500.00 > máximo por operación 1000.00; Riesgo agregado 12762.50 > máximo 3000.00; Exposición en ES 51 > máximo 10"
+ },
+ {
+  "paso": "Orden en modo real (API)",
+  "resultado": {
+   "http": 403,
+   "error": {
+    "code": "forbidden",
+    "message": "Ejecución real deshabilitada: no hay ningún adaptador de broker real implementado y probado (NinjaTrader e Interactive Brokers están pendientes)",
+    "details": {}
+   }
+  }
+ },
+ {
+  "paso": "Alertas",
+  "resultado": {
+   "n": 1,
+   "ejemplo": {
+    "id": 1,
+    "rule": "Precio dentro de 3 ATR de su media (Telegram)",
+    "ts": "2026-12-01T23:55:07.587711+00:00",
+    "data_ts": "2024-01-16T11:49:00+00:00",
+    "condition": "abs(close - sma(close, 20)) < 3 * atr(14)",
+    "evidence": {
+     "close": 5984.75,
+     "volume": 503.0,
+     "sma20": 5990.2375,
+     "atr14": 7.076263749306049
+    },
+    "deliveries": {
+     "internal": "entregada",
+     "telegram": "pendiente: requiere token de bot (no configurado)"
+    },
+    "read": true
+   }
+  }
+ },
+ {
+  "paso": "Rol lector",
+  "resultado": {
+   "crear": 201,
+   "login": 200,
+   "GET datasets": 200,
+   "POST backtests": 403,
+   "PUT risk/limits": 403
+  }
+ },
+ {
+  "paso": "CORE",
+  "resultado": {
+   "http": 201,
+   "respuesta": "Hecho.\n✔ Consultar el laboratorio STANLEY QUANT: 3 conjuntos de datos (2 sintéticos), 1 estrategias y 4 resultados recientes; no hay datos en tiempo real conectados. Laboratorio en /quant\nObjetivo cumplido: 1/1 criterios verificados con evidencias."
+  }
+ },
+ {
+  "paso": "Borrado del conjunto de PRUEBA importado",
+  "resultado": 200
+ },
+ {
+  "paso": "Errores de consola",
+  "resultado": []
+ }
+]
