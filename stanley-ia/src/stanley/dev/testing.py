@@ -171,6 +171,12 @@ class TestEngine:
         result = self.runner.run(root, command, title=name, timeout_s=timeout_s)
         status = "passed" if result.exit_code == 0 else "failed"
         output = result.output[-20_000:]
+        if status == "failed":  # sin salida no se sabría por qué: código de salida y error
+            output += (
+                f"\n[código de salida: {result.exit_code}; estado de la tarea: {result.status}"
+                + (f"; error: {result.error[:1000]}" if result.error else "")
+                + "]"
+            )
         return Check(
             name,
             kind,
