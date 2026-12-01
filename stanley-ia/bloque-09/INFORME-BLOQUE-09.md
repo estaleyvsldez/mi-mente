@@ -151,6 +151,13 @@ Detalle: [docs/memory/MEMORY_ARCHITECTURE.md](../docs/memory/MEMORY_ARCHITECTURE
 
 ## 9. Estado de Git
 
-Rama `claude/stanley-ia-diagnostico-arquitectura-hxb7ms` (repositorio `estaleyvsldez/mi-mente`). El commit, el envío y el resultado de la CI se indican en el mensaje de entrega.
+Rama `claude/stanley-ia-diagnostico-arquitectura-hxb7ms` (repositorio `estaleyvsldez/mi-mente`).
+
+- **Commit `0642ed8`:** todo el Bloque 9, enviado a GitHub. Los hooks pasaron antes del commit: detect-secrets, ruff, formato y mypy estricto.
+- **CI (GitHub Actions `stanley-ci`), ejecución 46569856500:** **7/7 trabajos en verde**.
+  - Calidad en Ubuntu y Windows con Python 3.12 y 3.13: 380 pruebas en Ubuntu; 376 + 4 omitidas propias de POSIX en Windows.
+  - Seguridad: pip-audit + detect-secrets.
+  - Instalación.
+- **Árbol de trabajo limpio** después del envío. Este informe con el resultado de la CI va en un commit posterior de solo documentación.
 
 **No se ha empezado el Bloque 10.**
