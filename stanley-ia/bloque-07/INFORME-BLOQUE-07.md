@@ -125,7 +125,7 @@ Ver [SECURITY_MODEL.md](../docs/core/SECURITY_MODEL.md).
 | Misión planificada y cancelada | CANCELLED |
 | Reinicio del backend | Las 9 misiones persisten |
 
-**CI:** ver la sección final de este informe.
+**CI (GitHub Actions `stanley-ci`):** ejecuciones 46558794201 (código y pruebas de CORE) y 46559702112 (documentación), **7/7 trabajos en verde**: calidad en Ubuntu y Windows con Python 3.12 y 3.13 (272 pruebas en Ubuntu; 268 + 4 omitidas propias de POSIX en Windows), seguridad (pip-audit + detect-secrets) e instalación.
 
 ## 11. Problemas pendientes
 
