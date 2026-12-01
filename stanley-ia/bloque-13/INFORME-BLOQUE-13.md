@@ -1,6 +1,6 @@
 # Informe final — Bloque 13: STANLEY DEV
 
-**Versión:** 0.12.0 · **Rama:** `claude/stanley-ia-diagnostico-arquitectura-hxb7ms` · **Commits del bloque:** de `ffab274` a `f7d1a50` (16) · **CI:** 7/7 en verde en `d662bc6` (Ubuntu y Windows × Python 3.12 y 3.13, seguridad e instalación)
+**Versión:** 0.12.0 · **Rama:** `claude/stanley-ia-diagnostico-arquitectura-hxb7ms` · **Commits del bloque:** de `ffab274` a `f7d1a50` (16) · **CI:** 7/7 en verde en `d662bc6` y en `f7d1a50`, el último commit de código (Ubuntu y Windows × Python 3.12 y 3.13, seguridad e instalación)
 
 Plan aprobado: [`PLAN-BLOQUE-13.md`](PLAN-BLOQUE-13.md) · Demostración real: [`DEMOSTRACION-BLOQUE-13.md`](DEMOSTRACION-BLOQUE-13.md) · Documentación: [`docs/dev-engine/`](../docs/dev-engine/DEV_ENGINE.md)
 
@@ -192,7 +192,7 @@ El pipeline (`analyze → design → plan → generate → test → debug → re
 
 ## 11. Estado del build
 
-- **CI: 7/7 en verde** en `d662bc6`; `f7d1a50` solo añade diagnóstico a una prueba.
+- **CI: 7/7 en verde** en `d662bc6` y en `f7d1a50` (último commit de código).
 - Local: suite completa, ruff, formato, mypy (Linux y win32) y pre-commit sobre todo el repositorio, correctos.
 - Rama subida a `origin/claude/stanley-ia-diagnostico-arquitectura-hxb7ms`. **Sin PR**, porque no se ha pedido.
 
