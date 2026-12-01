@@ -185,7 +185,9 @@ Ver [COST_MANAGEMENT.md](../docs/router/COST_MANAGEMENT.md).
 | La clave aparece en la API, los archivos o la auditoría | 0 apariciones (real) |
 | Ampliar el presupuesto como IA | 403 (real) |
 
-**CI:** ver el resultado de GitHub Actions del commit de este bloque, en el mensaje de entrega.
+**CI (GitHub Actions `stanley-ci`):**
+- La ejecución 46564373024 detectó un fallo **solo en Windows**: al conectar a un puerto cerrado, Windows reintenta unos 2 s antes de rechazar, y la prueba usaba ese mismo límite. Se amplió el margen de la prueba; el comportamiento del router era correcto en ambos casos.
+- La ejecución 46565094593 terminó **7/7 en verde**: calidad en Ubuntu y Windows con Python 3.12 y 3.13 (353 pruebas en Ubuntu; 349 + 4 omitidas propias de POSIX en Windows), seguridad (pip-audit + detect-secrets) e instalación.
 
 **Fallos encontrados y corregidos durante el bloque:**
 - la economía puntuaba igual un modelo gratuito y el de pago más barato;
