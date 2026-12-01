@@ -16,10 +16,17 @@ config = context.config
 target_metadata = Base.metadata
 
 
+def _include_object(obj: object, name: str | None, type_: str, *_: object) -> bool:
+    """El índice FTS5 de la memoria (``memory_fts*``) se crea a mano en ``0002_memoria``: la
+    autogeneración no debe intentar borrarlo."""
+    return not (type_ == "table" and (name or "").startswith("memory_fts"))
+
+
 def _configure(connection: Connection) -> None:
     context.configure(
         connection=connection,
         target_metadata=target_metadata,
+        include_object=_include_object,
         render_as_batch=connection.dialect.name == "sqlite",  # ALTER TABLE seguro en SQLite
         compare_type=True,
     )

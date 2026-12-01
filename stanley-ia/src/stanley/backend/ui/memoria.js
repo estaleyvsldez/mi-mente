@@ -38,6 +38,11 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
+// replaceChildren convertiría null en el texto «null»: se filtran los huecos
+function fill(node, ...children) {
+  node.replaceChildren(...children.flat().filter((c) => c !== null && c !== undefined && c !== false));
+}
+
 function toast(message) {
   const box = $("toast");
   box.textContent = message;
@@ -100,7 +105,7 @@ function memoryCard(m, { selectable = true, extra = null } = {}) {
 async function loadStats() {
   const { data } = await api("/memory/stats");
   const box = $("stats");
-  box.replaceChildren(
+  fill(box, 
     el("div", { class: "stat" }, el("b", {}, data.total), el("span", {}, "recuerdos")),
     ...Object.keys(SCOPE_LABEL).map((s) => el("div", { class: "stat" }, el("b", {}, data.by_scope[s] || 0), el("span", {}, SCOPE_LABEL[s]))),
     el("div", { class: "stat" }, el("b", {}, data.by_status.conflict || 0), el("span", {}, "en contradicción")),
@@ -151,7 +156,7 @@ async function showDetail(id) {
       ["Usado", `${m.access_count} veces (último: ${date(m.last_accessed_at)})`], ["Proyecto", m.project_id || "—"],
       ["Etiquetas", m.tags.join(", ") || "—"], ["Vector", m.ext_embedding_model || m.embedding_model],
     ];
-    $("detail-body").replaceChildren(
+    fill($("detail-body"), 
       el("h2", {}, m.title),
       m.untrusted ? el("p", { class: "note" }, "Este recuerdo contiene órdenes sospechosas. STANLEY lo trata solo como dato.") : null,
       el("p", { class: "content" }, m.content),
@@ -194,17 +199,17 @@ async function loadProjects() {
   const { data } = await api("/projects?limit=200");
   state.projects = data;
   const options = data.map((p) => el("option", { value: p.id }, p.name));
-  $("project").replaceChildren(el("option", { value: "" }, data.length ? "Elige un proyecto" : "No hay proyectos"), ...options);
-  $("n-project").replaceChildren(el("option", { value: "" }, "Ninguno"), ...data.map((p) => el("option", { value: p.id }, p.name)));
+  fill($("project"), el("option", { value: "" }, data.length ? "Elige un proyecto" : "No hay proyectos"), ...options);
+  fill($("n-project"), el("option", { value: "" }, "Ninguno"), ...data.map((p) => el("option", { value: p.id }, p.name)));
 }
 
 async function showProject(id) {
   const box = $("project-memory");
-  if (!id) { box.replaceChildren(); return; }
+  if (!id) { fill(box, ); return; }
   try {
     const { data } = await api(`/memory/projects/${id}`);
     const groups = Object.entries(data.memories);
-    box.replaceChildren(
+    fill(box, 
       el("h2", {}, `${data.project.name} · ${data.project.status}`),
       el("p", { class: "muted" }, data.project.description || "Sin descripción"),
       el("div", { class: "group" }, el("h3", {}, `Tareas pendientes (${data.pending_tasks.length})`),
@@ -219,12 +224,12 @@ async function showProject(id) {
 
 async function loadConflicts() {
   const { data } = await api("/memory/conflicts");
-  $("conflicts").replaceChildren(...(data.length ? data.map((m) => memoryCard(m, { selectable: false, extra: el("button", { class: "primary", onclick: () => act(`/memory/memories/${m.id}/resolve`, "POST", "Contradicción resuelta") }, "Este vale") })) : [el("li", { class: "muted" }, "No hay contradicciones pendientes.")]));
+  fill($("conflicts"), ...(data.length ? data.map((m) => memoryCard(m, { selectable: false, extra: el("button", { class: "primary", onclick: () => act(`/memory/memories/${m.id}/resolve`, "POST", "Contradicción resuelta") }, "Este vale") })) : [el("li", { class: "muted" }, "No hay contradicciones pendientes.")]));
 }
 
 async function loadHistory() {
   const { data } = await api("/memory/history?limit=200");
-  $("history").replaceChildren(...data.map((h) => el("li", {}, `${date(h.ts)} · ${h.action} · ${h.actor} · recuerdo ${h.memory_id.slice(0, 8)}${h.reason ? " · " + h.reason : ""}`)));
+  fill($("history"), ...data.map((h) => el("li", {}, `${date(h.ts)} · ${h.action} · ${h.actor} · recuerdo ${h.memory_id.slice(0, 8)}${h.reason ? " · " + h.reason : ""}`)));
 }
 
 async function refresh() {

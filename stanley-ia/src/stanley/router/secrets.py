@@ -17,8 +17,9 @@ from collections.abc import Mapping
 
 ENV_NAME = re.compile(r"^STANLEY_[A-Z0-9_]{2,60}$")
 _KEY_SHAPES = re.compile(
-    r"(sk-[A-Za-z0-9_\-]{8,}|sk_[A-Za-z0-9]{8,}|gsk_[A-Za-z0-9]{8,}|AIza[0-9A-Za-z_\-]{20,}"
-    r"|xai-[A-Za-z0-9]{8,}|Bearer\s+[A-Za-z0-9._\-]{8,})"
+    # \b: la clave empieza en una palabra nueva («task_completed» no es una clave «sk_…»)
+    r"\b(sk-[A-Za-z0-9_\-]{8,}|sk_(?:live|test)_[A-Za-z0-9]{8,}|gsk_[A-Za-z0-9]{8,}"
+    r"|AIza[0-9A-Za-z_\-]{20,}|xai-[A-Za-z0-9]{8,}|Bearer\s+[A-Za-z0-9._\-]{8,})"
 )
 REDACTED = "***"
 

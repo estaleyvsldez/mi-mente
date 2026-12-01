@@ -1,5 +1,34 @@
 # Registro de cambios
 
+## [0.9.0] — 2026-12-01 · Bloque 10: MISSION ENGINE y sistema multiagente
+
+### Añadido
+- **`stanley.missions`:** misiones persistentes en la base de datos del backend. Migración `0003_misiones` con 8 tablas: agentes, misiones, tareas, dependencias, asignaciones, ejecuciones, eventos y autorizaciones.
+- **Planificador:**
+  - resultado esperado, complejidad, riesgos con nivel y recursos estimados;
+  - plantillas de auditoría de código, datos y trading, software (las 10 fases del enunciado), contenido, investigación y sencilla;
+  - plan con modelo validado (opcional); plantillas extensibles.
+- **6 agentes extensibles** (Research, Programming, Trading, Media, Security, Review), cada uno con identidad, instrucciones, modelo, herramientas, límites, estado e historial.
+- **Herramientas reales** con niveles 1/2/3 y validación: archivos, búsqueda en documentos, revisión de código (ast + ruff), análisis de seguridad con CWE, pytest, scripts, estadística de CSV, backtest SMA educativo, análisis de contenido, memoria e informes.
+- **Orchestrator:** asignación con motivo y reasignación si un agente no puede, autorizaciones explicadas, consolidación del resultado.
+- **Ejecución:**
+  - en secuencia y en paralelo;
+  - pausar, reanudar, cancelar (detiene también los procesos);
+  - reintentos automáticos limitados y manuales;
+  - límites de tiempo, tokens, intentos, paralelismo y tareas;
+  - recuperación tras reinicio o caída, con `auto_resume` opcional.
+- **Review Agent:** criterios de aceptación, evidencias con SHA-256 (detecta archivos alterados) y contradicciones entre agentes.
+- **Mission Monitor**, **API** (16 endpoints) y **sección Misiones y Agentes** de la interfaz (`/misiones`).
+- **Integraciones:**
+  - CORE delega («Crea una misión para…»);
+  - Model Router: modelo por agente y complejidad, fallback, presupuesto;
+  - Memoria: compartida y privada por agente.
+- **Pruebas:** 28 nuevas (`tests/missions/`, `tests/backend/test_missions_api.py`), 408 en total. Demostración real con autorización, reinicio y navegador.
+
+### Corregido
+- **Detector de claves (Bloque 8):** `sk_…` y `sk-…` coincidían dentro de otras palabras (`task_completed`). Ahora exigen inicio de palabra y el formato real de Stripe (`sk_live_`/`sk_test_`). Lo encontró el Security Agent al auditar el código de STANLEY.
+- **Alembic:** la autogeneración ya no intenta borrar el índice FTS5 de la memoria.
+
 ## [0.8.0] — 2026-12-01 · Bloque 9: STANLEY MEMORY
 
 ### Añadido

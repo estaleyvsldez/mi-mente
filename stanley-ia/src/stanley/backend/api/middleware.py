@@ -25,7 +25,16 @@ _REQUEST_ID = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 # La página de la interfaz y sus archivos estáticos no contienen datos: los datos se piden a la
 # API, que sí exige el token cuando está configurado.
 PUBLIC_PATHS = frozenset(
-    {"/api", "/api/v1/health", "/memoria", "/ui/memoria.js", "/ui/memoria.css"}
+    {
+        "/api",
+        "/api/v1/health",
+        "/memoria",
+        "/misiones",
+        "/ui/memoria.js",
+        "/ui/memoria.css",
+        "/ui/misiones.js",
+        "/ui/misiones.css",
+    }
 )
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",

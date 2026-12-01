@@ -104,6 +104,10 @@ def test_only_stanley_prefixed_variables_are_used() -> None:
     assert str(secret) == "Secret(***)"
     assert "gsk_" not in store.scrub(f"error con {secret.reveal()}")
     assert scrub("Authorization: Bearer abcdefghijklmnop") == "Authorization: ***"
+    # sin falsos positivos dentro de otras palabras (hallado por el Security Agent)
+    for text in ("task_completed", "task-completed-ok", "desk_manager_v2", "flask-sqlalchemy"):
+        assert scrub(text) == text
+    assert scrub("clave sk_live_abcdefghij1234") == "clave ***"  # pragma: allowlist secret
     assert isinstance(Secret("x"), Secret)
 
 

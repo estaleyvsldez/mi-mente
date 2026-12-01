@@ -144,6 +144,17 @@ DOMAINS: list[tuple[str, str, Callable[[str], bool]]] = [
     ),
     ("brain_lab.request", "brain_lab", _has(r"\b(entrena|fine.?tun|modelo propio)\b")),
 ]
+# MISSION ENGINE (Bloque 10): objetivos complejos que CORE delega en el Mission Engine
+MISSIONS: list[Rule] = [
+    (
+        "mission.create",
+        _has(
+            r"^(crea|inicia|lanza|empieza|arranca|abre) (una |la )?mision\b",
+            r"^mision\s*:",
+            r"^encarga a los agentes\b",
+        ),
+    ),
+]
 # STANLEY MEMORY (Bloque 9): se comprueban antes que CYBER («recuerda que los logs…» es memoria)
 MEMORY: list[Rule] = [
     (
@@ -217,6 +228,7 @@ GOAL_KINDS = frozenset(
     [k for k, _ in SENSITIVE]
     + [k for k, _, _ in DOMAINS]
     + [k for k, _ in MEMORY]
+    + [k for k, _ in MISSIONS]
     + [k for k, _ in CYBER]
     + [k for k, _ in GENERAL]
 )
@@ -236,6 +248,7 @@ EXPECTED = {
     "cyber.report": "Informe de seguridad generado por STANLEY CYBER",
     "cyber.status": "Postura de seguridad actual",
     "knowledge.search": "Entradas de la base de conocimientos de seguridad con su fuente",
+    "mission.create": "Misión creada, planificada e iniciada en el Mission Engine",
     "memory.remember": "Recuerdo guardado en STANLEY MEMORY y verificado",
     "memory.search": "Recuerdos relevantes con su origen",
     "memory.project": "Memoria del proyecto: estado, tareas pendientes y recuerdos",
@@ -247,6 +260,7 @@ def _classify(clause: str) -> tuple[str | None, str | None]:
     general."""
     text = normalize(clause)
     groups: list[tuple[list[Rule], str | None]] = [
+        (MISSIONS, "mission_engine"),
         (SENSITIVE, None),
         (MEMORY, "memory"),
         (CYBER, "cyber"),
@@ -269,7 +283,30 @@ _REMEMBER_PREFIX = re.compile(
     r"(\s+que|\s+esto|\s+lo siguiente)?[:,]?\s*",
     re.IGNORECASE,
 )
+_MISSION_PREFIX = re.compile(
+    r"^\s*((crea|inicia|lanza|empieza|arranca|abre) (una |la )?misi[oó]n( para| que| de)?|"
+    r"misi[oó]n\s*:|encarga a los agentes( que)?)\s*",
+    re.IGNORECASE,
+)
 _ABOUT = re.compile(r"\b(?:de|del|sobre|acerca de)\s+(.+)$", re.IGNORECASE)
+
+
+def _assistant_entities(kind: str, clause: str, entities: dict[str, Any]) -> dict[str, Any]:
+    """Entidades de las intenciones de misiones (Bloque 10) y memoria (Bloque 9)."""
+    if kind == "mission.create":
+        goal = _MISSION_PREFIX.sub("", clause, count=1).strip(" :,.")
+        entities["goal"] = goal if len(goal.split()) >= 2 else None
+    elif kind == "memory.remember":
+        content = _REMEMBER_PREFIX.sub("", clause, count=1).strip(" :,.")
+        entities["content"] = content if len(content) >= 3 else None
+    elif kind == "memory.search":
+        match = _ABOUT.search(clause)
+        quoted = entities.get("quoted") or []
+        query = quoted[0] if quoted else (match[1].strip(" ?¿.") if match else "")
+        entities["query"] = query or None
+    elif kind == "memory.project":
+        entities["project"] = _name_after("proyecto", clause)
+    return entities
 
 
 def _goal_entities(kind: str, clause: str, entities: dict[str, Any]) -> dict[str, Any]:
@@ -291,16 +328,8 @@ def _goal_entities(kind: str, clause: str, entities: dict[str, Any]) -> dict[str
             if re.search(r"access|nginx|apache|web", text)
             else "auth"
         )
-    elif kind == "memory.remember":
-        content = _REMEMBER_PREFIX.sub("", clause, count=1).strip(" :,.")
-        entities["content"] = content if len(content) >= 3 else None
-    elif kind == "memory.search":
-        match = _ABOUT.search(clause)
-        quoted = entities.get("quoted") or []
-        query = quoted[0] if quoted else (match[1].strip(" ?¿.") if match else "")
-        entities["query"] = query or None
-    elif kind == "memory.project":
-        entities["project"] = _name_after("proyecto", clause)
+    elif kind.startswith(("mission.", "memory.")):
+        entities = _assistant_entities(kind, clause, entities)
     elif kind == "knowledge.search":
         refs = entities.get("references")
         entities["query"] = refs[0] if refs else (entities.get("quoted") or [""])[0]
@@ -323,6 +352,8 @@ def _missing(goal: Goal) -> str | None:
         return "¿Cuál es el título de la tarea? (entre comillas)"
     if goal.kind == "task.list" and not goal.entities.get("project"):
         return "¿De qué proyecto quieres ver las tareas?"
+    if goal.kind == "mission.create" and not goal.entities.get("goal"):
+        return "¿Cuál es el objetivo de la misión?"
     if goal.kind == "memory.remember" and not goal.entities.get("content"):
         return "¿Qué quieres que recuerde?"
     if goal.kind == "memory.search" and not goal.entities.get("query"):
@@ -393,6 +424,8 @@ class IntentAnalyzer:
             if str(kind).startswith(("cyber.", "knowledge."))
             else "memory"
             if str(kind).startswith("memory.")
+            else "mission_engine"
+            if str(kind).startswith("mission.")
             else next((m for k, m, _ in DOMAINS if k == kind), None)
         )
         return kind, module, f"model:{response.provider}"

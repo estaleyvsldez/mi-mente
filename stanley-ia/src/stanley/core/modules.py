@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from stanley.contracts import MODULES, CyberModule, MissionMemory, ModuleRegistry
+from stanley.contracts import MODULES, CyberModule, MissionEngine, MissionMemory, ModuleRegistry
 
 #: Capacidades que aporta cada módulo cuando está disponible (para explicar decisiones).
 MODULE_CAPABILITIES: dict[str, list[str]] = {
@@ -19,7 +19,7 @@ MODULE_CAPABILITIES: dict[str, list[str]] = {
     "media": ["investigación y contenido"],
     "brain_lab": ["modelos propios"],
     "memory": ["recordar", "buscar recuerdos", "memoria de proyectos", "contexto histórico"],
-    "mission_engine": ["misiones de larga duración"],
+    "mission_engine": ["misiones complejas con agentes", "planificación", "revisión"],
     "model_router": ["selección de modelos"],
     "computer": ["agente de Windows"],
 }
@@ -54,6 +54,12 @@ class ModuleCoordinator:
         module = self.registry.get("memory")
         if not isinstance(module, MissionMemory):
             raise ModuleUnavailable("memory")
+        return module
+
+    def missions(self) -> MissionEngine:
+        module = self.registry.get("mission_engine")
+        if not isinstance(module, MissionEngine):
+            raise ModuleUnavailable("mission_engine")
         return module
 
     def cyber(self) -> CyberModule:

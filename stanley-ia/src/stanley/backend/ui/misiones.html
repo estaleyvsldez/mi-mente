@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STANLEY · Misiones</title>
+  <link rel="stylesheet" href="/ui/memoria.css">
+  <link rel="stylesheet" href="/ui/misiones.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true">S</span><div><h1>Misiones</h1><p class="sub">STANLEY IA · agentes especializados</p></div></div>
+    <nav class="sections" aria-label="Secciones"><a href="/misiones" aria-current="page">Misiones</a><a href="/memoria">Memoria</a></nav>
+    <div class="who">
+      <label>Actuar como <input id="actor" value="user" maxlength="100" autocomplete="off"></label>
+      <label class="token">Token <input id="token" type="password" placeholder="solo si la API lo exige" autocomplete="off"></label>
+    </div>
+  </header>
+
+  <section class="stats" id="stats" aria-live="polite"></section>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-view="missions" aria-selected="true">Misiones</button>
+    <button role="tab" data-view="new">Nueva misión</button>
+    <button role="tab" data-view="approvals">Autorizaciones <span id="approval-count" class="count"></span></button>
+    <button role="tab" data-view="agents">Agentes</button>
+    <button role="tab" data-view="monitor">Monitor</button>
+  </nav>
+
+  <main>
+    <section id="view-missions" class="view">
+      <div class="split">
+        <div class="col-list">
+          <div class="toolbar"><select id="status-filter" aria-label="Estado"><option value="">Todas</option><option>RUNNING</option><option>PAUSED</option><option>WAITING_APPROVAL</option><option>COMPLETED</option><option>PARTIAL</option><option>FAILED</option><option>CANCELLED</option></select></div>
+          <ul id="mission-list" class="mission-list"></ul>
+        </div>
+        <div class="col-detail" id="mission-detail"><p class="muted">Elige una misión para ver su plan, agentes, progreso y resultados.</p></div>
+      </div>
+    </section>
+
+    <section id="view-new" class="view" hidden>
+      <form id="new-form" class="form">
+        <label>Objetivo <textarea id="m-objective" required minlength="5" maxlength="4000" rows="3" placeholder="Ej.: Revisa el código del proyecto y su seguridad"></textarea></label>
+        <div class="row">
+          <label>Nombre <input id="m-name" maxlength="200" placeholder="opcional"></label>
+          <label>Prioridad <select id="m-priority"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+          <label>Revisión <select id="m-review"><option value="auto">Automática</option><option value="always">Siempre</option><option value="never">Nunca</option></select></label>
+        </div>
+        <label>Rutas autorizadas (una por línea; solo lectura) <textarea id="m-paths" rows="2" placeholder="/ruta/al/proyecto"></textarea></label>
+        <label>Archivo de datos (CSV) <input id="m-data" maxlength="500" placeholder="/ruta/precios.csv"></label>
+        <div class="row">
+          <label>Tiempo máximo (s) <input id="m-duration" type="number" min="10" max="86400" value="900"></label>
+          <label>Tokens máximos <input id="m-tokens" type="number" min="0" max="2000000" value="20000"></label>
+          <label>Intentos por tarea <input id="m-attempts" type="number" min="1" max="5" value="2"></label>
+          <label>Tareas en paralelo <input id="m-parallel" type="number" min="1" max="4" value="2"></label>
+        </div>
+        <div class="row"><button type="button" id="preview-btn">Ver plan</button><button class="primary" type="submit">Crear e iniciar</button></div>
+        <div id="preview" aria-live="polite"></div>
+      </form>
+    </section>
+
+    <section id="view-approvals" class="view" hidden>
+      <p class="muted">STANLEY explica qué quiere hacer antes de pedir permiso. Sin tu respuesta no se hace nada.</p>
+      <ul id="approvals" class="cards"></ul>
+    </section>
+
+    <section id="view-agents" class="view" hidden>
+      <ul id="agents" class="agent-grid"></ul>
+    </section>
+
+    <section id="view-monitor" class="view" hidden>
+      <div id="monitor"></div>
+    </section>
+  </main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/ui/misiones.js"></script>
+</body>
+</html>

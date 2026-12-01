@@ -18,13 +18,15 @@ Plataforma personal de inteligencia artificial. Este directorio contiene el paqu
 | `docs/router/` | Model Router: proveedores, registro, fallback, costos, seguridad |
 | `bloque-09/` | Informe y demostración de STANLEY MEMORY |
 | `docs/memory/` | Memoria: arquitectura, API e interfaz, seguridad |
+| `bloque-10/` | Informe y demostración del Mission Engine |
+| `docs/missions/` | Mission Engine: arquitectura, agentes y herramientas, seguridad |
 | `docs/dev/` | Documentación técnica por subsistema |
 | `scripts/` | Instalación del entorno (`setup-dev.ps1`, `setup-dev.sh`) |
 | `requirements/*.lock.txt` | Dependencias bloqueadas con hashes (`dev` y `runtime`) |
 | [`INSTALLATION.md`](INSTALLATION.md) | Cómo instalar el entorno (Windows / Linux) |
 | [`DEVELOPMENT.md`](DEVELOPMENT.md) | Estándares, Git, dependencias, pruebas, depuración, recuperación |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Arquitectura actual y puntos de extensión |
-| [`API_DOCUMENTATION.md`](API_DOCUMENTATION.md) | API REST v1: convenciones, errores, 39 endpoints base + CYBER (16) + CORE (7) + ROUTER (15) + MEMORIA (15), contratos |
+| [`API_DOCUMENTATION.md`](API_DOCUMENTATION.md) | API REST v1: convenciones, errores, 39 endpoints base + CYBER (16) + CORE (7) + ROUTER (15) + MEMORIA (15) + MISIONES (16), contratos |
 | [`DATABASE.md`](DATABASE.md) | Tablas, relaciones, transacciones, migraciones, copias de seguridad |
 | [`CHANGELOG.md`](CHANGELOG.md) | Registro de cambios |
 
@@ -71,6 +73,15 @@ Bloque 9: **STANLEY MEMORY** (`stanley.memory`), memoria a largo plazo.
 - API `/api/v1/memory` y **sección Memoria de la interfaz** en `http://127.0.0.1:8765/memoria`.
 
 Ver [`docs/memory/MEMORY_ARCHITECTURE.md`](docs/memory/MEMORY_ARCHITECTURE.md) y [`bloque-09/INFORME-BLOQUE-09.md`](bloque-09/INFORME-BLOQUE-09.md).
+
+Bloque 10: **MISSION ENGINE** (`stanley.missions`), misiones complejas con agentes.
+- Planificador con dependencias, criterios de aceptación, riesgos y recursos; Orchestrator; 6 agentes extensibles (Research, Programming, Trading, Media, Security, Review).
+- Ejecución en secuencia y en paralelo; pausa, reanudación, cancelación y reintentos con límites; recuperación tras un reinicio.
+- Niveles de autorización 1/2/3 con explicación previa; Review Agent con evidencias.
+- Integrado con CORE, Model Router y Memoria. API `/api/v1/missions` y sección **Misiones** en `http://127.0.0.1:8765/misiones`.
+- **Sin modelos conectados**, las tareas que necesitan un modelo quedan bloqueadas (no se simulan); las herramientas reales sí trabajan.
+
+Ver [`docs/missions/MISSION_ENGINE.md`](docs/missions/MISSION_ENGINE.md) y [`bloque-10/INFORME-BLOQUE-10.md`](bloque-10/INFORME-BLOQUE-10.md).
 
 ## Uso rápido
 

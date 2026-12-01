@@ -1123,6 +1123,36 @@ class MemoryEngine:
         except analyzer.SecretInMemory:
             return None
 
+    # --- memoria de agentes (Bloque 10) ---------------------------------------------------------
+    def agent_context(self, agent_id: str, query: str, *, limit: int = 5) -> list[dict[str, Any]]:
+        """Recuerdos compartidos + la memoria privada de ESTE agente (nunca la de otros)."""
+        own = f"agent:{agent_id}"
+        found = self.search(SearchQuery(query=query[:1000], limit=limit * 3), actor="core")
+        visible = [
+            r for r in found if not any(t.startswith("agent:") and t != own for t in r["tags"])
+        ]
+        return visible[:limit]
+
+    def record_agent_note(
+        self, *, agent_id: str, mission_id: str, content: str, shared: bool
+    ) -> dict[str, Any] | None:
+        """Resultado de un agente: privado (etiqueta ``agent:<id>``) o compartido."""
+        try:
+            return self.store(
+                MemoryCreate(
+                    content=content[:2000],
+                    scope="episodic",
+                    kind="task_result",
+                    importance=2,
+                    tags=["shared"] if shared else [f"agent:{agent_id}"],
+                    source_type="mission",
+                    source_ref=mission_id,
+                ),
+                actor="core",
+            )
+        except (analyzer.SecretInMemory, MemoryError_):
+            return None
+
     # --- contrato MemorySystem ------------------------------------------------------------------
     def remember(self, item: MemoryItem) -> str:
         scope, _, kind = item.kind.partition("/")

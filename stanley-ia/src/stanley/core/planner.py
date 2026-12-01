@@ -68,6 +68,13 @@ class TaskPlanner:
             "cyber.status": lambda g: self._add(
                 "Postura de seguridad", "cyber.status", {}, module="cyber"
             ),
+            "mission.create": lambda g: self._add(
+                "Crear y lanzar la misión",
+                "missions.create",
+                {"goal": g.entities["goal"]},
+                module="mission_engine",
+                criteria="La misión existe en el Mission Engine al consultarla",
+            ),
             "memory.remember": lambda g: self._add(
                 "Guardar en la memoria",
                 "memory.remember",

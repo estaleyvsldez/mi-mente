@@ -1,6 +1,6 @@
 # Base de datos — STANLEY IA backend
 
-**Motor actual:** SQLite (archivo local) · **Futuro:** PostgreSQL · **ORM:** SQLAlchemy 2.1 · **Migraciones:** Alembic · **Esquema:** `0002_memoria` (`0001_inicial` + memoria del Bloque 9)
+**Motor actual:** SQLite (archivo local) · **Futuro:** PostgreSQL · **ORM:** SQLAlchemy 2.1 · **Migraciones:** Alembic · **Esquema:** `0003_misiones` (`0001_inicial` + memoria del Bloque 9 + misiones del Bloque 10)
 
 ## 1. Ubicación y configuración
 
@@ -20,7 +20,7 @@ SQLite se configura en cada conexión con:
 
 > **Sobre el núcleo:** `~/.stanley/stanley.db` (el `DocumentStore` del Bloque 3, con las instantáneas de herramientas) es **otra base de datos** que gestiona el núcleo. Se mantienen separadas por ahora para no mezclar migraciones. Con PostgreSQL convivirán en la misma base de datos (ver la sección 8).
 
-## 2. Tablas (13 + `alembic_version` + índice `memory_fts`)
+## 2. Tablas (21 + `alembic_version` + índice `memory_fts`)
 
 ```mermaid
 erDiagram
@@ -49,6 +49,14 @@ erDiagram
 | `memories` (Bloque 9) | Recuerdos de STANLEY MEMORY: ámbito, subcategoría, contenido, hash, importancia, confianza, estado, sensible/no fiable, origen, vectores | `id` (UUID) | `scope` y `status` (CHECK); `importance BETWEEN 1 AND 5`, `confidence` 0–1 (CHECK); `project_id` → `projects` (`SET NULL`); índices `content_hash`, `project_id`, `(scope, status)`, `(scope, subject_key)` |
 | `memory_links` (Bloque 9) | Relaciones entre recuerdos (related, updates, contradicts, same_project) | `id` (autoincremental) | FK a `memories` (`CASCADE`); único `(source_id, target_id, relation)` |
 | `memory_history` (Bloque 9) | Historial de cambios de cada recuerdo | `id` (autoincremental) | Sin FK (sobrevive al borrado, sin contenido); índices `memory_id` y `ts` |
+| `agents` (Bloque 10) | Agentes: identidad, especialidad, instrucciones, modelo, herramientas, límites, estado, contadores | `id` (texto) | — |
+| `missions` (Bloque 10) | Misiones: objetivo, resultado esperado, estado, prioridad, complejidad, riesgos, recursos, límites, entradas, resultado, tokens, modelos, tiempos | `id` (UUID) | `priority BETWEEN 1 AND 5`; `project_id` → `projects` (`SET NULL`); índices `status`, `(status, created_at)` |
+| `mission_tasks` (Bloque 10) | Tareas: objetivo, agente, acción, parámetros, criterios, estado, nivel, intentos, resultado, revisión, error, tokens, modelo | `id` (UUID) | `mission_id` → `missions` (`CASCADE`); único `(mission_id, key)`; `level BETWEEN 1 AND 3` |
+| `mission_task_deps` (Bloque 10) | Dependencias entre tareas | `(task_id, depends_on_id)` | FK a `mission_tasks` (`CASCADE`) |
+| `mission_assignments` (Bloque 10) | Qué agente recibió cada tarea y por qué | `id` | FK `CASCADE` |
+| `mission_runs` (Bloque 10) | Cada intento: estado, tiempos, modelo, tokens, error | `id` | FK `CASCADE` |
+| `mission_events` (Bloque 10) | Historial de la misión | `id` | FK `CASCADE` |
+| `mission_approvals` (Bloque 10) | Autorizaciones de nivel 2/3: explicación, estado, caducidad, quién decidió, uso único | `id` (UUID) | FK `CASCADE` |
 | `memory_fts` (Bloque 9, solo SQLite) | Índice FTS5 de palabras clave (`unicode61`, sin diacríticos) | `memory_id` | Lo mantiene el servicio en la misma transacción |
 
 Decisiones de diseño:
@@ -62,7 +70,7 @@ Decisiones de diseño:
 
 | Operación | Cómo |
 |---|---|
-| Crear tablas | Migraciones Alembic `0001_inicial` y `0002_memoria` (automática al arrancar o con `stanley backend migrate`) |
+| Crear tablas | Migraciones Alembic `0001_inicial`, `0002_memoria` y `0003_misiones` (automática al arrancar o con `stanley backend migrate`) |
 | Leer / escribir / actualizar | Servicios → repositorios (expresiones de SQLAlchemy con parámetros enlazados; **sin SQL concatenado**) |
 | **Borrado controlado** | **Lógico** (`deleted_at`) en usuarios, proyectos y tareas: deja de verse pero se conserva. Proyecto con tareas abiertas → 409 salvo `cascade`. Historial de ejecuciones: **sin borrado**. Configuración y configuración de modelos: borrado físico |
 | Transacciones | Una por petición. Se confirma **antes** de responder; cualquier error → `rollback` completo. La entrada de actividad va en la misma transacción |
@@ -109,7 +117,7 @@ Después:
 
 ## 6. Pruebas que lo verifican
 
-`tests/backend/test_persistence.py`, `test_server_process.py`, `test_crud.py`, `test_validation_errors.py`, `test_memory_api.py` y `tests/memory/`:
+`tests/backend/test_persistence.py`, `test_server_process.py`, `test_crud.py`, `test_validation_errors.py`, `test_memory_api.py`, `test_missions_api.py`, `tests/memory/` y `tests/missions/`:
 - persistencia tras reiniciar (en el mismo proceso **y con el servidor real en procesos separados**);
 - *rollback* ante un error a mitad de la transacción;
 - claves foráneas y CHECK aplicadas por la base de datos;

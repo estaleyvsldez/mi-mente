@@ -6,6 +6,11 @@ Tablas: ``system_settings``, ``users``, ``user_profiles``, ``projects``, ``tasks
 Bloque 9 (STANLEY MEMORY): ``memories``, ``memory_links`` y ``memory_history`` en esta misma base
 de datos (sin bases paralelas). El índice de palabras clave ``memory_fts`` (FTS5) se crea en la
 migración ``0002_memoria`` solo en SQLite; en otros motores la búsqueda usa ``LIKE``.
+
+Bloque 10 (MISSION ENGINE): ``agents``, ``missions``, ``mission_tasks``, ``mission_task_deps``,
+``mission_assignments``, ``mission_runs``, ``mission_events`` y ``mission_approvals`` (migración
+``0003_misiones``). No confundir con las misiones de CORE (``core.db``), que son instrucciones
+de un solo paso: el Mission Engine gestiona objetivos complejos con varios agentes.
 """
 
 from __future__ import annotations
@@ -342,3 +347,199 @@ class MemoryHistory(Base):
     action: Mapped[str] = mapped_column(String(30), nullable=False)
     changes: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     reason: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+
+
+# --- Bloque 10: MISSION ENGINE y sistema multiagente ----------------------------------------
+class Agent(Timestamps, Base):
+    """Agente especializado. Se siembra desde el registro de código y es configurable."""
+
+    __tablename__ = "agents"
+
+    id: Mapped[str] = mapped_column(String(40), primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), nullable=False)
+    specialty: Mapped[str] = mapped_column(String(300), nullable=False)
+    instructions: Mapped[str] = mapped_column(Text, nullable=False)
+    task_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    model_strategy: Mapped[str] = mapped_column(String(20), default="recommended", nullable=False)
+    model_key: Mapped[str | None] = mapped_column(String(250))
+    tools: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    limits: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="available", nullable=False)
+    last_model_used: Mapped[str | None] = mapped_column(String(250))
+    tasks_completed: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    tasks_failed: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+
+class Mission(UUIDPrimaryKey, Timestamps, Base):
+    __tablename__ = "missions"
+    __table_args__ = (
+        CheckConstraint("priority BETWEEN 1 AND 5", name="priority_range"),
+        Index("ix_missions_status_created", "status", "created_at"),
+    )
+
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    objective: Mapped[str] = mapped_column(Text, nullable=False)
+    expected_result: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    priority: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
+    complexity: Mapped[str] = mapped_column(String(10), default="simple", nullable=False)
+    template: Mapped[str] = mapped_column(String(40), default="", nullable=False)
+    risks: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    resources: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    limits: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    inputs: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    workspace: Mapped[str] = mapped_column(String(500), default="", nullable=False)
+    result: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    result_data: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    error: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    tokens_used: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    cost_usd: Mapped[float | None] = mapped_column(Float)
+    models_used: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    project_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="SET NULL"), index=True
+    )
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    source: Mapped[str] = mapped_column(String(20), default="api", nullable=False)
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    run_seconds: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+
+    tasks: Mapped[list[MissionTask]] = relationship(
+        back_populates="mission", cascade="all, delete-orphan", order_by="MissionTask.position"
+    )
+
+
+class MissionTask(UUIDPrimaryKey, Timestamps, Base):
+    __tablename__ = "mission_tasks"
+    __table_args__ = (
+        UniqueConstraint("mission_id", "key"),
+        CheckConstraint("level BETWEEN 1 AND 3", name="level_range"),
+        Index("ix_mission_tasks_mission_status", "mission_id", "status"),
+    )
+
+    mission_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("missions.id", ondelete="CASCADE"), nullable=False
+    )
+    key: Mapped[str] = mapped_column(String(10), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    objective: Mapped[str] = mapped_column(Text, nullable=False)
+    expected_result: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    agent_id: Mapped[str | None] = mapped_column(
+        String(40), ForeignKey("agents.id", ondelete="SET NULL"), index=True
+    )
+    action: Mapped[str] = mapped_column(String(40), nullable=False)
+    params: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    acceptance: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    priority: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
+    required: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    level: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    max_attempts: Mapped[int] = mapped_column(Integer, default=2, nullable=False)
+    output: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    result: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    review: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    error: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    blocked_reason: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    model_used: Mapped[str | None] = mapped_column(String(250))
+    started_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    duration_ms: Mapped[float | None] = mapped_column(Float)
+
+    mission: Mapped[Mission] = relationship(back_populates="tasks")
+
+
+class MissionTaskDependency(Base):
+    __tablename__ = "mission_task_deps"
+
+    task_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("mission_tasks.id", ondelete="CASCADE"), primary_key=True
+    )
+    depends_on_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("mission_tasks.id", ondelete="CASCADE"), primary_key=True
+    )
+
+
+class MissionAssignment(Base):
+    """Qué agente recibió qué tarea, cuándo y por qué."""
+
+    __tablename__ = "mission_assignments"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    mission_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("missions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    task_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("mission_tasks.id", ondelete="CASCADE"), nullable=False
+    )
+    agent_id: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
+    reason: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    assigned_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+
+
+class MissionRun(Base):
+    """Cada intento de ejecución de una tarea (resultado, error, modelo, tokens, tiempo)."""
+
+    __tablename__ = "mission_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    mission_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("missions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    task_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("mission_tasks.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    agent_id: Mapped[str | None] = mapped_column(String(40))
+    attempt: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    duration_ms: Mapped[float | None] = mapped_column(Float)
+    model_used: Mapped[str | None] = mapped_column(String(250))
+    tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    error_kind: Mapped[str] = mapped_column(String(40), default="", nullable=False)
+    error: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    output_excerpt: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+
+class MissionEvent(Base):
+    __tablename__ = "mission_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    mission_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("missions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    task_key: Mapped[str] = mapped_column(String(10), default="", nullable=False)
+    ts: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+    kind: Mapped[str] = mapped_column(String(30), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    data: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+
+
+class MissionApproval(UUIDPrimaryKey, Base):
+    """Petición de autorización (niveles 2 y 3). El silencio nunca es consentimiento."""
+
+    __tablename__ = "mission_approvals"
+
+    mission_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("missions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    task_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("mission_tasks.id", ondelete="CASCADE"), nullable=False
+    )
+    level: Mapped[int] = mapped_column(Integer, nullable=False)
+    action: Mapped[str] = mapped_column(String(40), nullable=False)
+    explanation: Mapped[str] = mapped_column(Text, nullable=False)
+    params: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    binding: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
+    requested_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    decided_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    decided_by: Mapped[str | None] = mapped_column(String(100))
+    reason: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    used: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

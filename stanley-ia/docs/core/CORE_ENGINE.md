@@ -61,6 +61,10 @@ cancel(misión, persona)
 
 Los objetivos compuestos se separan por `;`, `. `, «y luego», «después», «también» o «y» + verbo.
 
+## Misiones (Bloque 10)
+
+«Crea una misión para…», «Misión: …» o «Encarga a los agentes…» → herramienta `missions.create` (N1), que usa el contrato `MissionEngine`. Las rutas absolutas y los CSV que aparezcan en el objetivo pasan a ser entradas de la misión. Los permisos de nivel 2 y 3 los controla el Mission Engine.
+
 ## Memoria (Bloque 9)
 
 - **Intenciones:** «Recuerda que…» → `memory.remember`; «¿Qué recuerdas sobre…?» → `memory.search`; «¿Qué sabes del proyecto "X"?» → `memory.project`.

@@ -2,7 +2,7 @@
 
 Índice técnico del proyecto: qué existe hoy, cómo encaja y cómo crecerá. El diseño completo y razonado está en [`bloque-01/INFORME-BLOQUE-01.md`](bloque-01/INFORME-BLOQUE-01.md); el detalle de cada subsistema, en [`docs/dev/`](docs/dev/).
 
-## 1. Estado actual (versión 0.8.0)
+## 1. Estado actual (versión 0.9.0)
 
 | Subsistema | Módulo | Estado | Documento |
 |---|---|---|---|
@@ -12,12 +12,13 @@
 | Validación del entorno | `stanley.devenv` | Implementado y probado (Bloque 4) | [DEVELOPMENT.md](DEVELOPMENT.md) |
 | **Backend: API REST v1** | `stanley.backend.api` | Implementado y probado con el servidor real (Bloque 5) | [API_DOCUMENTATION.md](API_DOCUMENTATION.md) |
 | **Backend: persistencia** | `stanley.backend.db`, `repositories`, `services` | 10 tablas, Alembic, transacciones (Bloque 5) | [DATABASE.md](DATABASE.md) |
-| **Contratos entre módulos** | `stanley.contracts` | 10 contratos (+ `MissionMemory`, aditivo); `core`, `cyber`, `model_router` y `memory` registrados (`available`), los otros 6 `not_implemented` | [API_DOCUMENTATION.md §6](API_DOCUMENTATION.md) |
+| **Contratos entre módulos** | `stanley.contracts` | 10 contratos (+ `MissionMemory`, aditivo); `core`, `cyber`, `model_router`, `memory` y `mission_engine` registrados (`available`), los otros 5 `not_implemented` | [API_DOCUMENTATION.md §6](API_DOCUMENTATION.md) |
 | **STANLEY CYBER** | `stanley.cyber` (+ `backend/api/routers/cyber.py`) | Fases 1–3 hechas; 4 y 8 parciales; 5–7 pendientes | [docs/dev/cyber.md](docs/dev/cyber.md) |
 | **STANLEY CORE** | `stanley.core` (+ `backend/core_tools.py`, `backend/api/routers/core.py`) | Implementado y probado (Bloque 7); reglas deterministas + Model Router como proveedor | [docs/core/CORE_ARCHITECTURE.md](docs/core/CORE_ARCHITECTURE.md) |
 | **STANLEY MODEL ROUTER** | `stanley.router` (+ `backend/api/routers/model_router.py`) | Implementado y probado (Bloque 8); 0 proveedores realmente conectados (sin claves) | [docs/router/MODEL_ROUTER.md](docs/router/MODEL_ROUTER.md) |
 | **STANLEY MEMORY** | `stanley.memory` (+ `backend/api/routers/memory.py`, `backend/ui/`) | Implementado y probado (Bloque 9); BD del backend, sin depender de proveedores | [docs/memory/MEMORY_ARCHITECTURE.md](docs/memory/MEMORY_ARCHITECTURE.md) |
-| **Interfaz web** | `backend/ui/` (`/memoria`) | Solo la sección Memoria (Bloque 9); el frontend completo (Bloque 6) sigue pendiente | [docs/memory/MEMORY_API.md](docs/memory/MEMORY_API.md) |
+| **MISSION ENGINE** | `stanley.missions` (+ `backend/api/routers/missions.py`) | Implementado y probado (Bloque 10); agentes con herramientas reales, sin modelos conectados | [docs/missions/MISSION_ENGINE.md](docs/missions/MISSION_ENGINE.md) |
+| **Interfaz web** | `backend/ui/` (`/memoria`, `/misiones`) | Secciones Memoria (Bloque 9) y Misiones (Bloque 10); el frontend completo (Bloque 6) sigue pendiente | [docs/memory/MEMORY_API.md](docs/memory/MEMORY_API.md) |
 | **Permisos de los datos locales** | `stanley.kernel.fs` | `STANLEY_HOME` 0700 y archivos sensibles 0600 en POSIX (hallazgo de CYBER) | [docs/dev/cyber.md](docs/dev/cyber.md) |
 | CLI | `stanley.cli` | `--version`, `dev doctor/languages/tools/verify`, `audit verify`, `permissions`, `backend serve/migrate/status` | [README.md](README.md) |
 | Sandbox, análisis, pruebas, edición, depuración, evaluación, modelos | — | **Pendiente** (Bloque 3, E2–E8) | [bloque-03/PLAN-BLOQUE-03.md](bloque-03/PLAN-BLOQUE-03.md) |

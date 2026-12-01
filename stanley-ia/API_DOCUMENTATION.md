@@ -1,6 +1,6 @@
 # Documentación de la API — STANLEY IA backend
 
-**Versión de la API:** `v1` · **Paquete:** 0.8.0 · **Base:** `http://127.0.0.1:8765/api/v1`
+**Versión de la API:** `v1` · **Paquete:** 0.9.0 · **Base:** `http://127.0.0.1:8765/api/v1`
 
 La documentación interactiva se genera sola desde el código:
 - **Swagger UI:** `http://127.0.0.1:8765/api/docs`
@@ -168,7 +168,7 @@ Están en `src/stanley/contracts/__init__.py`, versión **0.1**. Son `Protocol` 
 | core | `CoreAssistant` | `handle_message(conversation_id, text) -> AssistantReply` (**`available`**: `stanley.core.CoreEngine`) |
 | model_router | `ModelRouter` | `complete(CompletionRequest) -> CompletionResult`, `available_models()` (**`available`**: `stanley.router.ModelRouter`, Bloque 8) |
 | memory | `MemorySystem` (+ `MissionMemory`, aditivo) | `remember(MemoryItem) -> id`, `recall(query, limit)`, `forget(id)` (lanza `MemoryPermissionError`: solo una persona elimina, por la API) (**`available`**: `stanley.memory.MemoryEngine`, Bloque 9) |
-| mission_engine | `MissionEngine` | `submit(MissionSpec) -> id`, `status(id)`, `cancel(id)` |
+| mission_engine | `MissionEngine` | `submit(MissionSpec) -> id`, `status(id)`, `cancel(id)` (**`available`**: `stanley.missions.MissionEngine`, Bloque 10) |
 | computer | `ComputerAgent` | `execute(ComputerAction) -> ActionResult` |
 | dev | `DevService` | `analyze(path) -> Report`, `run_tests(path) -> Report` |
 | quant | `QuantService` | `backtest(strategy, parameters) -> Report` |
@@ -210,3 +210,16 @@ El contrato `ModelRouter` (`complete`, `available_models`) no cambia y pasa a `a
 El actor se indica con la cabecera `X-Stanley-Actor`. Interfaz web: `GET /memoria`. Referencia: [docs/memory/MEMORY_API.md](docs/memory/MEMORY_API.md).
 
 El Model Router ofrece además vectores (embeddings) para la memoria mediante `ModelRouter.embed` (uso interno, sin endpoint propio).
+
+## 11. MISSION ENGINE (`/api/v1/missions`, `/api/v1/agents`)
+
+16 endpoints:
+- crear (planifica e inicia) y ver el plan antes de crear;
+- listar, detalle, historial, intentos y resultado final;
+- iniciar, pausar, reanudar y cancelar;
+- reintentar una tarea;
+- monitor;
+- autorizaciones pendientes, autorizar y rechazar (**403** si no lo hace una persona; nivel 3 exige `CONFIRMO <acción>`);
+- agentes: ver y configurar.
+
+Interfaz web: `GET /misiones`. Referencia: [docs/missions/MISSION_ENGINE.md](docs/missions/MISSION_ENGINE.md).

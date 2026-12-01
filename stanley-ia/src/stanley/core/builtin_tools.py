@@ -54,6 +54,10 @@ class MemoryProjectParams(ToolParams):
     project: str = Field(min_length=1, max_length=200)
 
 
+class MissionParams(ToolParams):
+    goal: str = Field(min_length=5, max_length=4000)
+
+
 class ReportParams(ToolParams):
     run_id: str | None = Field(default=None, max_length=64)
 
@@ -65,6 +69,7 @@ def register_builtin_tools(
         *_system_specs(tools, modules, reasoning),
         *_cyber_specs(modules),
         *_memory_specs(modules),
+        *_mission_specs(modules),
     ):
         tools.register(spec)
 
@@ -412,5 +417,46 @@ def _memory_specs(modules: ModuleCoordinator) -> tuple[ToolSpec, ...]:
             "memory",
             project,
             memory_available,
+        ),
+    )
+
+
+def _mission_specs(modules: ModuleCoordinator) -> tuple[ToolSpec, ...]:
+    """Puente con el MISSION ENGINE (contrato ``MissionEngine``): CORE delega los objetivos
+    complejos. Los permisos de nivel 2 y 3 los sigue controlando el Mission Engine."""
+
+    def available() -> tuple[bool, str]:
+        ok = modules.is_available("mission_engine")
+        return ok, "" if ok else "El Mission Engine no está registrado"
+
+    def create(params: MissionParams, ctx: ToolContext) -> ToolResult:
+        from stanley.contracts import MissionSpec
+
+        engine = modules.missions()
+        mission_id = engine.submit(MissionSpec(title=params.goal[:80], goal=params.goal))
+        state = engine.status(mission_id)
+        return ToolResult(
+            {"mission_id": mission_id, "state": state.state, "detail": state.detail},
+            f"Misión {mission_id} creada ({state.detail}). Síguela en /misiones",
+        )
+
+    def verify(result: ToolResult, params: Any) -> tuple[bool, str]:
+        state = modules.missions().status(result.data["mission_id"])
+        return True, f"la misión existe ({state.state})"
+
+    return (
+        ToolSpec(
+            "missions.create",
+            "Crear una misión",
+            "Planifica un objetivo complejo y lo reparte entre agentes especializados",
+            MissionParams,
+            "{mission_id, state, detail}",
+            Level.N1,
+            "low",
+            20,
+            "mission_engine",
+            create,
+            available,
+            verify,
         ),
     )

@@ -23,6 +23,7 @@ from stanley.backend.api.routers import (
     core,
     cyber,
     memory,
+    missions,
     model_router,
     projects,
     runs,
@@ -42,6 +43,7 @@ from stanley.cyber import CyberService
 from stanley.kernel import AuditLog, ConfigError
 from stanley.memory import MemoryEngine
 from stanley.memory.model_bridge import embedder_factory, model_classifier
+from stanley.missions import MissionEngine
 from stanley.router import ModelRouter
 from stanley.router.core_bridge import RouterModelProvider
 
@@ -64,10 +66,21 @@ def _startup(state: AppState) -> None:
         details = {"version": __version__, "schema": revision, "startup_number": count}
         events.record("startup", "Backend iniciado", details)
     state.audit.append("backend.start", "backend", {"version": __version__, "schema": revision})
+    mission_engine = state.modules.get("mission_engine")
+    if isinstance(mission_engine, MissionEngine):
+        recovered = mission_engine.boot()  # agentes sembrados y misiones interrumpidas recuperadas
+        if recovered:
+            logger.info("Misiones recuperadas tras el reinicio (en pausa): %s", recovered)
 
 
 def _shutdown(state: AppState) -> None:
     """Apagado tolerante a fallos: aunque la BD no responda, se cierran las conexiones."""
+    mission_engine = state.modules.get("mission_engine")
+    if isinstance(mission_engine, MissionEngine):
+        try:
+            mission_engine.close()  # antes de cerrar la BD: deja en pausa lo que estaba en marcha
+        except Exception:
+            logger.exception("No se pudo cerrar el Mission Engine de forma ordenada")
     try:
         with state.db.transaction() as session:
             uptime = round(state.uptime_seconds, 1)
@@ -82,6 +95,9 @@ def _shutdown(state: AppState) -> None:
 
 
 def _close_modules(state: AppState) -> None:
+    mission_engine = state.modules.get("mission_engine")
+    if isinstance(mission_engine, MissionEngine) and not mission_engine.booted:
+        mission_engine.close()  # arranque fallido: solo libera sus hilos
     core_engine = state.modules.get("core")
     if isinstance(core_engine, CoreEngine):
         core_engine.close()
@@ -117,14 +133,18 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
     # STANLEY MEMORY (Bloque 9): implementación real del contrato MemorySystem, en la base de datos
     # del backend. CORE la usa a través del registro de módulos (contexto, herramientas). Los
     # modelos externos son opcionales: sin ellos funciona con vectores locales y reglas.
+    memory_engine = MemoryEngine(
+        state.db,
+        audit=audit,
+        external_embedder=embedder_factory(models),
+        classifier=model_classifier(models),
+    )
+    state.modules.register("memory", memory_engine)
+    # MISSION ENGINE (Bloque 10): misiones complejas con agentes, Router y memoria. Arranca
+    # (siembra agentes y recupera misiones) en _startup, después de las migraciones.
     state.modules.register(
-        "memory",
-        MemoryEngine(
-            state.db,
-            audit=audit,
-            external_embedder=embedder_factory(models),
-            classifier=model_classifier(models),
-        ),
+        "mission_engine",
+        MissionEngine(state.db, cfg.kernel, audit=audit, router=models, memory=memory_engine),
     )
 
     @asynccontextmanager
@@ -169,7 +189,18 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
             max_age=600,
         )
 
-    for module in (system, users, projects, runs, configuration, cyber, core, model_router, memory):
+    for module in (
+        system,
+        users,
+        projects,
+        runs,
+        configuration,
+        cyber,
+        core,
+        model_router,
+        memory,
+        missions,
+    ):
         app.include_router(module.router, prefix=API_PREFIX)
 
     install_ui(app)

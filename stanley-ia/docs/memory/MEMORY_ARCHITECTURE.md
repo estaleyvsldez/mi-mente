@@ -77,6 +77,11 @@ Todo dentro de un límite de **elementos (8)** y **caracteres (4 000)** configur
 - **Experiencias:** al terminar una misión con efectos o con fallo, CORE guarda la experiencia en la memoria episódica, con la misión como origen.
 - **Lo que CORE no hace:** eliminar recuerdos, ver los sensibles ni convertir un recuerdo en una acción.
 
+## Memoria de los agentes (Bloque 10)
+
+- `agent_context(agente, consulta)`: recuerdos compartidos más los privados de ese agente (etiqueta `agent:<id>`), nunca los de otros.
+- `record_agent_note(...)`: guarda el resultado de un agente como privado o como compartido (`shared`).
+
 ## Integración con el Model Router (opcional)
 
 - **Embeddings externos** (`external_embedding_model`, p. ej. `ollama/<modelo>`): `ModelRouter.embed` con consumo y salud registrados. Nunca se usan para contenido sensible. Si fallan, se sigue con el vector local.

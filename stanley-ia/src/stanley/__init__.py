@@ -7,6 +7,7 @@ Módulo especializado STANLEY CYBER (stanley.cyber): defensa y auditoría autori
 Bloque 7: STANLEY CORE (stanley.core): cerebro central y orquestación.
 Bloque 8: STANLEY MODEL ROUTER (stanley.router): sistema multimodelo y enrutamiento.
 Bloque 9: STANLEY MEMORY (stanley.memory): memoria persistente, organizada y selectiva.
+Bloque 10: MISSION ENGINE (stanley.missions): misiones complejas con agentes especializados.
 """
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
