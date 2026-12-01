@@ -14,6 +14,10 @@ SQLite se configura en cada conexión con:
 - `journal_mode=WAL`: lecturas concurrentes y más resistencia a cortes;
 - `busy_timeout=5000`: espera ante bloqueos.
 
+> **STANLEY CYBER** guarda sus autorizaciones, ejecuciones, hallazgos y conocimiento en `STANLEY_HOME/cyber/cyber.db` (`DocumentStore` del núcleo), para ser independiente del backend.
+>
+> **Permisos (desde 0.5.0, POSIX):** `STANLEY_HOME` 0700; `stanley-backend.db`, `stanley.db`, `cyber.db` y la auditoría se crean con 0600.
+
 > **Sobre el núcleo:** `~/.stanley/stanley.db` (el `DocumentStore` del Bloque 3, con las instantáneas de herramientas) es **otra base de datos** que gestiona el núcleo. Se mantienen separadas por ahora para no mezclar migraciones. Con PostgreSQL convivirán en la misma base de datos (ver la sección 8).
 
 ## 2. Tablas (10 + `alembic_version`)

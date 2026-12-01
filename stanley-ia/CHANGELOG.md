@@ -1,5 +1,35 @@
 # Registro de cambios
 
+## [0.5.0] — 2026-12-01 · Módulo especializado STANLEY CYBER (implementación inicial)
+
+### Añadido
+- **`stanley.cyber`:** módulo independiente; solo depende del núcleo.
+  - **Autorizaciones obligatorias:**
+    - objetivos validados (`local`, `host:`, `cidr:` de como máximo /24, `url:`, `path:`);
+    - base `own_asset` o `written_authorization`; referencia obligatoria para objetivos públicos;
+    - declaración escrita, vigencia de como máximo 30 días, límites de puertos y peticiones;
+    - huella SHA-256 que detecta alteraciones y revocación.
+  - **Operaciones activas:** confirmación humana de un solo uso, ligada a la comprobación, el objetivo y los parámetros, que caduca a los 10 minutos. Un actor de IA no puede confirmar. Usa `kernel.PermissionPolicy` (N2 de un solo uso).
+  - **Operaciones prohibidas** (explotación, DoS, credenciales, exfiltración, persistencia, propagación, destrucción, terceros), registradas como `FORBIDDEN`. El registro de comprobaciones las rechaza.
+  - **7 comprobaciones reales:** `exposed_services` (Linux `/proc/net`, Windows `netstat` independiente del idioma), `file_permissions` (permisos efectivos), `log_analysis` (auth/web/stanley_audit + picos anómalos), `ssh_config_review`, `stanley_config_review`, `web_headers` (una petición, sin redirecciones), `tcp_ports` (activa, confirmada).
+  - **Hallazgos:** severidad, riesgo de 0 a 10, referencias CWE/OWASP/ATT&CK enriquecidas, deduplicación por huella y cierre automático (`fixed`) cuando dejan de reproducirse. Correlación de IP entre fuentes. Informes JSON y Markdown con las acciones realizadas.
+  - **Base de conocimientos:** 54 entradas semilla con fuente (`verified: false`) e importador NVD JSON 2.0 (CVE).
+  - **Inventario real de herramientas externas** (Nmap, ZAP, Burp, tshark, Metasploit, Greenbone, Nikto, YARA, ClamAV…). Ninguna está instalada; se informa así, sin simularlas.
+  - **Aislamiento:** `SafeCommandRunner` (lista blanca, sin shell, tiempo límite, salida acotada, directorio temporal). Los niveles `namespaced` y `virtual_machine` se declaran pendientes y bloquean las herramientas que los exigen.
+  - **IA:** `CyberAnalyst` (Protocol) de solo lectura y `RuleBasedAnalyst` determinista (no es IA).
+- **Contrato `CyberModule`:** `cyber` aparece como `available` en `/api/v1/modules`.
+- **API `/api/v1/cyber`:** 16 endpoints. **CLI:** `stanley cyber status | checks | tools`.
+- **`stanley.kernel.fs`:** `STANLEY_HOME` 0700 y archivos sensibles creados con 0600 (POSIX).
+- **Pruebas:** 67 nuevas (`tests/cyber/`, `tests/backend/test_cyber_api.py`), 218 en total.
+- **Documentación:** `docs/dev/cyber.md`, `modulo-cyber/INFORME-CYBER.md` y `modulo-cyber/DEMOSTRACION-CYBER.md`.
+
+### Seguridad (hallazgo de STANLEY CYBER sobre STANLEY)
+- La auditoría y las bases de datos se creaban con 0644 (legibles por otros usuarios con la umask habitual). Corregido y verificado con CYBER.
+
+### Cambiado
+- Las pruebas de módulos del Bloque 5 esperan ahora 10 contratos, con `cyber` disponible.
+- ruff ignora S104 en las pruebas (sockets abiertos en `0.0.0.0` a propósito).
+
 ## [0.4.0] — 2026-11-30 · Bloque 5: backend y sistema de bases de datos
 
 ### Añadido

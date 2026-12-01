@@ -32,7 +32,7 @@ def test_valid_targets(raw: str, kind: TargetKind, value: str) -> None:
         "host:224.0.0.1",  # multidifusión
         "host:*.ejemplo.com",
         "url:ftp://127.0.0.1/",
-        "url:http://usuario:clave@127.0.0.1/",
+        "url:http://usuario:clave@127.0.0.1/",  # pragma: allowlist secret
         "planeta:tierra",
         "sin-formato",
         "path:",

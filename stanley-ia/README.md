@@ -11,6 +11,7 @@ Plataforma personal de inteligencia artificial. Este directorio contiene el paqu
 | `tests/` | Pruebas automáticas |
 | `bloque-04/` | Informe del entorno de desarrollo |
 | `bloque-05/` | Informe y demostración del backend |
+| `modulo-cyber/` | Informe y demostración de STANLEY CYBER |
 | `docs/dev/` | Documentación técnica por subsistema |
 | `scripts/` | Instalación del entorno (`setup-dev.ps1`, `setup-dev.sh`) |
 | `requirements/*.lock.txt` | Dependencias bloqueadas con hashes (`dev` y `runtime`) |
@@ -37,6 +38,12 @@ Bloque 5: **backend** con FastAPI, SQLAlchemy 2.1, Alembic y SQLite (PostgreSQL 
 
 Ver [`bloque-05/INFORME-BLOQUE-05.md`](bloque-05/INFORME-BLOQUE-05.md).
 
+Módulo especializado **STANLEY CYBER** (`stanley.cyber`): defensa y auditoría **autorizada**.
+- 7 comprobaciones reales: servicios expuestos, permisos, registros con anomalías, sshd, configuración de STANLEY, cabeceras web y puertos TCP (estos últimos con confirmación humana).
+- Autorizaciones obligatorias con alcance, límites e integridad; base de conocimientos (CWE, OWASP, ATT&CK, CVE); informes; API en `/api/v1/cyber`.
+
+Ver [`docs/dev/cyber.md`](docs/dev/cyber.md) y [`modulo-cyber/INFORME-CYBER.md`](modulo-cyber/INFORME-CYBER.md).
+
 ## Uso rápido
 
 Instalación completa: [INSTALLATION.md](INSTALLATION.md). En resumen (Windows):
@@ -60,6 +67,10 @@ stanley audit verify         # integridad de la auditoría
 stanley backend serve        # API en http://127.0.0.1:8765  (docs: /api/docs; Ctrl+C para parar)
 stanley backend migrate      # migraciones de la base de datos
 stanley backend status       # esquema y filas por tabla
+
+stanley cyber status         # postura de seguridad (STANLEY CYBER)
+stanley cyber checks         # comprobaciones disponibles
+stanley cyber tools          # herramientas de seguridad detectadas
 ```
 
 Los datos locales se guardan en `~/.stanley` (se puede cambiar con `STANLEY_HOME`). **Nunca** se suben al repositorio, que es público. La configuración local va en `.env` (plantilla: `.env.example`).

@@ -3,6 +3,7 @@
 Bloque 3 · E0: núcleo mínimo. E1: registro de lenguajes y herramientas.
 Bloque 4: entorno de desarrollo (validación, .env).
 Bloque 5: backend (FastAPI + SQLAlchemy + Alembic) y contratos entre módulos.
+Módulo especializado STANLEY CYBER (stanley.cyber): defensa y auditoría autorizada.
 """
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"

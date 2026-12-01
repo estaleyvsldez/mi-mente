@@ -1,6 +1,6 @@
 # Documentación de la API — STANLEY IA backend
 
-**Versión de la API:** `v1` · **Paquete:** 0.4.0 · **Base:** `http://127.0.0.1:8765/api/v1`
+**Versión de la API:** `v1` · **Paquete:** 0.5.0 · **Base:** `http://127.0.0.1:8765/api/v1`
 
 La documentación interactiva se genera sola desde el código:
 - **Swagger UI:** `http://127.0.0.1:8765/api/docs`
@@ -176,3 +176,11 @@ Están en `src/stanley/contracts/__init__.py`, versión **0.1**. Son `Protocol` 
 | brain_lab | `BrainLabService` | `evaluate(model_name, suite) -> Report` |
 
 Cada módulo se conectará con `ModuleRegistry.register(nombre, implementación)`, que **comprueba que cumple el contrato**. Entonces `/modules` lo mostrará como `available`. Los endpoints propios de cada módulo se añadirán en su bloque.
+
+| Módulo | Contrato | Métodos | Estado |
+|---|---|---|---|
+| cyber | `CyberModule` | `checks()`, `run_check(check_id, target, authorization_id, *, actor, params, confirmation_id)`, `report(run_id)` | **`available`**: implementado por `stanley.cyber.CyberService` |
+
+## 7. STANLEY CYBER (`/api/v1/cyber`)
+
+16 endpoints adicionales: estado, comprobaciones, herramientas, autorizaciones, ejecuciones (201 ejecutada · **202 pendiente de confirmación** · **403 denegada**), confirmaciones, hallazgos, informes JSON/Markdown y base de conocimientos. Referencia completa, flujo de autorización y confirmación, y limitaciones: [docs/dev/cyber.md §9](docs/dev/cyber.md).
