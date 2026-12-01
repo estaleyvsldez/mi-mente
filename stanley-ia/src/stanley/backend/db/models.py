@@ -18,6 +18,9 @@ Bloque 11 (COMPUTER ENGINE): ``computer_tasks``, ``computer_actions`` (registro 
 Bloque 12 (SECURITY ENGINE): columnas de autenticación en ``users`` (``password_hash`` scrypt,
 bloqueo por intentos), ``auth_sessions`` (solo el *hash* del token), ``user_permissions`` y
 ``security_events`` (migración ``0005_seguridad``).
+
+Bloque 13 (STANLEY DEV): ``dev_projects``, ``dev_tasks``, ``dev_runs`` y ``dev_issues`` (migración
+``0006_desarrollo``).
 """
 
 from __future__ import annotations
@@ -701,3 +704,100 @@ class SecurityEvent(Base):
     details: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     client: Mapped[str] = mapped_column(String(100), default="", nullable=False)
     request_id: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+
+
+# --- Bloque 13: STANLEY DEV -------------------------------------------------------------------
+class DevProject(UUIDPrimaryKey, Timestamps, Base):
+    """Proyecto de software de STANLEY DEV, enlazado al proyecto del backend (memoria, tareas)."""
+
+    __tablename__ = "dev_projects"
+
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, unique=True
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    idea: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    origin: Mapped[str] = mapped_column(String(20), nullable=False)  # generated | imported
+    path: Mapped[str] = mapped_column(String(1000), nullable=False)
+    stage: Mapped[str] = mapped_column(String(20), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    blocked_reason: Mapped[str] = mapped_column(String(40), default="", nullable=False)
+    message: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    stages_done: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    spec: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    design: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    questions: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    answers: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    notes: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    files: Mapped[dict[str, str]] = mapped_column(JSON, default=dict, nullable=False)
+    report: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    owner: Mapped[str] = mapped_column(String(100), nullable=False)
+
+
+class DevTask(Base):
+    """Nodo del plan (fase, módulo, componente, tarea o subtarea) con su estado."""
+
+    __tablename__ = "dev_tasks"
+    __table_args__ = (UniqueConstraint("dev_project_id", "key", name="uq_dev_tasks_key"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    dev_project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("dev_projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    key: Mapped[str] = mapped_column(String(40), nullable=False)
+    level: Mapped[str] = mapped_column(String(20), nullable=False)
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    stage: Mapped[str] = mapped_column(String(20), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    depends_on: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    tests: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    deliverables: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    result: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    error: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(), default=utcnow, onupdate=utcnow, nullable=False
+    )
+
+
+class DevRun(Base):
+    """Ejecución de pruebas, revisión, depuración, verificación o comando sobre un proyecto."""
+
+    __tablename__ = "dev_runs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    dev_project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("dev_projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    commit: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    summary: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    details: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    actor: Mapped[str] = mapped_column(String(100), nullable=False)
+    ts: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False, index=True)
+
+
+class DevIssue(Base):
+    """Error detectado: tipo, archivo, línea, causa raíz, estado y corrección aplicada."""
+
+    __tablename__ = "dev_issues"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    dev_project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("dev_projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    run_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("dev_runs.id", ondelete="SET NULL")
+    )
+    test_id: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    exception: Mapped[str] = mapped_column(String(100), default="", nullable=False)
+    file: Mapped[str] = mapped_column(String(500), default="", nullable=False)
+    line: Mapped[int | None] = mapped_column(Integer)
+    root_cause: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    fix: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    commit: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    ts: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)

@@ -156,6 +156,13 @@ class ComputerRunner:
             raise RuntimeError(f"La aplicación no arrancó: {errors}")
         return dict(task["context"])
 
+    def stop_server(self, root: Path, process_id: str) -> bool:
+        step = StepSpec(
+            title="Detener la aplicación", action="process.stop", params={"process_id": process_id}
+        )
+        task = self._run("STANLEY DEV: detener la aplicación", [step], root, 60)
+        return bool(task["status"] == "completed")
+
     def http(
         self, root: Path, port: int, method: str, path: str, body: Any = None
     ) -> dict[str, Any]:

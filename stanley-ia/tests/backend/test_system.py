@@ -19,7 +19,7 @@ def test_version_and_schema_at_head(client: TestClient) -> None:
     version = data(client.get(f"{API}/version"))
     assert version["version"] == __version__
     assert version["api_version"] == "v1"
-    assert version["schema_revision"] == version["schema_head"] == "0005_seguridad"
+    assert version["schema_revision"] == version["schema_head"] == "0006_desarrollo"
 
 
 def test_status_reports_services_and_modules_honestly(client: TestClient) -> None:
