@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
 import sys
 import threading
 from pathlib import Path
@@ -273,6 +274,17 @@ def test_sandbox_memory_limit(tmp_path: Path) -> None:
     )
     assert result.returncode != 0
     assert "asignado" not in result.output
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js no está instalado")
+def test_sandbox_memory_limit_lets_runtimes_reserve_address_space(tmp_path: Path) -> None:
+    """V8 (Node.js) reserva mucho espacio de direcciones sin usarlo: el límite de memoria no debe
+    impedir que arranque (con RLIMIT_AS abortaba con SIGTRAP: «Failed to reserve … CodeRange»)."""
+    script = _script(tmp_path, "a.js", "const a = 1;\n")
+    result = SandboxManager(tmp_path / "sbx").run(
+        ["node", "--check", str(script)], tmp_path, limits=Limits(memory_mb=256)
+    )
+    assert result.returncode == 0, result.output
 
 
 @pytest.mark.skipif(not network_isolation_available(), reason="este sistema no aísla la red")

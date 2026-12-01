@@ -93,7 +93,7 @@ Cómo se aplican:
 | Control | Linux | Windows |
 |---|---|---|
 | Tiempo máximo y cancelación | Sí (mata el grupo de procesos) | Sí (Job Object) |
-| Memoria / CPU / tamaño de archivo / descriptores | `RLIMIT_AS`, `RLIMIT_CPU`, `RLIMIT_FSIZE`, `RLIMIT_NOFILE` | Job Object (memoria, CPU, nº de procesos) |
+| Memoria / CPU / tamaño de archivo / descriptores | `RLIMIT_DATA` en Linux (memoria realmente usada; desde 0.12.0, porque con `RLIMIT_AS` Node.js y la JVM no arrancaban al reservar espacio de direcciones), `RLIMIT_AS` en otros POSIX, `RLIMIT_CPU`, `RLIMIT_FSIZE`, `RLIMIT_NOFILE` | Job Object (memoria, CPU, nº de procesos) |
 | Red | Espacio de nombres propio con solo 127.0.0.1 (`unshare -rn` + lanzador que enciende `lo`), **si el sistema lo permite**; se comprueba al arrancar y se declara | **No** |
 | Sistema de archivos | **No hay aislamiento real** (solo comprobación de rutas y directorio de trabajo) | **No** |
 | Variables de entorno | Mínimas, sin `STANLEY_*` | Mínimas, sin `STANLEY_*` |

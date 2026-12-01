@@ -26,6 +26,9 @@
 - **Política de comandos:** compiladores y comprobadores (`tsc`, `javac`, `g++`, `node --check/--test`…), `npm test/run`, `npm install` (nivel 2) y `git -c` con claves inocuas.
 
 ### Cambiado
+- **Sandbox (Bloque 12), límite de memoria en Linux:** pasa de `RLIMIT_AS` a `RLIMIT_DATA`.
+  - Con `RLIMIT_AS`, Node.js (V8) abortaba al arrancar (`SIGTRAP`: «Failed to reserve virtual memory for CodeRange»), porque ese límite cuenta el espacio *reservado* aunque no se use. Se descubrió en la CI.
+  - `RLIMIT_DATA` sigue deteniendo a un proceso que usa demasiada memoria; la prueba existente lo comprueba y hay una prueba nueva para V8.
 - **Git:** las órdenes que descartan trabajo del usuario (`checkout -- archivo`, `restore`, `reset`, `stash drop`…) pasan de nivel 1 a nivel 2, y `git clean` a nivel 3.
 - **COMPUTER ENGINE:**
   - `terminal.run` acepta `keep_output` (hasta 500 000 caracteres);
@@ -38,6 +41,7 @@
 - **Requisitos:** la respuesta «clientes, facturas y pagos» creaba una sola entidad.
 - **`formula.evaluate`:** devolvía `NaN` al dividir por cero, mientras que el código generado devuelve `None`.
 - **Renombrado:** aceptaba palabras reservadas.
+- **Test Engine:** una comprobación fallida no indicaba su código de salida ni el error, y la de JavaScript perdía el detalle.
 - **Proceso:** la puerta de pre-commit se ejecutaba desde un subdirectorio y no comprobaba los archivos. Desde ahora se ejecuta desde la raíz.
 
 ## [0.11.0] — 2026-12-01 · Bloque 12: SECURITY ENGINE

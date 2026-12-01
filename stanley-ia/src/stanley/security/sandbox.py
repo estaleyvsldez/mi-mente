@@ -6,7 +6,9 @@ Qué se aplica realmente (y se informa en ``isolation`` de cada ejecución):
 Control             Linux / macOS                               Windows
 ==================  ==========================================  ================================
 Tiempo máximo       sí (se mata el árbol de procesos)            sí
-Memoria             ``RLIMIT_AS``                                Job Object (memoria por proceso)
+Memoria             ``RLIMIT_DATA`` en Linux (uso real; las      Job Object (memoria por proceso)
+                    reservas de V8/JVM no cuentan),
+                    ``RLIMIT_AS`` en otros POSIX
 CPU                 ``RLIMIT_CPU``                               Job Object (tiempo de CPU)
 Tamaño de archivo   ``RLIMIT_FSIZE``                             no
 Nº de archivos      ``RLIMIT_NOFILE``                            no
@@ -117,7 +119,12 @@ def _posix_limits(limits: Limits) -> Callable[[], None]:
         import resource  # solo POSIX
 
         mb = 1024 * 1024
-        resource.setrlimit(resource.RLIMIT_AS, (limits.memory_mb * mb, limits.memory_mb * mb))
+        # Linux: RLIMIT_DATA cuenta la memoria privada escribible (uso real). RLIMIT_AS cuenta
+        # también las *reservas* de espacio de direcciones: V8 (Node.js) y la JVM reservan
+        # regiones grandes que no usan y abortan al arrancar con un límite que no les afecta de
+        # verdad. En otros POSIX se mantiene RLIMIT_AS.
+        memory = resource.RLIMIT_DATA if sys.platform.startswith("linux") else resource.RLIMIT_AS
+        resource.setrlimit(memory, (limits.memory_mb * mb, limits.memory_mb * mb))
         resource.setrlimit(resource.RLIMIT_CPU, (limits.cpu_s, limits.cpu_s + 1))
         resource.setrlimit(resource.RLIMIT_FSIZE, (limits.file_mb * mb, limits.file_mb * mb))
         resource.setrlimit(resource.RLIMIT_NOFILE, (limits.open_files, limits.open_files))
