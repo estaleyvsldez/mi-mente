@@ -115,6 +115,26 @@ class MemorySystem(Protocol):
 
 
 @runtime_checkable
+class MissionMemory(Protocol):
+    """Interfaz adicional (Bloque 9) que usa STANLEY CORE: contexto selectivo, recuerdos dichos
+    por el usuario, búsqueda, memoria de proyectos y experiencias de misiones. ``MemorySystem``
+    no cambia."""
+
+    def mission_context(
+        self, objective: str, *, project_id: str | None = None, session_id: str = ""
+    ) -> Mapping[str, Any]: ...
+    def remember_from_user(
+        self, content: str, *, actor: str, source_ref: str
+    ) -> Mapping[str, Any]: ...
+    def search_memories(self, query: str, *, limit: int = 5) -> Sequence[Mapping[str, Any]]: ...
+    def project_context(self, project: str) -> Mapping[str, Any]: ...
+    def memory_exists(self, memory_id: str) -> bool: ...
+    def record_mission(
+        self, *, mission_id: str, instruction: str, status: str, summary: str, session_id: str
+    ) -> Mapping[str, Any] | None: ...
+
+
+@runtime_checkable
 class MissionEngine(Protocol):
     def submit(self, spec: MissionSpec) -> str: ...
     def status(self, mission_id: str) -> MissionStatus: ...

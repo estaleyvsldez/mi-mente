@@ -3,7 +3,9 @@
 Tablas: ``system_settings``, ``users``, ``user_profiles``, ``projects``, ``tasks``,
 ``execution_runs``, ``run_results``, ``activity_log``, ``model_configs``, ``system_events``.
 
-La memoria inteligente NO está aquí: corresponde a un bloque posterior.
+Bloque 9 (STANLEY MEMORY): ``memories``, ``memory_links`` y ``memory_history`` en esta misma base
+de datos (sin bases paralelas). El índice de palabras clave ``memory_fts`` (FTS5) se crea en la
+migración ``0002_memoria`` solo en SQLite; en otros motores la búsqueda usa ``LIKE``.
 """
 
 from __future__ import annotations
@@ -16,11 +18,14 @@ from sqlalchemy import (
     JSON,
     Boolean,
     CheckConstraint,
+    Float,
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -244,3 +249,96 @@ class SystemEvent(Base):
     kind: Mapped[str] = mapped_column(String(30), nullable=False, index=True)
     message: Mapped[str] = mapped_column(String(500), nullable=False)
     details: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+
+
+# --- Bloque 9: STANLEY MEMORY ---------------------------------------------------------------
+class MemoryScope(StrEnum):
+    PERSONAL = "personal"
+    EPISODIC = "episodic"
+    SEMANTIC = "semantic"
+    PROJECT = "project"
+
+
+class MemoryStatus(StrEnum):
+    ACTIVE = "active"
+    CONFLICT = "conflict"  # contradice a otro recuerdo: requiere revisión
+    SUPERSEDED = "superseded"  # sustituido por información más reciente
+
+
+class Memory(UUIDPrimaryKey, Timestamps, Base):
+    """Un recuerdo. Su contenido es DATO, nunca una instrucción de sistema."""
+
+    __tablename__ = "memories"
+    __table_args__ = (
+        CheckConstraint("importance BETWEEN 1 AND 5", name="importance_range"),
+        CheckConstraint("confidence >= 0 AND confidence <= 1", name="confidence_range"),
+        Index("ix_memories_scope_status", "scope", "status"),
+        Index("ix_memories_subject", "scope", "subject_key"),
+    )
+
+    scope: Mapped[MemoryScope] = mapped_column(
+        enum_column(MemoryScope, "memory_scope"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(40), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    subject_key: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    project_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("projects.id", ondelete="SET NULL"), index=True
+    )
+    importance: Mapped[int] = mapped_column(Integer, default=3, nullable=False)
+    confidence: Mapped[float] = mapped_column(Float, default=0.7, nullable=False)
+    confirmations: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    status: Mapped[MemoryStatus] = mapped_column(
+        enum_column(MemoryStatus, "memory_status"), default=MemoryStatus.ACTIVE, nullable=False
+    )
+    sensitive: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    untrusted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    source_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    source_ref: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    session_id: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    tags: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    entities: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    # Vector local (siempre: funciona sin proveedores) y, opcional, uno de un modelo externo
+    embedding: Mapped[bytes | None] = mapped_column(LargeBinary)
+    embedding_model: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    ext_embedding: Mapped[bytes | None] = mapped_column(LargeBinary)
+    ext_embedding_model: Mapped[str] = mapped_column(String(120), default="", nullable=False)
+    access_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    last_accessed_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+    project: Mapped[Project | None] = relationship()
+
+
+class MemoryLink(Base):
+    """Relación entre dos recuerdos (relacionado, actualiza, contradice, duplicado…)."""
+
+    __tablename__ = "memory_links"
+    __table_args__ = (UniqueConstraint("source_id", "target_id", "relation"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    source_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("memories.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    target_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("memories.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    relation: Mapped[str] = mapped_column(String(30), nullable=False)
+    score: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+
+
+class MemoryHistory(Base):
+    """Historial de cambios de cada recuerdo (sin clave foránea: sobrevive a su borrado)."""
+
+    __tablename__ = "memory_history"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    memory_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    ts: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False, index=True)
+    actor: Mapped[str] = mapped_column(String(100), nullable=False)
+    action: Mapped[str] = mapped_column(String(30), nullable=False)
+    changes: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    reason: Mapped[str] = mapped_column(String(300), default="", nullable=False)

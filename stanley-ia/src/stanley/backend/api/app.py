@@ -22,6 +22,7 @@ from stanley.backend.api.routers import (
     configuration,
     core,
     cyber,
+    memory,
     model_router,
     projects,
     runs,
@@ -29,6 +30,7 @@ from stanley.backend.api.routers import (
     users,
 )
 from stanley.backend.api.state import AppState
+from stanley.backend.api.ui import install_ui
 from stanley.backend.config import API_VERSION, BackendSettings
 from stanley.backend.core_tools import register_backend_tools
 from stanley.backend.db import Database
@@ -38,6 +40,8 @@ from stanley.contracts import ModuleRegistry
 from stanley.core import CoreEngine
 from stanley.cyber import CyberService
 from stanley.kernel import AuditLog, ConfigError
+from stanley.memory import MemoryEngine
+from stanley.memory.model_bridge import embedder_factory, model_classifier
 from stanley.router import ModelRouter
 from stanley.router.core_bridge import RouterModelProvider
 
@@ -110,6 +114,18 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
     models = ModelRouter.open(cfg.kernel, audit=audit)
     state.modules.register("model_router", models)
     core_engine.reasoning.register(RouterModelProvider(models))
+    # STANLEY MEMORY (Bloque 9): implementación real del contrato MemorySystem, en la base de datos
+    # del backend. CORE la usa a través del registro de módulos (contexto, herramientas). Los
+    # modelos externos son opcionales: sin ellos funciona con vectores locales y reglas.
+    state.modules.register(
+        "memory",
+        MemoryEngine(
+            state.db,
+            audit=audit,
+            external_embedder=embedder_factory(models),
+            classifier=model_classifier(models),
+        ),
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -153,8 +169,10 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
             max_age=600,
         )
 
-    for module in (system, users, projects, runs, configuration, cyber, core, model_router):
+    for module in (system, users, projects, runs, configuration, cyber, core, model_router, memory):
         app.include_router(module.router, prefix=API_PREFIX)
+
+    install_ui(app)
 
     @app.get("/api", tags=["sistema"], summary="Versiones de la API disponibles")
     def api_versions(request: Request) -> dict[str, Any]:

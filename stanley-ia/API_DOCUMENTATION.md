@@ -1,6 +1,6 @@
 # Documentación de la API — STANLEY IA backend
 
-**Versión de la API:** `v1` · **Paquete:** 0.7.0 · **Base:** `http://127.0.0.1:8765/api/v1`
+**Versión de la API:** `v1` · **Paquete:** 0.8.0 · **Base:** `http://127.0.0.1:8765/api/v1`
 
 La documentación interactiva se genera sola desde el código:
 - **Swagger UI:** `http://127.0.0.1:8765/api/docs`
@@ -167,7 +167,7 @@ Están en `src/stanley/contracts/__init__.py`, versión **0.1**. Son `Protocol` 
 |---|---|---|
 | core | `CoreAssistant` | `handle_message(conversation_id, text) -> AssistantReply` (**`available`**: `stanley.core.CoreEngine`) |
 | model_router | `ModelRouter` | `complete(CompletionRequest) -> CompletionResult`, `available_models()` (**`available`**: `stanley.router.ModelRouter`, Bloque 8) |
-| memory | `MemorySystem` | `remember(MemoryItem) -> id`, `recall(query, limit)`, `forget(id)` |
+| memory | `MemorySystem` (+ `MissionMemory`, aditivo) | `remember(MemoryItem) -> id`, `recall(query, limit)`, `forget(id)` (lanza `MemoryPermissionError`: solo una persona elimina, por la API) (**`available`**: `stanley.memory.MemoryEngine`, Bloque 9) |
 | mission_engine | `MissionEngine` | `submit(MissionSpec) -> id`, `status(id)`, `cancel(id)` |
 | computer | `ComputerAgent` | `execute(ComputerAction) -> ActionResult` |
 | dev | `DevService` | `analyze(path) -> Report`, `run_tests(path) -> Report` |
@@ -198,3 +198,15 @@ Cada módulo se conectará con `ModuleRegistry.register(nombre, implementación)
 - `POST /complete`: 200 completada · 202 necesita aprobación de presupuesto · 413 entrada demasiado grande · 503 sin modelo disponible o todos fallaron.
 
 El contrato `ModelRouter` (`complete`, `available_models`) no cambia y pasa a `available`. Referencia completa: [docs/router/MODEL_ROUTER.md](docs/router/MODEL_ROUTER.md).
+
+## 10. STANLEY MEMORY (`/api/v1/memory`)
+
+15 endpoints:
+- crear, listar, ver, corregir, confirmar, resolver contradicciones y eliminar recuerdos (eliminar solo una persona: **403** para `ai`, `core` y agentes);
+- historial;
+- búsqueda por palabras clave, semántica o híbrida;
+- contexto para una misión, ingesta de texto, memoria por proyecto, contradicciones y estadísticas.
+
+El actor se indica con la cabecera `X-Stanley-Actor`. Interfaz web: `GET /memoria`. Referencia: [docs/memory/MEMORY_API.md](docs/memory/MEMORY_API.md).
+
+El Model Router ofrece además vectores (embeddings) para la memoria mediante `ModelRouter.embed` (uso interno, sin endpoint propio).

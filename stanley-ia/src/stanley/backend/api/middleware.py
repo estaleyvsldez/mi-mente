@@ -22,7 +22,11 @@ from stanley.kernel import AuditLog
 Next = Callable[[Request], Awaitable[Response]]
 access_log = logging.getLogger("stanley.backend.access")
 _REQUEST_ID = re.compile(r"^[A-Za-z0-9-]{1,64}$")
-PUBLIC_PATHS = frozenset({"/api", "/api/v1/health"})
+# La página de la interfaz y sus archivos estáticos no contienen datos: los datos se piden a la
+# API, que sí exige el token cuando está configurado.
+PUBLIC_PATHS = frozenset(
+    {"/api", "/api/v1/health", "/memoria", "/ui/memoria.js", "/ui/memoria.css"}
+)
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",

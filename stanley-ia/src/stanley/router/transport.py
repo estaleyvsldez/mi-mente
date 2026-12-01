@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 MAX_BODY = 8 * 1024 * 1024
-USER_AGENT = "STANLEY-IA-router/0.7"
+USER_AGENT = "STANLEY-IA-router/0.8"
 
 
 @dataclass(frozen=True)

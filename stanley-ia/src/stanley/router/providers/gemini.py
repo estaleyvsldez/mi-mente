@@ -45,6 +45,18 @@ class GeminiAdapter(HttpAdapter):
                 break
         return found
 
+    def embed(self, model_id: str, texts: list[str]) -> tuple[list[list[float]], int | None]:
+        """``POST models/{id}:batchEmbedContents`` (API Gemini)."""
+        name = f"models/{model_id}"
+        body = {"requests": [{"model": name, "content": {"parts": [{"text": t}]}} for t in texts]}
+        path = f"/models/{quote(model_id, safe='-._')}:batchEmbedContents"
+        data = self._json(self._send("POST", path, body=body, model=model_id), model_id)
+        items = data.get("embeddings")
+        if not isinstance(items, list):
+            raise self.incompatible("La respuesta no contiene 'embeddings'", model_id)
+        values = [i.get("values") if isinstance(i, dict) else None for i in items]
+        return self.vectors(values, model_id), None
+
     def complete(self, request: ProviderRequest) -> ProviderResponse:
         system = "\n\n".join(m.content for m in request.messages if m.role == "system")
         contents = [

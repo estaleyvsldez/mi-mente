@@ -16,13 +16,15 @@ Plataforma personal de inteligencia artificial. Este directorio contiene el paqu
 | `docs/core/` | Arquitectura y componentes de STANLEY CORE |
 | `bloque-08/` | Informe y demostración de STANLEY MODEL ROUTER |
 | `docs/router/` | Model Router: proveedores, registro, fallback, costos, seguridad |
+| `bloque-09/` | Informe y demostración de STANLEY MEMORY |
+| `docs/memory/` | Memoria: arquitectura, API e interfaz, seguridad |
 | `docs/dev/` | Documentación técnica por subsistema |
 | `scripts/` | Instalación del entorno (`setup-dev.ps1`, `setup-dev.sh`) |
 | `requirements/*.lock.txt` | Dependencias bloqueadas con hashes (`dev` y `runtime`) |
 | [`INSTALLATION.md`](INSTALLATION.md) | Cómo instalar el entorno (Windows / Linux) |
 | [`DEVELOPMENT.md`](DEVELOPMENT.md) | Estándares, Git, dependencias, pruebas, depuración, recuperación |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | Arquitectura actual y puntos de extensión |
-| [`API_DOCUMENTATION.md`](API_DOCUMENTATION.md) | API REST v1: convenciones, errores, 39 endpoints base + CYBER (16) + CORE (7) + ROUTER (15), contratos |
+| [`API_DOCUMENTATION.md`](API_DOCUMENTATION.md) | API REST v1: convenciones, errores, 39 endpoints base + CYBER (16) + CORE (7) + ROUTER (15) + MEMORIA (15), contratos |
 | [`DATABASE.md`](DATABASE.md) | Tablas, relaciones, transacciones, migraciones, copias de seguridad |
 | [`CHANGELOG.md`](CHANGELOG.md) | Registro de cambios |
 
@@ -61,6 +63,14 @@ Bloque 8: **STANLEY MODEL ROUTER** (`stanley.router`), sistema multimodelo.
 - **0 proveedores realmente conectados** (sin claves): nada se simula fuera de las pruebas. API en `/api/v1/router`, CLI `stanley router`.
 
 Ver [`docs/router/MODEL_ROUTER.md`](docs/router/MODEL_ROUTER.md) y [`bloque-08/INFORME-BLOQUE-08.md`](bloque-08/INFORME-BLOQUE-08.md).
+
+Bloque 9: **STANLEY MEMORY** (`stanley.memory`), memoria a largo plazo.
+- Cuatro memorias (personal, episódica, semántica y de proyectos) en la base de datos del backend; sobreviven a cierres y reinicios.
+- Búsqueda por palabras clave (FTS5) y por similitud con vectores locales; duplicados, actualizaciones, contradicciones y relaciones; contexto selectivo para CORE.
+- Sin depender de proveedores de IA. Permisos por actor, secretos rechazados, borrado real.
+- API `/api/v1/memory` y **sección Memoria de la interfaz** en `http://127.0.0.1:8765/memoria`.
+
+Ver [`docs/memory/MEMORY_ARCHITECTURE.md`](docs/memory/MEMORY_ARCHITECTURE.md) y [`bloque-09/INFORME-BLOQUE-09.md`](bloque-09/INFORME-BLOQUE-09.md).
 
 ## Uso rápido
 

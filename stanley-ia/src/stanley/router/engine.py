@@ -245,6 +245,62 @@ class ModelRouter:
                 self.health.failure(name, exc, active=True)
         return self.health.snapshot()
 
+    # --- embeddings ------------------------------------------------------------------------------
+    def embed(
+        self, texts: list[str], model_key: str, *, origin: str = "memory"
+    ) -> list[list[float]]:
+        """Vectores de un modelo de embeddings concreto (``proveedor/id``) con consumo registrado.
+
+        Comprueba que el proveedor está habilitado, con clave y sano, y el presupuesto. Los
+        errores se clasifican igual que en ``route`` y se lanzan como :class:`ProviderError`.
+        """
+        provider, _, model_id = model_key.partition("/")
+        if not model_id or not 1 <= len(texts) <= 100:
+            raise ProviderError(ErrorKind.BAD_REQUEST, "Modelo 'proveedor/id' y 1–100 textos")
+        ok, state = self.health.usable(provider)
+        if not ok:
+            raise ProviderError(ErrorKind.PROVIDER_DOWN, f"Proveedor {state}", provider=provider)
+        adapter = self.providers.adapter(provider)
+        clean = [self.credentials.scrub(t)[:20_000] for t in texts]
+        est = sum(estimate_tokens(t) for t in clean)
+        info = self.registry.get(model_key) or ModelInfo(
+            key=model_key,
+            name=model_id,
+            provider=provider,
+            model_id=model_id,
+            local=adapter.config.local,
+        )
+        check = self.costs.check(info, est, 0)
+        if not check.allowed:
+            raise ProviderError(ErrorKind.QUOTA_EXHAUSTED, check.reason, provider=provider)
+        start = time.perf_counter()
+        try:
+            vectors, tokens = adapter.embed(model_id, clean)
+        except ProviderError as exc:
+            self.health.failure(provider, exc)
+            self.ratelimit.on_error(info, exc)
+            raise
+        latency = (time.perf_counter() - start) * 1000
+        used = tokens if tokens is not None else est
+        cost = self.costs.final(info, used, 0, None)
+        self.usage.record(
+            UsageRecord(
+                request_id=new_id("emb"),
+                provider=provider,
+                model_key=model_key,
+                status="ok",
+                input_tokens=used,
+                output_tokens=0,
+                tokens_source="informado" if tokens is not None else "estimado",
+                latency_ms=latency,
+                cost_usd=cost.usd,
+                cost_kind=cost.kind,
+                origin=origin,
+            )
+        )
+        self.health.success(provider, latency)
+        return vectors
+
     # --- enrutamiento ---------------------------------------------------------------------------
     def route(self, request: RouteRequest) -> dict[str, Any]:
         prepared = self._prepare(request)

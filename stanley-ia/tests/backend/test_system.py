@@ -19,7 +19,7 @@ def test_version_and_schema_at_head(client: TestClient) -> None:
     version = data(client.get(f"{API}/version"))
     assert version["version"] == __version__
     assert version["api_version"] == "v1"
-    assert version["schema_revision"] == version["schema_head"] == "0001_inicial"
+    assert version["schema_revision"] == version["schema_head"] == "0002_memoria"
 
 
 def test_status_reports_services_and_modules_honestly(client: TestClient) -> None:
@@ -44,6 +44,7 @@ def test_status_reports_services_and_modules_honestly(client: TestClient) -> Non
     assert by_name.pop("cyber") == "available"  # implementación real registrada
     assert by_name.pop("core") == "available"  # STANLEY CORE (Bloque 7)
     assert by_name.pop("model_router") == "available"  # STANLEY MODEL ROUTER (Bloque 8)
+    assert by_name.pop("memory") == "available"  # STANLEY MEMORY (Bloque 9)
     assert set(by_name.values()) == {"not_implemented"}
 
 

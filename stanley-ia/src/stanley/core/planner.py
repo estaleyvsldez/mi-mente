@@ -68,6 +68,25 @@ class TaskPlanner:
             "cyber.status": lambda g: self._add(
                 "Postura de seguridad", "cyber.status", {}, module="cyber"
             ),
+            "memory.remember": lambda g: self._add(
+                "Guardar en la memoria",
+                "memory.remember",
+                {"content": g.entities["content"]},
+                module="memory",
+                criteria="El recuerdo existe en STANLEY MEMORY al volver a leerlo",
+            ),
+            "memory.search": lambda g: self._add(
+                "Buscar en la memoria",
+                "memory.search",
+                {"query": g.entities["query"]},
+                module="memory",
+            ),
+            "memory.project": lambda g: self._add(
+                f"Recuperar la memoria del proyecto «{g.entities['project']}»",
+                "memory.project",
+                {"project": g.entities["project"]},
+                module="memory",
+            ),
             "knowledge.search": lambda g: self._add(
                 "Buscar en la base de conocimientos",
                 "cyber.kb_search",

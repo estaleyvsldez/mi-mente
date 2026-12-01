@@ -1,5 +1,39 @@
 # Registro de cambios
 
+## [0.8.0] — 2026-12-01 · Bloque 9: STANLEY MEMORY
+
+### Añadido
+- **`stanley.memory`:** memoria persistente con cuatro memorias (personal, episódica, semántica y de proyectos) en la **base de datos del backend**. Migración `0002_memoria`: tablas `memories`, `memory_links`, `memory_history` e índice FTS5 `memory_fts`; sin bases paralelas.
+- **Memory Engine** (por reglas, sin depender de proveedores):
+  - importancia y descarte de lo trivial; clasificación;
+  - duplicados exactos y casi exactos (se confirman); actualizaciones (el recuerdo antiguo pasa a `superseded`);
+  - contradicciones (`conflict`, que resuelve una persona); relaciones entre recuerdos y conversaciones;
+  - prioridad por importancia, confirmación y recencia; origen de cada recuerdo.
+- **Búsqueda** por palabras clave (FTS5), por similitud (vectores locales `local-hash-ngram-v1`, sin red) o híbrida.
+- **Contexto selectivo:** con límite de elementos y caracteres; los recuerdos se entregan como datos, nunca como instrucciones.
+- **Memoria de proyectos:** reutiliza el estado, las tareas pendientes y el historial reales de `projects`, `tasks` y `activity_log`.
+- **Seguridad:**
+  - permisos por actor (persona, CORE, IA, agentes autorizados);
+  - secretos rechazados y datos sensibles separados;
+  - instrucciones inyectadas marcadas como no fiables;
+  - historial de cambios y borrado real (también del índice y del historial).
+- **API `/api/v1/memory`** (15 endpoints) y **sección Memoria de la interfaz** (`/memoria`, sin dependencias). Es la primera página web de STANLEY; no se reconstruye el frontend completo.
+- **Integración con CORE:**
+  - intenciones «Recuerda que…», «¿Qué recuerdas sobre…?» y «¿Qué sabes del proyecto…?», con sus herramientas `memory.remember/search/project`;
+  - contexto histórico en la planificación (decisión `memory` y avisos de errores anteriores);
+  - experiencias de las misiones guardadas en la memoria episódica.
+- **Integración con el Model Router:** `ModelRouter.embed` y adaptadores de embeddings (compatible con OpenAI, Gemini, Ollama), y clasificación opcional por modelo con validación. Lo sensible nunca se envía.
+- **Contrato `MissionMemory`** (aditivo). `MemorySystem` no cambia.
+- **Pruebas:** 27 nuevas (`tests/memory/`, `tests/backend/test_memory_api.py`, embeddings en `tests/router/test_adapters.py`), 380 en total. Demostración real con reinicio del servidor y navegador Chromium.
+- **Documentación:** `docs/memory/` (arquitectura, API e interfaz, seguridad), `bloque-09/`, `DATABASE.md`.
+
+### Cambiado
+- **CORE:**
+  - el Context Manager usa la memoria;
+  - las reglas de memoria se comprueban antes que las de CYBER («recuerda que los logs…» es memoria);
+  - `_classify` está simplificado.
+- **Pruebas anteriores:** esperan el esquema `0002_memoria` y el módulo `memory` disponible.
+
 ## [0.7.0] — 2026-12-01 · Bloque 8: STANLEY MODEL ROUTER
 
 ### Añadido

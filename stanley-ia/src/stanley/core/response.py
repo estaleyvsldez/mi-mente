@@ -44,4 +44,6 @@ def compose(mission: dict[str, Any]) -> str:
     evaluation = mission.get("evaluation")
     if evaluation:
         lines.append(evaluation["verdict"])
+    for warning in mission.get("memory_warnings", []):
+        lines.append(f"Aviso (memoria): {warning}")
     return "\n".join(lines)

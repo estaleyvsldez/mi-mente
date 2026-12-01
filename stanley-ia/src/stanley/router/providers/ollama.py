@@ -59,6 +59,13 @@ class OllamaAdapter(HttpAdapter):
         version = data.get("version", "?")
         return HealthResult(True, (time.perf_counter() - start) * 1000, f"Ollama {version}")
 
+    def embed(self, model_id: str, texts: list[str]) -> tuple[list[list[float]], int | None]:
+        """``POST /api/embed`` (Ollama, local)."""
+        body = {"model": model_id, "input": texts}
+        data = self._json(self._send("POST", "/api/embed", body=body, model=model_id), model_id)
+        tokens = int_or_none(data.get("prompt_eval_count"))
+        return self.vectors(data.get("embeddings"), model_id), tokens
+
     def complete(self, request: ProviderRequest) -> ProviderResponse:
         options: dict[str, Any] = {"num_predict": request.max_tokens}
         if request.temperature is not None:

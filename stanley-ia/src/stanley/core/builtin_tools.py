@@ -42,6 +42,18 @@ class KbParams(ToolParams):
     query: str = Field(min_length=1, max_length=100)
 
 
+class RememberParams(ToolParams):
+    content: str = Field(min_length=3, max_length=2000)
+
+
+class MemorySearchParams(ToolParams):
+    query: str = Field(min_length=1, max_length=500)
+
+
+class MemoryProjectParams(ToolParams):
+    project: str = Field(min_length=1, max_length=200)
+
+
 class ReportParams(ToolParams):
     run_id: str | None = Field(default=None, max_length=64)
 
@@ -49,7 +61,11 @@ class ReportParams(ToolParams):
 def register_builtin_tools(
     tools: ToolManager, modules: ModuleCoordinator, reasoning: ReasoningCoordinator
 ) -> None:
-    for spec in (*_system_specs(tools, modules, reasoning), *_cyber_specs(modules)):
+    for spec in (
+        *_system_specs(tools, modules, reasoning),
+        *_cyber_specs(modules),
+        *_memory_specs(modules),
+    ):
         tools.register(spec)
 
 
@@ -285,4 +301,116 @@ def _run_result(run: dict[str, Any]) -> ToolResult:
             else ""
         ),
         {"run_id": run["id"]},
+    )
+
+
+def _memory_specs(modules: ModuleCoordinator) -> tuple[ToolSpec, ...]:
+    """Puente con STANLEY MEMORY. Los recuerdos devueltos son DATOS para el usuario y el contexto;
+    CORE nunca los convierte en acciones."""
+
+    def memory_available() -> tuple[bool, str]:
+        ok = modules.is_available("memory")
+        return ok, "" if ok else "STANLEY MEMORY no está registrado"
+
+    def remember(params: RememberParams, ctx: ToolContext) -> ToolResult:
+        result = dict(
+            modules.memory().remember_from_user(
+                params.content, actor=ctx.actor, source_ref=f"mission:{ctx.mission_id}"
+            )
+        )
+        memory = result["memory"]
+        labels = {
+            "created": "Guardado",
+            "duplicate": "Ya lo recordaba (confirmado)",
+            "near_duplicate": "Ya lo recordaba casi igual (confirmado)",
+            "updated": "Guardado; sustituye a información anterior",
+            "conflict": "Guardado, pero contradice a otro recuerdo: revísalo en /memoria",
+        }
+        return ToolResult(
+            {
+                "id": memory["id"],
+                "scope": memory["scope"],
+                "kind": memory["kind"],
+                "outcome": result["outcome"],
+            },
+            f"{labels.get(result['outcome'], 'Guardado')} como {memory['scope']}/{memory['kind']}",
+        )
+
+    def verify_remember(result: ToolResult, params: Any) -> tuple[bool, str]:
+        ok = modules.memory().memory_exists(result.data["id"])
+        return ok, f"recuerdo {result.data['id']} {'existe' if ok else 'NO existe'} al releerlo"
+
+    def search(params: MemorySearchParams, ctx: ToolContext) -> ToolResult:
+        found = [dict(r) for r in modules.memory().search_memories(params.query, limit=5)]
+        items = [
+            {
+                "id": r["id"],
+                "scope": r["scope"],
+                "kind": r["kind"],
+                "text": r["content"][:300],
+                "score": r.get("score"),
+                "status": r["status"],
+                "source": r["source"],
+            }
+            for r in found
+        ]
+        lines = "; ".join(f"«{i['text'][:80]}»" for i in items[:3])
+        return ToolResult(
+            {"query": params.query, "items": items},
+            f"{len(items)} recuerdo(s) sobre «{params.query}»" + (f": {lines}" if lines else ""),
+            {"verified": True, "detail": "búsqueda real en STANLEY MEMORY"},
+        )
+
+    def project(params: MemoryProjectParams, ctx: ToolContext) -> ToolResult:
+        data = dict(modules.memory().project_context(params.project))
+        info = data["project"]
+        memories = sum(len(v) for v in data["memories"].values())
+        return ToolResult(
+            data,
+            f"Proyecto «{info['name']}» ({info['status']}): {len(data['pending_tasks'])} tareas "
+            f"pendientes y {memories} recuerdo(s)",
+            {"verified": True, "detail": "estado y tareas leídos de la base de datos"},
+        )
+
+    return (
+        ToolSpec(
+            "memory.remember",
+            "Recordar",
+            "Guarda en STANLEY MEMORY lo que el usuario pide recordar (clasificado y validado)",
+            RememberParams,
+            "{id, scope, kind, outcome}",
+            Level.N1,
+            "low",
+            10,
+            "memory",
+            remember,
+            memory_available,
+            verify_remember,
+        ),
+        ToolSpec(
+            "memory.search",
+            "Buscar en la memoria",
+            "Recuerdos relevantes (palabras clave + similitud)",
+            MemorySearchParams,
+            "{query, items}",
+            Level.N0,
+            "low",
+            10,
+            "memory",
+            search,
+            memory_available,
+        ),
+        ToolSpec(
+            "memory.project",
+            "Memoria de un proyecto",
+            "Estado, tareas pendientes, recuerdos e historial de un proyecto",
+            MemoryProjectParams,
+            "{project, pending_tasks, memories, history}",
+            Level.N0,
+            "low",
+            10,
+            "memory",
+            project,
+            memory_available,
+        ),
     )

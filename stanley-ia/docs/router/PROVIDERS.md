@@ -61,6 +61,15 @@ class MiProveedorAdapter(HttpAdapter):
 register_adapter_kind("mi_api", MiProveedorAdapter)
 ```
 
+## Embeddings (Bloque 9)
+
+`ModelRouter.embed(textos, "proveedor/id")` da vectores a STANLEY MEMORY si se configura `external_embedding_model`:
+- APIs compatibles con OpenAI: `POST /embeddings`;
+- Gemini: `batchEmbedContents`;
+- Ollama: `POST /api/embed`.
+
+Anthropic no ofrece embeddings. El consumo se registra con origen `memory`. Sin modelo configurado o si falla, la memoria usa su vector local.
+
 ## Clasificación de errores
 
 | Señal del proveedor | Tipo | Acción por defecto |

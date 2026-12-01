@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STANLEY · Memoria</title>
+  <link rel="stylesheet" href="/ui/memoria.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true">S</span><div><h1>Memoria</h1><p class="sub">STANLEY IA · recuerdos persistentes</p></div></div>
+    <div class="who">
+      <label>Actuar como <input id="actor" value="user" maxlength="100" autocomplete="off"></label>
+      <label class="token">Token <input id="token" type="password" placeholder="solo si la API lo exige" autocomplete="off"></label>
+    </div>
+  </header>
+
+  <section class="stats" id="stats" aria-live="polite"></section>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-view="memories" aria-selected="true">Recuerdos</button>
+    <button role="tab" data-view="projects">Proyectos</button>
+    <button role="tab" data-view="conflicts">Contradicciones <span id="conflict-count" class="count"></span></button>
+    <button role="tab" data-view="new">Nuevo recuerdo</button>
+    <button role="tab" data-view="history">Historial</button>
+  </nav>
+
+  <main>
+    <section id="view-memories" class="view">
+      <form class="toolbar" id="search-form">
+        <input id="q" type="search" placeholder="Buscar en la memoria…" maxlength="1000" aria-label="Buscar">
+        <select id="mode" aria-label="Modo de búsqueda">
+          <option value="hybrid">Híbrida</option>
+          <option value="keyword">Palabras clave</option>
+          <option value="semantic">Semántica (similitud)</option>
+        </select>
+        <button type="submit" class="primary">Buscar</button>
+        <button type="button" id="clear-search">Limpiar</button>
+      </form>
+      <div class="filters">
+        <div class="chips" id="scope-chips" role="group" aria-label="Categoría">
+          <button data-scope="" class="chip on">Todas</button>
+          <button data-scope="personal" class="chip">Personal</button>
+          <button data-scope="episodic" class="chip">Episódica</button>
+          <button data-scope="semantic" class="chip">Semántica</button>
+          <button data-scope="project" class="chip">Proyectos</button>
+        </div>
+        <select id="kind" aria-label="Subcategoría"><option value="">Todas las subcategorías</option></select>
+        <select id="status" aria-label="Estado">
+          <option value="">Activos y en revisión</option>
+          <option value="active">Activos</option>
+          <option value="conflict">En contradicción</option>
+          <option value="superseded">Sustituidos</option>
+        </select>
+        <button id="delete-selected" class="danger" disabled>Eliminar seleccionados</button>
+      </div>
+      <p id="result-info" class="muted"></p>
+      <ul id="list" class="cards"></ul>
+    </section>
+
+    <section id="view-projects" class="view" hidden>
+      <div class="toolbar"><select id="project" aria-label="Proyecto"></select></div>
+      <div id="project-memory"></div>
+    </section>
+
+    <section id="view-conflicts" class="view" hidden>
+      <p class="muted">Recuerdos que se contradicen. Elige cuál vale: el otro queda como sustituido (no se borra).</p>
+      <ul id="conflicts" class="cards"></ul>
+    </section>
+
+    <section id="view-new" class="view" hidden>
+      <form id="new-form" class="form">
+        <label>Contenido <textarea id="n-content" required minlength="3" maxlength="10000" rows="4" placeholder="Ej.: Prefiero respuestas cortas y en español."></textarea></label>
+        <div class="row">
+          <label>Categoría <select id="n-scope"><option value="">Automática</option><option value="personal">Personal</option><option value="episodic">Episódica</option><option value="semantic">Semántica</option><option value="project">Proyecto</option></select></label>
+          <label>Subcategoría <select id="n-kind"><option value="">Automática</option></select></label>
+          <label>Proyecto <select id="n-project"><option value="">Ninguno</option></select></label>
+          <label>Importancia <select id="n-importance"><option value="">Automática</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+        </div>
+        <label>Etiquetas <input id="n-tags" placeholder="separadas por comas" maxlength="400"></label>
+        <label class="inline"><input type="checkbox" id="n-sensitive"> Marcar como sensible</label>
+        <button class="primary" type="submit">Guardar</button>
+        <p id="new-result" class="muted" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section id="view-history" class="view" hidden>
+      <ul id="history" class="timeline"></ul>
+    </section>
+  </main>
+
+  <dialog id="detail"><div id="detail-body"></div><form method="dialog"><button>Cerrar</button></form></dialog>
+  <dialog id="edit">
+    <form id="edit-form" class="form">
+      <h2>Corregir recuerdo</h2>
+      <label>Título <input id="e-title" maxlength="200"></label>
+      <label>Contenido <textarea id="e-content" rows="5" minlength="3" maxlength="10000"></textarea></label>
+      <div class="row">
+        <label>Importancia <select id="e-importance"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+        <label class="inline"><input type="checkbox" id="e-sensitive"> Sensible</label>
+      </div>
+      <label>Etiquetas <input id="e-tags" maxlength="400"></label>
+      <label>Motivo del cambio <input id="e-reason" maxlength="300"></label>
+      <div class="row"><button class="primary" type="submit">Guardar cambios</button><button type="button" id="edit-cancel">Cancelar</button></div>
+    </form>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/ui/memoria.js"></script>
+</body>
+</html>

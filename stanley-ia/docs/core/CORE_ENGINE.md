@@ -61,11 +61,19 @@ cancel(misión, persona)
 
 Los objetivos compuestos se separan por `;`, `. `, «y luego», «después», «también» o «y» + verbo.
 
+## Memoria (Bloque 9)
+
+- **Intenciones:** «Recuerda que…» → `memory.remember`; «¿Qué recuerdas sobre…?» → `memory.search`; «¿Qué sabes del proyecto "X"?» → `memory.project`.
+- **Contexto:** cada misión recibe recuerdos relevantes (datos, no instrucciones) y una decisión `memory` que explica cuáles y por qué.
+- **Experiencias:** las misiones con efectos o con fallo se guardan como memoria episódica.
+
+Ver [docs/memory](../memory/MEMORY_ARCHITECTURE.md).
+
 ## Contexto
 
-`ContextManager` guarda los últimos 20 turnos por `session_id` **solo en memoria** (es temporal, no persistente) y construye por misión:
+`ContextManager` guarda los últimos 20 turnos por `session_id` **en memoria del proceso** (temporal; lo persistente es STANLEY MEMORY) y construye por misión:
 - instrucción, conversación, objetivo, estado, proyecto, resultados anteriores y restricciones;
-- `memory`: hoy `{"available": false}`, porque STANLEY MEMORY no existe. Si se registra, se usará su `recall`.
+- `memory`: recuerdos relevantes de STANLEY MEMORY (`mission_context`), con límite de elementos y caracteres, como DATOS (no instrucciones). Sin la memoria registrada: `{"available": false}`.
 
 ## Modelos (Reasoning Coordinator)
 

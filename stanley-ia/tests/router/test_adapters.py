@@ -313,3 +313,43 @@ def test_missing_key_is_not_configured(http: SimulatedHttp_SOLO_PRUEBAS) -> None
         groq.complete(ProviderRequest("m", MSGS))
     assert err.value.kind is ErrorKind.NOT_CONFIGURED
     assert http.calls == []
+
+
+def test_embeddings_endpoints(http: SimulatedHttp_SOLO_PRUEBAS) -> None:
+    http.on(
+        "POST",
+        f"{GROQ}/embeddings",
+        reply(
+            200,
+            {
+                "data": [
+                    {"index": 1, "embedding": [0.3, 0.4]},
+                    {"index": 0, "embedding": [0.1, 0.2]},
+                ],
+                "usage": {"prompt_tokens": 5},
+            },
+        ),
+    )
+    groq = adapter("groq", http)
+    assert isinstance(groq, OpenAICompatibleAdapter)
+    assert groq.embed("e", ["a", "b"]) == ([[0.1, 0.2], [0.3, 0.4]], 5)
+    assert http.calls[-1].body == {"model": "e", "input": ["a", "b"]}
+    http.on(
+        "POST",
+        f"{GEMINI}/models/emb:batchEmbedContents",
+        reply(200, {"embeddings": [{"values": [1, 2]}]}),
+    )
+    gem = adapter("gemini", http)
+    assert isinstance(gem, GeminiAdapter)
+    assert gem.embed("emb", ["hola"]) == ([[1.0, 2.0]], None)
+    assert http.calls[-1].body == {
+        "requests": [{"model": "models/emb", "content": {"parts": [{"text": "hola"}]}}]
+    }
+    anth = adapter("anthropic", http)
+    assert isinstance(anth, AnthropicAdapter)
+    with pytest.raises(ProviderError, match="no ofrece"):
+        anth.embed("m", ["x"])
+    http.on("POST", f"{GROQ}/embeddings", reply(200, {"data": [{"embedding": "no"}]}))
+    with pytest.raises(ProviderError) as err:
+        groq.embed("e", ["a"])
+    assert err.value.kind is ErrorKind.INCOMPATIBLE_RESPONSE

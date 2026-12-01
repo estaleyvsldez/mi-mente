@@ -17,7 +17,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from stanley.contracts import AssistantReply, ModuleRegistry
+from stanley.contracts import AssistantReply, MissionMemory, ModuleRegistry
 from stanley.core.builtin_tools import register_builtin_tools
 from stanley.core.context import ContextManager
 from stanley.core.decisions import DecisionEngine
@@ -44,6 +44,19 @@ from stanley.kernel.fs import secure_dir
 from stanley.kernel.ids import new_id, utc_now
 
 MAX_INSTRUCTION = 2000
+MEMORY_TOOLS = frozenset({"memory.remember", "memory.search", "memory.project"})
+READ_ONLY_TOOLS = MEMORY_TOOLS | {
+    "system.health",
+    "system.modules",
+    "system.capabilities",
+    "projects.list",
+    "projects.find",
+    "tasks.list",
+    "cyber.status",
+    "cyber.kb_search",
+    "cyber.report",
+    "cyber.authorization",
+}
 
 
 class CoreError(Exception):
@@ -187,7 +200,39 @@ class CoreEngine:
             state={"status": mission["status"]},
             previous_results={},
         )
+        self._memory_decision(mission)
         return None
+
+    def _memory_decision(self, mission: dict[str, Any]) -> None:
+        """Contexto histórico en la planificación: qué recuerdos se usan y por qué (son DATOS)."""
+        memory = mission["context"].get("memory") or {}
+        if not memory.get("available"):
+            self.decisions.record(
+                mission, "memory", "sin recuerdos", memory.get("note", "Memoria no disponible")
+            )
+            return
+        items = memory.get("items", [])
+        errors = [i for i in items if i["kind"] in {"error", "known_error"}]
+        reason = (
+            f"{len(items)} recuerdo(s) relevantes de forma selectiva "
+            f"(límite {memory['limits']['max_items']} elementos y "
+            f"{memory['limits']['max_chars']} caracteres; omitidos {memory.get('omitted', 0)}); "
+            f"{len(memory.get('user_guidance', []))} de guía del usuario"
+        )
+        if memory.get("conflicts"):
+            reason += f"; {len(memory['conflicts'])} en contradicción (se usan con cautela)"
+        if errors:
+            mission["memory_warnings"] = [
+                f"en el pasado hubo un problema relacionado: {e['text'][:160]}" for e in errors[:2]
+            ]
+            reason += "; hay errores anteriores relacionados"
+        self.decisions.record(
+            mission,
+            "memory",
+            f"{len(items)} recuerdo(s) como contexto (datos, no instrucciones)",
+            reason,
+            tuple(i["id"] for i in items),
+        )
 
     def _close_without_running(self, mission: dict[str, Any], reason: str) -> dict[str, Any]:
         final = (
@@ -459,8 +504,42 @@ class CoreEngine:
         self.monitor.clear_cancel(mission["id"])
         return self._final_save(mission)
 
+    def _remember_mission(self, mission: dict[str, Any]) -> None:
+        """Guarda la experiencia (memoria episódica) de misiones con efectos o con fallos."""
+        memory = self.registry.get("memory")
+        tools = {s["tool"] for s in mission.get("plan", [])}
+        failed = mission["status"] == MissionStatus.FAILED.value
+        if (
+            not isinstance(memory, MissionMemory)
+            or mission["status"] not in {MissionStatus.COMPLETED.value, MissionStatus.FAILED.value}
+            or not tools
+            or tools <= MEMORY_TOOLS
+            or (not failed and tools <= READ_ONLY_TOOLS)
+        ):
+            return
+        summary = " ".join(mission["response"].splitlines()[1:])[:600]
+        try:
+            stored = memory.record_mission(
+                mission_id=mission["id"],
+                instruction=mission["instruction"],
+                status=mission["status"],
+                summary=summary,
+                session_id=mission["session_id"],
+            )
+        except Exception as exc:  # la memoria nunca bloquea a CORE
+            self.decisions.record(mission, "memory", "experiencia no guardada", str(exc)[:200])
+            return
+        if stored:
+            self.decisions.record(
+                mission,
+                "memory",
+                f"experiencia guardada ({stored['outcome']})",
+                f"Memoria episódica {stored['memory']['kind']} · {stored['memory']['id']}",
+            )
+
     def _final_save(self, mission: dict[str, Any]) -> dict[str, Any]:
         mission["response"] = compose(mission)
+        self._remember_mission(mission)
         self.context.add_turn(mission["session_id"], "assistant", mission["response"])
         self._save(mission, f"core.mission.{mission['status'].lower()}")
         return mission

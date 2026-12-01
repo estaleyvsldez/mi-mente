@@ -70,6 +70,20 @@ def _discovered(item: dict[str, Any]) -> DiscoveredModel | None:
 
 
 class OpenAICompatibleAdapter(HttpAdapter):
+    def embed(self, model_id: str, texts: list[str]) -> tuple[list[list[float]], int | None]:
+        """``POST /embeddings`` (OpenAI y servicios compatibles)."""
+        body = {"model": model_id, "input": texts}
+        data = self._json(self._send("POST", "/embeddings", body=body, model=model_id), model_id)
+        items = data.get("data")
+        if not isinstance(items, list):
+            raise self.incompatible("La respuesta no contiene 'data'", model_id)
+        ordered = sorted(
+            (i for i in items if isinstance(i, dict)), key=lambda i: int(i.get("index", 0))
+        )
+        usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+        tokens = int_or_none(usage.get("prompt_tokens")) if usage else None
+        return self.vectors([i.get("embedding") for i in ordered], model_id), tokens
+
     def list_models(self) -> list[DiscoveredModel]:
         data = self._json(self._send("GET", "/models", timeout_s=30))
         items = data.get("data")

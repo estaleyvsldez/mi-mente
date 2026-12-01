@@ -1,8 +1,10 @@
 """Context Manager: organiza la información que necesita cada misión.
 
-El contexto es **temporal** (vive en memoria del proceso y se reconstruye para cada misión). No es
-memoria persistente: la memoria a largo plazo será STANLEY MEMORY, que todavía no existe; si se
-registra en el futuro, el contexto incluirá lo que devuelva (``recall``).
+La conversación reciente es **temporal** (vive en memoria del proceso). La memoria a largo plazo es
+STANLEY MEMORY (Bloque 9): si está registrada, el contexto incluye **solo los recuerdos
+relevantes** para la misión (``mission_context``), con límite de elementos y caracteres. Esos
+recuerdos son DATOS: CORE nunca los ejecuta como instrucciones (las intenciones salen solo de la
+instrucción del usuario y de la lista cerrada del Intent Analyzer).
 """
 
 from __future__ import annotations
@@ -11,7 +13,7 @@ import threading
 from collections import defaultdict, deque
 from typing import Any
 
-from stanley.contracts import MemorySystem, ModuleRegistry
+from stanley.contracts import MemorySystem, MissionMemory, ModuleRegistry
 from stanley.kernel.ids import utc_now
 
 MAX_TURNS = 20
@@ -35,12 +37,17 @@ class ContextManager:
         with self._lock:
             return list(self._conversations.get(session_id, ()))
 
-    def _memory(self, instruction: str) -> dict[str, Any]:
+    def _memory(self, instruction: str, session_id: str) -> dict[str, Any]:
         memory = self.modules.get("memory")
+        if isinstance(memory, MissionMemory):
+            try:
+                return dict(memory.mission_context(instruction, session_id=session_id))
+            except Exception as exc:  # la memoria falla: la misión sigue sin recuerdos
+                return {"available": False, "note": f"Memoria no disponible: {exc}"[:200]}
         if not isinstance(memory, MemorySystem):
             return {
                 "available": False,
-                "note": "STANLEY MEMORY no está implementado: sin recuerdos",
+                "note": "STANLEY MEMORY no está registrado: sin recuerdos",
             }
         items = memory.recall(instruction, limit=5)
         return {"available": True, "items": [i.content for i in items]}
@@ -64,6 +71,6 @@ class ContextManager:
             "project": project,
             "previous_results": previous_results,
             "constraints": constraints,
-            "memory": self._memory(instruction),
-            "kind": "temporal (no persistente)",
+            "memory": self._memory(instruction, session_id),
+            "kind": "conversación temporal + recuerdos relevantes de STANLEY MEMORY",
         }

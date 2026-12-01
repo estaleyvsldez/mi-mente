@@ -52,6 +52,7 @@ class ProviderAdapter(Protocol):
     def list_models(self) -> list[DiscoveredModel]: ...
     def complete(self, request: ProviderRequest) -> ProviderResponse: ...
     def health(self) -> HealthResult: ...
+    def embed(self, model_id: str, texts: list[str]) -> tuple[list[list[float]], int | None]: ...
 
 
 AdapterFactory = Callable[[str, ProviderConfig, Secret | None, HttpTransport], ProviderAdapter]
@@ -185,6 +186,22 @@ class HttpAdapter:
         if not isinstance(data, dict):
             raise self.incompatible("La respuesta no es un objeto JSON", model)
         return data
+
+    def embed(self, model_id: str, texts: list[str]) -> tuple[list[list[float]], int | None]:
+        """Vectores de un modelo de embeddings. Por defecto: el proveedor no los ofrece."""
+        raise ProviderError(
+            ErrorKind.BAD_REQUEST,
+            f"{self.name} no ofrece una API de embeddings en STANLEY",
+            provider=self.name,
+            model=model_id,
+        )
+
+    def vectors(self, items: Any, model: str) -> list[list[float]]:
+        if not isinstance(items, list) or not all(
+            isinstance(v, list) and all(isinstance(x, int | float) for x in v) for v in items
+        ):
+            raise self.incompatible("La respuesta no contiene vectores numéricos", model)
+        return [[float(x) for x in v] for v in items]
 
     def incompatible(self, message: str, model: str = "") -> ProviderError:
         return ProviderError(
