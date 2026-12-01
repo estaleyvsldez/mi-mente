@@ -133,6 +133,26 @@ def t_two_sided(t: float, df: float) -> float:
     return betainc(df / 2, 0.5, df / (df + t * t))
 
 
+def t_quantile(p_two_sided: float, df: float) -> float:
+    """Valor crítico t con p bilateral dado (bisección sobre ``t_two_sided``)."""
+    lo, hi = 0.0, 1e6
+    for _ in range(200):
+        mid = (lo + hi) / 2
+        if t_two_sided(mid, df) > p_two_sided:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
+
+
+def t_ci(x: Sequence[float], level: float = 0.95) -> tuple[float, float] | None:
+    """Intervalo de confianza de la media con la t de Student (n − 1 grados de libertad)."""
+    if len(x) < 2:
+        return None
+    half = t_quantile(1 - level, len(x) - 1) * stdev(x) / math.sqrt(len(x))
+    return mean(x) - half, mean(x) + half
+
+
 def t_test_one(x: Sequence[float], mu: float = 0.0) -> dict[str, Any]:
     n = len(x)
     if n < 2:
@@ -165,7 +185,11 @@ def cohen_d(x: Sequence[float], y: Sequence[float]) -> float | None:
 def bootstrap_ci(
     x: Sequence[float], *, seed: int = 0, resamples: int = 2000, level: float = 0.95
 ) -> tuple[float, float] | None:
-    """Intervalo de confianza percentil de la media (reproducible con semilla)."""
+    """Intervalo de confianza percentil de la media (reproducible con semilla).
+
+    Con muestras pequeñas se queda corto (cobertura real < nominal); para la media de pocos
+    eventos usa ``t_ci``.
+    """
     if len(x) < 2:
         return None
     rng = random.Random(seed)  # noqa: S311 - remuestreo estadístico reproducible

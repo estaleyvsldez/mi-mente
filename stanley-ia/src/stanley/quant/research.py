@@ -14,7 +14,8 @@ veces el mismo movimiento.
 
 Estadística:
 - media, mediana y tasa de aciertos;
-- intervalo bootstrap con semilla;
+- intervalo de confianza de la media con la t de Student (el bootstrap percentil se quedaba
+  corto con pocos eventos: excluía el 0 en el 22 % de los paseos aleatorios en vez del 5 %);
 - test de Welch, permutación y tamaño del efecto.
 
 Con varios horizontes se aplica la corrección de Bonferroni. La conclusión se formula **siempre
@@ -133,7 +134,8 @@ def _compare(
         "median_bps": stats.describe(outcome)["median"],
         "baseline_mean_bps": stats.mean(baseline) if baseline else None,
         "hit_rate_pct": hit if hyp.measure == "return" else None,
-        "ci95_mean_bps": stats.bootstrap_ci(outcome, seed=hyp.seed),
+        "ci95_mean_bps": stats.t_ci(outcome),
+        "ci_method": "t de Student (n − 1 g.l.)",
         "welch_t": welch.get("t"),
         "p_welch": p,
         "p_permutation": perm,
