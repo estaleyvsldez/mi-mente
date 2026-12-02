@@ -157,7 +157,7 @@ try:
         page.select_option(f"{f} select[name=sub]", index=1); page.select_option(f"{f} select[name=size]", "1280x720")
         submit(f); page.wait_for_timeout(500)
         tlj = json.loads(page.input_value("#view textarea.code"))
-        tlj["video"].append({"asset_id": assets["prueba-logo.png"]["id"], "duration_s": 25, "fit": "contain", "transition": {"type": "dissolve", "duration": 1}})  # cubre toda la narración
+        tlj["video"].append({"asset_id": assets["prueba-logo.png"]["id"], "duration_s": 28, "fit": "contain", "transition": {"type": "dissolve", "duration": 1}})  # cubre toda la narración
         tlj["audio"].append({"asset_id": assets["prueba-musica-ruido.mp3"]["id"], "role": "music", "volume": 0.15, "fade_out": 2})
         page.fill("#view textarea.code", json.dumps(tlj))
         page.click("#view button:text-is('Guardar versión')"); log("Línea de tiempo", wait_toast("Versión 1")); page.wait_for_timeout(1500)

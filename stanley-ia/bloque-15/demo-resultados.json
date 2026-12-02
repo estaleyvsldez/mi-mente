@@ -1,0 +1,165 @@
+[
+ {
+  "paso": "Aviso inicial",
+  "resultado": "Procesamiento local: 10 de 10 capacidades (ffmpeg version 6.1.1-3ubuntu5 Copyright (c) 2000-2023 the FFmpeg developers). Generación por IA, voz en español, transcripción y publicación en redes: pendientes de proveedores. Sin modelo de texto conectado: guiones por plantilla y traducción manual."
+ },
+ {
+  "paso": "Investigación",
+  "resultado": [
+   "Todos los hechos vienen de una sola fuente: contrástalos"
+  ]
+ },
+ {
+  "paso": "Importar /etc/passwd por ruta",
+  "resultado": {
+   "http": 403,
+   "error": "Ruta fuera de las carpetas autorizadas"
+  }
+ },
+ {
+  "paso": "Biblioteca",
+  "resultado": [
+   [
+    "prueba-logo.png",
+    "image",
+    null,
+    "desconocida"
+   ],
+   [
+    "prueba-musica-ruido.mp3",
+    "audio",
+    40.046,
+    "desconocida"
+   ],
+   [
+    "prueba-patron.mp4",
+    "video",
+    10.0,
+    "desconocida"
+   ]
+  ]
+ },
+ {
+  "paso": "Guion",
+  "resultado": {
+   "secciones": [
+    "hook",
+    "intro",
+    "section",
+    "transition",
+    "section",
+    "transition",
+    "section",
+    "conclusion",
+    "cta"
+   ],
+   "estimado_s": 39.3,
+   "avisos": [],
+   "hook": "Step by step: Ollama runs language models locally on your own computer (source: Ollama — documentación oficial)."
+  }
+ },
+ {
+  "paso": "Narración",
+  "resultado": "Narración: 46,18 s (estimado 39,3 s) · 127 palabras/min"
+ },
+ {
+  "paso": "Subtítulos",
+  "resultado": "16 subtítulos · 8 silencios detectados"
+ },
+ {
+  "paso": "Miniaturas",
+  "resultado": "3 miniaturas"
+ },
+ {
+  "paso": "Línea de tiempo",
+  "resultado": "Versión 1: 46.5 s · Recursos sin licencia declarada (revísalo antes de publicar): ['prueba-logo.png', 'prueba-patron.mp4']"
+ },
+ {
+  "paso": "Vista previa",
+  "resultado": "Vista previa: 46,5 s"
+ },
+ {
+  "paso": "Render",
+  "resultado": "Render: 46,5 s"
+ },
+ {
+  "paso": "Reutilización",
+  "resultado": "1 piezas nuevas"
+ },
+ {
+  "paso": "Render (metadatos)",
+  "resultado": {
+   "duration_s": 46.5,
+   "width": 1280,
+   "height": 720,
+   "vcodec": "h264",
+   "acodec": "aac",
+   "origen": "derived",
+   "versión": 2,
+   "operación": "render"
+  }
+ },
+ {
+  "paso": "Paquete",
+  "resultado": "Preparada en exportaciones/youtube-Install-Ollama-on-Windows-20261202-044356"
+ },
+ {
+  "paso": "Publicar por API",
+  "resultado": "Publicación por API no disponible: falta el adaptador de la plataforma, sus credenciales OAuth y sus permisos. Usa la carpeta exportada para publicar a mano y registra después la URL"
+ },
+ {
+  "paso": "Recomendaciones (datos de PRUEBA)",
+  "resultado": [
+   {
+    "content": "What is a local LLM",
+    "suggestion": "Revisar título y miniatura",
+    "evidence": "CTR 2.3 % frente a la mediana 6.0 % (9000 impresiones)"
+   },
+   {
+    "content": "What is a local LLM",
+    "suggestion": "Revisar el inicio y el ritmo del vídeo",
+    "evidence": "24.0 % visto de media frente a la mediana 41.0 %"
+   }
+  ]
+ },
+ {
+  "paso": "Trabajos ffmpeg",
+  "resultado": {
+   "total": 17,
+   "estados": [
+    "done"
+   ],
+   "operaciones": [
+    "narration",
+    "render",
+    "silence_detect",
+    "thumbnail",
+    "tts_segment",
+    "vista-previa"
+   ]
+  }
+ },
+ {
+  "paso": "Rol lector",
+  "resultado": {
+   "GET proyectos": 200,
+   "POST procesar": 403,
+   "POST ocultar": 403
+  }
+ },
+ {
+  "paso": "CORE",
+  "resultado": {
+   "plan": [
+    "media.request"
+   ],
+   "respuesta": "Hecho.\n✔ Consultar el estudio STANLEY MEDIA: 1 proyectos multimedia. En este equipo se puede: video_edit, transitions, text_overlay, image_overlay, burn_subtitles, audio_processing, audio_mp3, local_tts, thumbnails, webm. Pendiente de proveedores: imágenes y vídeo por IA, voz en español, transcripci"
+  }
+ },
+ {
+  "paso": "Errores de consola",
+  "resultado": [
+   "http://127.0.0.1:34099/media: Failed to load resource: the server responded with a status of 409 (Conflict)"
+  ]
+ }
+]

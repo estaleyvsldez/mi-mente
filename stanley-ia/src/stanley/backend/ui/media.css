@@ -9,7 +9,8 @@
 .media-card audio { width: 100%; }
 .media-card .meta { font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
 .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.cue-table input { width: 100%; }
+.cue-table input, .cue-table textarea { width: 100%; }
+.cue-table td:last-child { width: 70%; }
 .cue-table td:first-child, .cue-table td:nth-child(2) { width: 90px; }
 .section-edit { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-bottom: 8px; }
 .section-edit textarea { width: 100%; min-height: 70px; }
