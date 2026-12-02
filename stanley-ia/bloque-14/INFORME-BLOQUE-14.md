@@ -159,7 +159,7 @@ Todas están comprobadas en el navegador real (`bloque-14/demo14.py`, servidor r
 | ruff (lint y formato), mypy estricto (Linux y `--platform win32`) | Sin errores |
 | pre-commit en todos los archivos (detect-secrets, ruff, formato y mypy) | Superado |
 | Demostración real en el navegador | 23 pasos, 16 capturas, 0 errores de consola |
-| CI (Ubuntu y Windows × Python 3.12/3.13, seguridad e instalación) | Ver §11 |
+| CI (Ubuntu y Windows × Python 3.12/3.13, seguridad e instalación) | **7/7 en verde** (§11) |
 
 Referencias externas usadas en las pruebas:
 - RSI(14), con la tabla de StockCharts (±0,03) y una implementación independiente (1e-9);
@@ -271,7 +271,17 @@ Cada error se corrigió en su causa, con una prueba de regresión.
 
 Local: suite completa, lint, tipos (Linux y win32) y pre-commit en verde.
 
-CI: pendiente de que termine tras el `push` del último commit. El resultado se añade aquí.
+CI (GitHub Actions, ejecución 46774340592, commit `c8ac4ae`): **7/7 trabajos en verde**.
+
+| Trabajo | Resultado |
+| --- | --- |
+| quality · ubuntu-latest · Python 3.12 | correcto |
+| quality · ubuntu-latest · Python 3.13 | correcto |
+| quality · windows-latest · Python 3.12 | correcto |
+| quality · windows-latest · Python 3.13 | correcto |
+| security · dependencias y secretos | correcto |
+| setup · ubuntu-latest | correcto |
+| setup · windows-latest | correcto |
 
 ## 12. Compatibilidad con los Bloques 1–13
 
