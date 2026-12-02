@@ -80,12 +80,18 @@ class QuantError(Exception):
         self.kind = kind  # invalid | not_found | denied | conflict | unavailable
 
 
-def code_version() -> str:
-    """Versión de STANLEY + huella del código de ``stanley.quant`` (reproducibilidad)."""
+def code_version(folder: Path | None = None) -> str:
+    """Versión de STANLEY + huella del código de ``stanley.quant`` (reproducibilidad).
+
+    - Finales de línea normalizados: Git extrae con CRLF en Windows, y el mismo código debe
+      tener la misma versión en todos los sistemas.
+    - 16 caracteres: una huella corta solo de cifras («744137707489») se confundía con un
+      teléfono y la memoria que la citaba quedaba oculta como dato personal.
+    """
     digest = hashlib.sha256()
-    for path in sorted(Path(__file__).parent.glob("*.py")):
-        digest.update(path.read_bytes())
-    return f"{__version__}+quant.{digest.hexdigest()[:12]}"
+    for path in sorted((folder or Path(__file__).parent).glob("*.py")):
+        digest.update(path.read_bytes().replace(b"\r\n", b"\n"))
+    return f"{__version__}+quant.{digest.hexdigest()[:16]}"
 
 
 class QuantEngine:

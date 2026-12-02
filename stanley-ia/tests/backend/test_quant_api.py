@@ -459,3 +459,29 @@ def test_fetch_from_a_provider_records_provenance_and_respects_permissions(
     bad = client.post(f"{Q}/data/fetch", json=request | {"timeframe": "1w"})
     assert bad.status_code == 422
     assert "Temporalidad no disponible" in bad.text
+
+
+def test_code_version_is_the_same_on_every_system_and_never_looks_personal(
+    tmp_path: Any,
+) -> None:
+    """Regresión (CI de Windows): Git extrae con CRLF en Windows y la huella cambiaba; allí salió
+    «744137707489», que el detector de datos personales tomó por un teléfono, y la memoria del
+    backtest quedó oculta."""
+    from pathlib import Path
+
+    from stanley.memory.analyzer import assess
+    from stanley.quant import engine as quant_engine
+
+    source = Path(quant_engine.__file__).parent
+    lf, crlf = tmp_path / "lf", tmp_path / "crlf"
+    lf.mkdir()
+    crlf.mkdir()
+    for path in source.glob("*.py"):
+        text = path.read_bytes().replace(b"\r\n", b"\n")
+        (lf / path.name).write_bytes(text)
+        (crlf / path.name).write_bytes(text.replace(b"\n", b"\r\n"))
+    version = quant_engine.code_version(lf)
+    assert version == quant_engine.code_version(crlf)
+    assert len(version.rsplit(".", 1)[1]) == 16
+    # una huella solo de cifras (la que salió en Windows, a 16 caracteres) no es un dato personal
+    assert not assess("- code_version: 0.14.1+quant.7441377074891234").sensitive

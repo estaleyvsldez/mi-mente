@@ -21,6 +21,10 @@ Pendiente del Bloque 14, hecho con la autorización del usuario para acceder a e
 - **Escala de Dukascopy:** cualquier símbolo de 6 letras se trataba como divisa; «XAUUSD» (oro) habría salido 100 veces más barato. Ahora solo los pares de dos monedas ISO; el resto exige `price_scale`.
 - **Duplicados:** la huella se calculaba sobre la respuesta de Yahoo, que cambia su cabecera en cada llamada; la misma descarga se guardaba dos veces (visto en la demostración real). Ahora es la huella de los datos validados.
 - **Interfaz (también afectaba a la importación de CSV del Bloque 14):** la tabla de conjuntos no se actualizaba tras importar o descargar.
+- **Versión del código de QUANT (Bloque 14, detectado por la CI de Windows):**
+  - la huella dependía de los finales de línea (Git extrae con CRLF en Windows), así que el mismo código tenía otra versión en cada sistema y la reproducibilidad se rompía;
+  - en Windows salió «744137707489», solo cifras, que el detector de datos personales tomó por un teléfono; la memoria del backtest quedó oculta;
+  - ahora los finales de línea se normalizan y la huella tiene 16 caracteres (siempre reconocida como identificador). Prueba de regresión.
 
 ## [0.14.0] — 2026-12-02 · Bloque 15: STANLEY MEDIA
 
