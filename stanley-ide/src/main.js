@@ -158,9 +158,14 @@ function conError(err) {
   conNode(box);
 }
 function askInput(prompt) {
-  const r = $("#inRow"); r.classList.add("wait"); $("#inPrompt").textContent = "input ›"; showPanel("console");
-  const i = $("#inp"); i.placeholder = "Escribe la entrada y pulsa Enter"; i.value = ""; i.focus();
+  const r = $("#inRow"); r.classList.add("wait"); $("#inPrompt").textContent = "input ›";
+  leaveEditor(); fitViewport(); document.body.classList.remove("pmax"); showPanel("console");
+  const i = $("#inp"); i.placeholder = "Escribe aquí tu respuesta y pulsa Enter"; i.value = ""; i.disabled = false; i.focus();
+  setTimeout(fitViewport, 60); toast("El programa espera tu respuesta en la consola ⌨️");
 }
+// Cierra el teclado del editor (para mostrar la consola al ejecutar o al pedir input)
+function leaveEditor() { if (view && document.activeElement?.closest?.(".cm-editor")) view.contentDOM.blur(); }
+function clearConsole() { out().innerHTML = ""; lastNode = null; conChars = 0; }
 function resetInputRow() { $("#inRow").classList.remove("wait"); $("#inPrompt").textContent = S.more ? "..." : ">>>"; $("#inp").placeholder = "Python interactivo / calculadora"; }
 async function submitInput() {
   const i = $("#inp"), v = i.value;
@@ -169,6 +174,7 @@ async function submitInput() {
     if (S.replayWait) { const f = S.replayWait; S.replayWait = null; Py.waiting = null; f(v); } else Py.reply(v);
     return;
   }
+  if (/^\s*(clear|cls|limpiar|clear\(\))\s*$/i.test(v)) { i.value = ""; clearConsole(); S.more = ""; resetInputRow(); return; }
   if (S.running || !S.ready) { toast(S.running ? "Programa en ejecución" : "Python cargando…"); return; }
   i.value = "";
   if (v.trim()) { S.hist = S.hist.filter((x) => x !== v); S.hist.push(v); if (S.hist.length > 200) S.hist.shift(); LS.set("hist", S.hist); }
@@ -452,6 +458,7 @@ async function execute({ files, entry, debug = false, label, merge = true, after
   if (!S.ready) return toast("Python aún se está cargando…");
   if (S.running) return toast("Ya hay una ejecución en curso");
   if (!(entry in files)) return toast("No existe " + entry + ". Marca un archivo como principal.");
+  leaveEditor();
   S.running = true; S.debugging = debug; S.lastError = null; S.pause = null; S.trace = null; updButtons(); markLine(null);
   if (!S.settings.keepOut) {}
   const sep = h("div", { class: "sep" }, h("b", {}, debug ? "🐞 DEBUG" : "▶ RUN"), label || entry, h("span", { class: "grow" }), new Date().toLocaleTimeString());
@@ -901,10 +908,10 @@ function renderWelcome() {
 function buildKeys() {
   const K = [["⇥", () => indentMore(view)], ["⇤", () => indentLess(view)], ["(", "("], [")", ")"], ["[", "["], ["]", "]"], ["{", "{"], ["}", "}"], [":", ":"], ["=", "="], ['"', '"'], ["'", "'"], ["#", () => toggleComment(view)],
     ["_", "_"], [".", "."], [",", ","], ["+", "+"], ["-", "-"], ["*", "*"], ["/", "/"], ["<", "<"], [">", ">"], ["←", () => cursorCharLeft(view)], ["→", () => cursorCharRight(view)], ["↶", () => undo(view)], ["↷", () => redo(view)],
-    ["↑", () => cursorLineUp(view)], ["↓", () => cursorLineDown(view)], ["⌕", () => openSearchPanel(view)], ["⧉", () => selectNextOccurrence(view)], ["▶", runProject], ["⌄", () => view.contentDOM.blur()]];
+    ["↑", () => cursorLineUp(view)], ["↓", () => cursorLineDown(view)], ["⌕", () => openSearchPanel(view)], ["⧉", () => selectNextOccurrence(view)], ["▶", runProject], ["■", stopRun], ["⌄", () => view.contentDOM.blur()]];
   const el = $("#keys");
   for (const [label, act] of K) {
-    const b = h("button", { class: typeof act === "function" ? "k2" : "" }, label);
+    const b = h("button", { class: ({ "▶": "krun", "■": "kstop", "⌄": "kdown" })[label] || (typeof act === "function" ? "k2" : ""), title: ({ "▶": "Ejecutar", "■": "Detener", "⌄": "Bajar teclado" })[label] || null }, label === "⌄" ? "⌄ ⌨" : label);
     const fire = (e) => {
       e.preventDefault();
       if (typeof act === "function") return act();
@@ -920,15 +927,24 @@ function buildKeys() {
 // ---------------- Disposición / viewport ----------------
 // La app ocupa exactamente el área visible (encima del teclado). Con teclado abierto:
 // editando código → editor a pantalla completa + barra de símbolos; escribiendo en consola → consola completa.
-let maxH = { w: 0, h: 0 };
+let maxH = { w: 0, h: 0 }, fb = false, fbT = null;
+// Si la app va dentro de un marco (p. ej. artefacto) el sistema no informa del teclado:
+// se estima su altura para que el área de trabajo quede siempre por encima.
+const kbFallbackH = () => Math.round(innerHeight - (innerHeight > innerWidth ? Math.min(380, innerHeight * 0.45) : Math.min(250, innerHeight * 0.6)));
 function fitViewport() {
-  const vv = window.visualViewport, H = vv ? vv.height : innerHeight, W = innerWidth;
+  const vv = window.visualViewport, W = innerWidth;
+  let H = vv ? vv.height : innerHeight;
   if (maxH.w !== W) maxH = { w: W, h: 0 };
-  maxH.h = Math.max(maxH.h, H, innerHeight * (vv ? 0 : 1));
+  maxH.h = Math.max(maxH.h, H);
+  const real = H < maxH.h * 0.78, ae = document.activeElement;
+  const inEditor = !!ae?.closest?.(".cm-editor"), inConsole = ae?.id === "inp" || (ae?.tagName === "INPUT" && !!ae.closest("#pDebug"));
+  const focusKb = TOUCH && (inEditor || inConsole);
+  if (!focusKb || real) { fb = false; clearTimeout(fbT); fbT = null; }
+  else if (!fb && !fbT) fbT = setTimeout(() => { fbT = null; const r = (window.visualViewport?.height || innerHeight) < maxH.h * 0.78; if (!r) { fb = true; fitViewport(); } }, 550);
+  if (fb) H = Math.min(H, kbFallbackH());
+  const open = real || fb;
   const root = document.documentElement.style;
-  root.setProperty("--vh", H + "px"); root.setProperty("--vtop", (vv ? vv.offsetTop : 0) + "px");
-  const open = H < maxH.h * 0.78, ae = document.activeElement;
-  const inEditor = !!ae?.closest?.(".cm-editor"), inConsole = ae?.id === "inp" || !!ae?.closest?.("#pDebug");
+  root.setProperty("--vh", H + "px"); root.setProperty("--vtop", (vv && !fb ? vv.offsetTop : 0) + "px");
   document.body.classList.toggle("kb", open && inEditor);
   document.body.classList.toggle("kbkeys", open && inEditor && S.settings.keys);
   document.body.classList.toggle("conkb", open && inConsole);
@@ -985,7 +1001,7 @@ async function boot() {
   document.querySelectorAll("#activity button").forEach((b) => b.onclick = () => openView(b.dataset.view));
   $("#btnSide").onclick = () => openView(S.view || "files");
   $("#btnRun").onclick = runProject; $("#btnDebug").onclick = debugProject; $("#btnStop").onclick = stopRun;
-  $("#btnClear").onclick = () => { out().innerHTML = ""; lastNode = null; conChars = 0; };
+  $("#btnClear").onclick = clearConsole;
   $("#btnCopy").onclick = async () => { try { await navigator.clipboard.writeText(out().innerText); toast("Salida copiada"); } catch { toast("No se pudo copiar"); } };
   $("#btnReset").onclick = async () => { if (await confirmBox("¿Reiniciar el intérprete Python? Se perderán las variables de la consola.")) { S.running = false; updButtons(); S.vars = []; renderVars(); con("sys", "\n⟲ Reiniciando intérprete…\n"); Py.restart(); } };
   $("#btnMax").onclick = () => document.body.classList.toggle("pmax");
@@ -998,7 +1014,15 @@ async function boot() {
   $("#editor").addEventListener("click", () => { if (isNarrow() && document.body.classList.contains("side")) closeSide(); });
   buildKeys(); initSplitter(); renderDebug(); updButtons();
   window.visualViewport?.addEventListener("resize", fitViewport); window.visualViewport?.addEventListener("scroll", fitViewport); addEventListener("resize", fitViewport);
-  document.addEventListener("focusin", fitViewport); document.addEventListener("focusout", () => setTimeout(fitViewport, 50));
+  document.addEventListener("focusin", fitViewport);
+  // Tocar fuera del editor / de la consola baja el teclado
+  document.addEventListener("pointerdown", (e) => {
+    const ae = document.activeElement, t = e.target;
+    if (!ae || ae === document.body || t.closest("#keys") || t.closest("#modal")) return;
+    if (ae.closest?.(".cm-editor")) { if (!t.closest("#editor")) view.contentDOM.blur(); }
+    else if (ae.id === "inp") { if (!t.closest("#inRow")) ae.blur(); }
+    else if (ae.matches?.("input,textarea,select") && t !== ae && !t.closest("label")) ae.blur();
+  }, true); document.addEventListener("focusout", () => setTimeout(fitViewport, 50));
   fitViewport();
   // Guardado ante cierres inesperados
   document.addEventListener("visibilitychange", () => { if (document.hidden) saveNow(); });

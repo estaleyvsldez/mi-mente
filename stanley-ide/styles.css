@@ -121,7 +121,7 @@ mark{background:#5a4a00;color:inherit;border-radius:2px}
 .mbox h3{margin:0 0 10px;font-size:15px}.mbox input,.mbox select{width:100%;font-size:16px}
 .mbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 .menu .row{border-radius:6px;font-size:14px;min-height:40px}
-#toast{position:fixed;left:50%;bottom:calc(20px + var(--sab));transform:translateX(-50%);background:var(--bg4);border:1px solid var(--line);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90vw}
+#toast{position:fixed;left:50%;top:calc(52px + var(--sat));transform:translateX(-50%);background:var(--bg4);border:1px solid var(--line);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:60;max-width:90vw}
 #toast.on{opacity:1}
 .cm-bp{color:var(--err);font-size:12px;line-height:1;padding-left:2px}
 .cm-debugLine{background:#3b2f0080 !important;box-shadow:inset 3px 0 0 var(--py)}
@@ -155,3 +155,4 @@ mark{background:#5a4a00;color:inherit;border-radius:2px}
   #editorBar{height:26px}.sb{padding:0 6px}
 }
 @media (max-width:520px){ #panelTabs>button[data-p]{padding:0 8px} #panelTabs .ib{min-width:30px} }
+#keys button.krun{background:var(--ok);color:#04130a;font-weight:700}#keys button.kstop{color:var(--err)}#keys button.kdown{color:var(--fg)}
