@@ -1,0 +1,18 @@
+/* STANLEY · Media (Bloque 15). Reutiliza las variables y clases de memoria.css y quant.css. */
+.status-pill { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: .75rem; border: 1px solid var(--line); }
+.status-pill.ok { border-color: var(--ok); color: var(--ok); }
+.status-pill.no { border-color: var(--danger); color: var(--danger); }
+.status-pill.pending { border-color: var(--warn); color: var(--warn); }
+.media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.media-card { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.media-card video, .media-card img { width: 100%; border-radius: 6px; background: #000; }
+.media-card audio { width: 100%; }
+.media-card .meta { font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+.flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cue-table input { width: 100%; }
+.cue-table td:first-child, .cue-table td:nth-child(2) { width: 90px; }
+.section-edit { border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin-bottom: 8px; }
+.section-edit textarea { width: 100%; min-height: 70px; }
+.check-fail { color: var(--danger); }
+.check-warn { color: var(--warn); }
+.check-ok { color: var(--ok); }

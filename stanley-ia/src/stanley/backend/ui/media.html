@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>STANLEY · Media</title>
+  <link rel="stylesheet" href="/ui/memoria.css">
+  <link rel="stylesheet" href="/ui/misiones.css">
+  <link rel="stylesheet" href="/ui/ordenador.css">
+  <link rel="stylesheet" href="/ui/quant.css">
+  <link rel="stylesheet" href="/ui/media.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true">S</span><div><h1>Media</h1><p class="sub">STANLEY MEDIA · estudio multimedia</p></div></div>
+    <nav class="sections" aria-label="Secciones"><a href="/media" aria-current="page">Media</a><a href="/quant">Quant</a><a href="/desarrollo">Desarrollo</a><a href="/ordenador">Ordenador</a><a href="/misiones">Misiones</a><a href="/memoria">Memoria</a><a href="/seguridad">Seguridad</a></nav>
+    <div class="who" id="who"></div>
+  </header>
+
+  <section class="notice" id="notice" aria-live="polite"></section>
+
+  <div class="dsbar">
+    <label>Proyecto <select id="project" aria-label="Proyecto"></select></label>
+    <label>Pieza <select id="content" aria-label="Pieza de contenido"></select></label>
+    <span id="ctinfo" class="muted"></span>
+  </div>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-view="dashboard" aria-selected="true">Media Dashboard</button>
+    <button role="tab" data-view="planner">Content Planner</button>
+    <button role="tab" data-view="research">Research</button>
+    <button role="tab" data-view="script">Script Editor</button>
+    <button role="tab" data-view="image">Image Studio</button>
+    <button role="tab" data-view="video">Video Studio</button>
+    <button role="tab" data-view="audio">Audio Studio</button>
+    <button role="tab" data-view="subtitles">Subtitle Editor</button>
+    <button role="tab" data-view="assets">Asset Manager</button>
+    <button role="tab" data-view="social">Social Media</button>
+    <button role="tab" data-view="analytics">Analytics</button>
+    <button role="tab" data-view="money">Monetization</button>
+  </nav>
+
+  <main id="view" aria-live="polite"></main>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script src="/ui/sesion.js"></script>
+  <script src="/ui/media.js"></script>
+</body>
+</html>
