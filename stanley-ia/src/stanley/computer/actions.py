@@ -71,6 +71,11 @@ class CommandP(P):
     expect_exit: int | None = 0
     # Salida que se conserva (la final). STANLEY DEV la amplía para leer todas las pruebas.
     keep_output: int = Field(default=20_000, ge=1000, le=500_000)
+    # Límites del sandbox (Bloque 15: un render de vídeo necesita más CPU y archivos mayores).
+    # Si no se indican, se usan los de ``Limits``; nunca superan estos máximos.
+    cpu_s: int | None = Field(default=None, ge=1, le=7200)
+    memory_mb: int | None = Field(default=None, ge=64, le=4096)
+    file_mb: int | None = Field(default=None, ge=1, le=8192)
 
 
 class StartP(P):
@@ -304,7 +309,14 @@ class ActionExecutor:
 
     def _r_cmd(self, p: CommandP, ctx: ExecContext, a: Assessment) -> dict[str, Any]:
         cwd = self._cwd(p.cwd, ctx)
-        limits = Limits(timeout_s=min(p.timeout_s, ctx.timeout_s), network=p.network)
+        base = Limits()
+        limits = Limits(
+            timeout_s=min(p.timeout_s, ctx.timeout_s),
+            network=p.network,
+            cpu_s=p.cpu_s or base.cpu_s,
+            memory_mb=p.memory_mb or base.memory_mb,
+            file_mb=p.file_mb or base.file_mb,
+        )
         result = self.terminal.run(
             a.argv, cwd, limits=limits, cancel=ctx.cancel, on_start=ctx.on_process
         )

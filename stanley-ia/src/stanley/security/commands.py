@@ -200,6 +200,8 @@ class CommandPolicy:
             "pip3": self._pip_cli,
             "node": self._node,
             "npm": self._npm,
+            "ffmpeg": self._ffmpeg,
+            "ffprobe": self._ffmpeg,
         }
         handler = handlers.get(program)
         if handler is not None:
@@ -292,6 +294,18 @@ class CommandPolicy:
             )
         return _deny(argv, program, f"node {args[0]} no está permitido")
 
+    def _ffmpeg(self, argv: list[str], program: str) -> CommandDecision:
+        """ffmpeg/ffprobe confinados a la carpeta de trabajo (Bloque 15, STANLEY MEDIA).
+
+        ffmpeg puede leer y escribir por red y abrir archivos desde filtros. Solo se permiten
+        rutas relativas sin ``..``, sin protocolos ni filtros u opciones que lean archivos o
+        carguen código.
+        """
+        reason = ffmpeg_violation(argv[1:])
+        if reason:
+            return _deny(argv, program, f"{program}: {reason}", "malicious_command")
+        return _allow(argv, program, 1, f"{program} sobre archivos de la carpeta de trabajo")
+
     def _npm(self, argv: list[str], program: str) -> CommandDecision:
         sub = argv[1] if len(argv) > 1 else ""
         if sub in {"--version", "-v", "ls", "list", "outdated", "audit"}:
@@ -382,6 +396,69 @@ class CommandPolicy:
         if names and names <= self.authorized_packages:
             return _allow(argv, program, 1, "Dependencias autorizadas")
         return _allow(argv, program, 2, "Instalar dependencias no autorizadas requiere aprobación")
+
+
+# --- ffmpeg / ffprobe (Bloque 15) -----------------------------------------------------------------
+_FF_PROTOCOL = re.compile(
+    r"(?<![a-z0-9_])(https?|rtmp[a-z]*|rtsp|rtp|srtp?|tcp|udp|tls|ftp|sftp|smb|gopher|icecast|"
+    r"mms[ht]?|unix|pipe|fd|file|data|subfile|concat|concatf|crypto|async|cache|ipfs|ipns|"
+    r"zmq|hls|bluray|libssh|librtmp[a-z]*)\s*:",
+    re.IGNORECASE,
+)
+_FF_ABSOLUTE = re.compile(r"(^|[=':,;\[\s])\s*'?(/|\\|[A-Za-z]:[\\/])")
+_FF_PARENT = re.compile(r"(^|[\\/=':,;\s])\.\.([\\/'\s:,;]|$)")
+_FF_FILTERS = re.compile(
+    r"(?<![a-z0-9_])(movie|amovie|sendcmd|asendcmd|zmq|azmq|ladspa|lv2|frei0r|frei0r_src)"
+    r"(?![a-z0-9_])",
+    re.IGNORECASE,
+)
+_FF_OPTIONS = frozenset(
+    {
+        "-protocol_whitelist",
+        "-protocol_blacklist",
+        "-safe",
+        "-filter_script",
+        "-filter_complex_script",
+        "-dump_attachment",
+        "-attach",
+        "-hwaccel_device",
+        "-init_hw_device",
+        "-dumpgraph",
+        "-progress",
+        "-vstats_file",
+        "-sdp_file",
+        "-report",
+    }
+)
+
+
+def ffmpeg_violation(args: list[str]) -> str:
+    """Motivo por el que unos argumentos de ffmpeg/ffprobe no se permiten ("" si se permiten)."""
+    lavfi_input = False
+    for i, arg in enumerate(args):
+        option = arg.split(":", 1)[0].lower()
+        previous = args[i - 1].split(":", 1)[0].lower() if i else ""
+        if arg.startswith("-/") or option in _FF_OPTIONS:
+            return f"la opción {arg} no está permitida (lee o escribe archivos sin control)"
+        if previous == "-f" and arg.lower() == "concat":
+            return "el demuxer concat lee listas de archivos: usa el filtro concat"
+        if _FF_PROTOCOL.search(arg):
+            return "no se permiten URL ni protocolos (solo archivos locales)"
+        if _FF_ABSOLUTE.search(arg):
+            return "solo rutas relativas a la carpeta de trabajo"
+        if _FF_PARENT.search(arg):
+            return "no se permite salir de la carpeta de trabajo (..)"
+        is_graph = previous in _FILTER_OPTIONS or (previous == "-i" and lavfi_input)
+        if is_graph and _FF_FILTERS.search(arg):
+            return "ese filtro lee archivos o carga código externo"
+        if previous == "-i":
+            lavfi_input = False
+        if previous == "-f":
+            lavfi_input = arg.lower() == "lavfi"
+    return ""
+
+
+_FILTER_OPTIONS = frozenset({"-vf", "-af", "-filter", "-filter_complex", "-lavfi"})
 
 
 def _allow(argv: list[str], program: str, level: int, reason: str) -> CommandDecision:

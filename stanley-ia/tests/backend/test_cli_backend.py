@@ -13,10 +13,10 @@ def test_cli_migrate_and_status(
     monkeypatch.setenv("STANLEY_DATABASE_URL", f"sqlite:///{(tmp_path / 'c.db').as_posix()}")
     assert main(["backend", "status"]) == 1  # sin migrar
     assert main(["backend", "migrate"]) == 0
-    assert "(vacía) -> 0007_quant" in capsys.readouterr().out
+    assert "(vacía) -> 0008_media" in capsys.readouterr().out
     assert main(["backend", "status"]) == 0
     out = capsys.readouterr().out
-    assert "0007_quant / head 0007_quant" in out
+    assert "0008_media / head 0008_media" in out
     assert "projects" in out
 
 

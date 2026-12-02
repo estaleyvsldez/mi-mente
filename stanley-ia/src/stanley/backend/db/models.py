@@ -25,6 +25,12 @@ Bloque 13 (STANLEY DEV): ``dev_projects``, ``dev_tasks``, ``dev_runs`` y ``dev_i
 Bloque 14 (STANLEY QUANT): instrumentos, conjuntos de datos con procedencia, barras, ticks,
 opciones, eventos macro, estrategias, ejecuciones reproducibles, diario, alertas, límites de
 riesgo, órdenes y posiciones simuladas (migración ``0007_quant``).
+
+STANLEY MEDIA (Bloque 15): proyectos, campañas, contenidos y su historial, recursos multimedia
+(originales inmutables y derivados con su operación), fuentes y afirmaciones de investigación,
+guiones, líneas de tiempo y subtítulos versionados, identidad de marca, paquetes de
+publicación, métricas importadas, ingresos y gastos, y trabajos de procesamiento (migración
+``0008_media``).
 """
 
 from __future__ import annotations
@@ -1056,3 +1062,312 @@ class QuantPosition(UUIDPrimaryKey, Timestamps, Base):
     realized_pnl: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
     status: Mapped[str] = mapped_column(String(8), nullable=False)  # open|closed
     closed_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+
+# --- STANLEY MEDIA (Bloque 15) ----------------------------------------------------------------
+class MediaProject(UUIDPrimaryKey, Timestamps, Base):
+    """Proyecto multimedia (p. ej. un canal): objetivos, audiencias, categorías y frecuencia."""
+
+    __tablename__ = "media_projects"
+
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    slug: Mapped[str] = mapped_column(String(80), nullable=False, unique=True)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    goals: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    audiences: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    categories: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    platforms: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    frequency: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    language: Mapped[str] = mapped_column(String(10), default="es", nullable=False)
+    brand_id: Mapped[str | None] = mapped_column(String(36))
+    memory_project_id: Mapped[str | None] = mapped_column(String(36))
+    owner: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+
+
+class MediaCampaign(UUIDPrimaryKey, Timestamps, Base):
+    __tablename__ = "media_campaigns"
+
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("media_projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    objective: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    start: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    end: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    platforms: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+
+
+class MediaContent(UUIDPrimaryKey, Timestamps, Base):
+    """Pieza de contenido con su estado en el flujo de producción."""
+
+    __tablename__ = "media_contents"
+
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("media_projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    campaign_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("media_campaigns.id", ondelete="SET NULL")
+    )
+    parent_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("media_contents.id", ondelete="SET NULL")
+    )  # reutilización: pieza de la que deriva
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    platform: Mapped[str] = mapped_column(String(30), nullable=False)
+    format: Mapped[str] = mapped_column(String(30), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    category: Mapped[str] = mapped_column(String(100), default="", nullable=False)
+    language: Mapped[str] = mapped_column(String(10), default="es", nullable=False)
+    scheduled_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), index=True)
+    published_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    objective: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    results: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    keywords: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    failure_reason: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+
+class MediaContentEvent(Base):
+    __tablename__ = "media_content_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    content_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("media_contents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    ts: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+    actor: Mapped[str] = mapped_column(String(100), nullable=False)
+    from_status: Mapped[str] = mapped_column(String(20), default="", nullable=False)
+    to_status: Mapped[str] = mapped_column(String(20), nullable=False)
+    note: Mapped[str] = mapped_column(Text, default="", nullable=False)
+
+
+class MediaAsset(UUIDPrimaryKey, Base):
+    """Recurso multimedia. Los originales son inmutables; los derivados enlazan con su origen."""
+
+    __tablename__ = "media_assets"
+
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("media_projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    kind: Mapped[str] = mapped_column(String(20), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(300), nullable=False)
+    path: Mapped[str] = mapped_column(String(500), nullable=False)  # relativa al proyecto
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    size: Mapped[int] = mapped_column(Integer, nullable=False)
+    mime: Mapped[str] = mapped_column(String(80), nullable=False)
+    meta: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    origin: Mapped[str] = mapped_column(String(20), nullable=False)  # upload|derived|provider
+    operation: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    parent_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("media_assets.id", ondelete="SET NULL"), index=True
+    )
+    version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    license: Mapped[str] = mapped_column(String(100), default="", nullable=False)
+    rights_holder: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    attribution: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    consent: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    tags: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+    deleted_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+
+
+class MediaAssetLink(Base):
+    __tablename__ = "media_asset_links"
+    __table_args__ = (
+        UniqueConstraint("asset_id", "content_id", "role", name="uq_media_asset_links"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    asset_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("media_assets.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    content_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("media_contents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    role: Mapped[str] = mapped_column(String(30), nullable=False)  # video|thumbnail|audio|…
+
+
+class MediaSource(UUIDPrimaryKey, Base):
+    """Fuente de investigación registrada (lo que respalda un hecho)."""
+
+    __tablename__ = "media_sources"
+
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("media_projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    url: Mapped[str] = mapped_column(String(1000), default="", nullable=False)
+    author: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    published: Mapped[str] = mapped_column(String(30), default="", nullable=False)
+    kind: Mapped[str] = mapped_column(String(30), nullable=False)
+    reliability: Mapped[str] = mapped_column(String(20), nullable=False)
+    excerpt: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    accessed_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+    added_by: Mapped[str] = mapped_column(String(100), nullable=False)
+
+
+class MediaClaim(UUIDPrimaryKey, Base):
+    __tablename__ = "media_claims"
+
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("media_projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    topic: Mapped[str] = mapped_column(String(200), default="", nullable=False, index=True)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    kind: Mapped[str] = mapped_column(String(12), nullable=False)  # fact|opinion|hypothesis
+    source_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("media_sources.id", ondelete="SET NULL")
+    )
+    verification: Mapped[str] = mapped_column(String(20), nullable=False)
+    note: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+
+
+class MediaScript(UUIDPrimaryKey, Base):
+    """Guion versionado de un contenido (secciones en JSON)."""
+
+    __tablename__ = "media_scripts"
+
+    content_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("media_contents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    format: Mapped[str] = mapped_column(String(30), nullable=False)
+    language: Mapped[str] = mapped_column(String(10), nullable=False)
+    tone: Mapped[str] = mapped_column(String(30), nullable=False)
+    target_seconds: Mapped[int] = mapped_column(Integer, nullable=False)
+    sections: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    origin: Mapped[str] = mapped_column(String(20), nullable=False)  # template|model|manual
+    meta: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+
+
+class MediaTimeline(UUIDPrimaryKey, Base):
+    """Línea de tiempo no destructiva, versionada (cada guardado es una versión nueva)."""
+
+    __tablename__ = "media_timelines"
+
+    content_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("media_contents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    data: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    note: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+
+
+class MediaSubtitle(UUIDPrimaryKey, Base):
+    __tablename__ = "media_subtitles"
+
+    content_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("media_contents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    language: Mapped[str] = mapped_column(String(10), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    cues: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    origin: Mapped[str] = mapped_column(String(30), nullable=False)
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+
+
+class MediaBrand(UUIDPrimaryKey, Timestamps, Base):
+    """Identidad de marca: logotipo, paleta, tipografías, estilo, voz y plantillas."""
+
+    __tablename__ = "media_brands"
+
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    logo_asset_id: Mapped[str | None] = mapped_column(String(36))
+    palette: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    fonts: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    visual_style: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    voice: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    references: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    templates: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    owner: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
+
+
+class MediaPost(UUIDPrimaryKey, Timestamps, Base):
+    """Paquete de publicación. Solo pasa a ``published`` con la respuesta real de la API."""
+
+    __tablename__ = "media_posts"
+
+    content_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("media_contents.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    platform: Mapped[str] = mapped_column(String(30), nullable=False)
+    text: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    hashtags: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    asset_ids: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    checks: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    status: Mapped[str] = mapped_column(String(12), nullable=False)  # prepared|published|failed
+    scheduled_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    api_response: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+
+
+class MediaMetric(Base):
+    """Métricas importadas (exportaciones de la plataforma) o introducidas por el usuario."""
+
+    __tablename__ = "media_metrics"
+    __table_args__ = (
+        UniqueConstraint("project_id", "platform", "external_id", "date", name="uq_media_metric"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("media_projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    content_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("media_contents.id", ondelete="SET NULL")
+    )
+    platform: Mapped[str] = mapped_column(String(30), nullable=False)
+    external_id: Mapped[str] = mapped_column(String(200), nullable=False)
+    title: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    date: Mapped[str] = mapped_column(String(10), nullable=False)  # AAAA-MM-DD o "total"
+    published_at: Mapped[str] = mapped_column(String(30), default="", nullable=False)
+    values: Mapped[dict[str, float]] = mapped_column(JSON, default=dict, nullable=False)
+    source_file: Mapped[str] = mapped_column(String(300), default="", nullable=False)
+    source_sha256: Mapped[str] = mapped_column(String(64), default="", nullable=False)
+
+
+class MediaLedgerEntry(UUIDPrimaryKey, Base):
+    __tablename__ = "media_ledger"
+
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("media_projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    content_id: Mapped[str | None] = mapped_column(
+        String(36), ForeignKey("media_contents.id", ondelete="SET NULL")
+    )
+    date: Mapped[str] = mapped_column(String(10), nullable=False)
+    kind: Mapped[str] = mapped_column(String(10), nullable=False)  # income|expense
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    amount: Mapped[float] = mapped_column(Float, nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    source: Mapped[str] = mapped_column(String(200), default="", nullable=False)
+    note: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
+
+
+class MediaJob(UUIDPrimaryKey, Base):
+    """Trabajo de procesamiento (ffmpeg) con su comando, tarea del ordenador y resultado."""
+
+    __tablename__ = "media_jobs"
+
+    project_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("media_projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    operation: Mapped[str] = mapped_column(String(40), nullable=False)
+    params: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    inputs: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    output_asset_id: Mapped[str | None] = mapped_column(String(36))
+    command: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
+    computer_task_id: Mapped[str] = mapped_column(String(36), default="", nullable=False)
+    status: Mapped[str] = mapped_column(String(12), nullable=False)  # done|failed
+    error: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    duration_s: Mapped[float] = mapped_column(Float, default=0.0, nullable=False)
+    created_by: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), default=utcnow, nullable=False)
