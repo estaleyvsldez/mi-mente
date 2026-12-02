@@ -170,6 +170,24 @@ function askInput(prompt) {
 }
 // Cierra el teclado del editor (para mostrar la consola al ejecutar o al pedir input)
 function leaveEditor() { if (view && document.activeElement?.closest?.(".cm-editor")) view.contentDOM.blur(); }
+// Copiar la consola: método clásico (funciona dentro de marcos en iOS), luego API del portapapeles y,
+// si ambos están bloqueados, una ventana con el texto seleccionado para copiarlo a mano.
+function copyConsole() {
+  const c = out().cloneNode(true); c.querySelector("#ghost")?.remove();
+  const txt = (c.innerText || c.textContent).trim();
+  if (!txt) return toast("La consola está vacía");
+  let ok = false;
+  try {
+    const ta = h("textarea", { readonly: "", style: "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px" });
+    ta.value = txt; document.body.append(ta); ta.select(); ta.setSelectionRange(0, txt.length);
+    ok = document.execCommand("copy"); ta.remove();
+  } catch {}
+  if (ok) return toast("✔ Consola copiada");
+  (navigator.clipboard?.writeText(txt) || Promise.reject()).then(() => toast("✔ Consola copiada"), () => {
+    const ta = h("textarea", { readonly: "", style: "width:100%;height:45vh;font:13px var(--mono);white-space:pre" }); ta.value = txt;
+    modal("Mantén pulsado el texto → Copiar", [ta], ["Cerrar"]); setTimeout(() => { ta.focus(); ta.setSelectionRange(0, txt.length); }, 50);
+  });
+}
 function clearConsole() { out().innerHTML = ""; lastNode = null; conChars = 0; ghost(); }
 // Eco en vivo: lo que se escribe/borra en el campo aparece al final de la consola, como en una terminal.
 function ghost() {
@@ -1021,7 +1039,7 @@ async function boot() {
   $("#btnSide").onclick = () => openView(S.view || "files");
   $("#btnRun").onclick = runProject; $("#btnDebug").onclick = debugProject; $("#btnStop").onclick = stopRun;
   $("#btnClear").onclick = clearConsole;
-  $("#btnCopy").onclick = async () => { try { await navigator.clipboard.writeText(out().innerText); toast("Salida copiada"); } catch { toast("No se pudo copiar"); } };
+  $("#btnCopy").onclick = copyConsole;
   $("#btnReset").onclick = async () => { if (await confirmBox("¿Reiniciar el intérprete Python? Se perderán las variables de la consola.")) { S.running = false; updButtons(); S.vars = []; renderVars(); con("sys", "\n⟲ Reiniciando intérprete…\n"); Py.restart(); } };
   $("#btnMax").onclick = () => document.body.classList.toggle("pmax");
   document.querySelectorAll("#panelTabs [data-p]").forEach((b) => b.onclick = () => { showPanel(b.dataset.p); if (b.dataset.p === "debug") renderDebug(); });
