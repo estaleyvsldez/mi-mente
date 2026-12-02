@@ -91,7 +91,7 @@ const Py = {
     this.w = new Worker(new URL("src/worker.js", location.href), { type: "module" });
     this.w.onmessage = (e) => this.msg(e.data);
     this.w.onerror = (e) => { con("err", "Error del intérprete: " + (e.message || e) + "\n"); };
-    this.w.postMessage({ op: "init", sab: this.sab, irq: this.irqB, packages: S.pkgs });
+    this.w.postMessage({ op: "init", sab: this.sab, irq: this.irqB, packages: S.pkgs, packed: !!document.querySelector('meta[name="stanley-mode"][content="artifact"]') });
     this.t0 = performance.now();
   },
   msg(m) {

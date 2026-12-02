@@ -1,5 +1,22 @@
 // Worker del intérprete: CPython (Pyodide/WebAssembly) ejecutado localmente.
-import { loadPyodide } from "../vendor/pyodide/pyodide.mjs";
+// Modo artefacto: los .zip/.whl se publican como JSON base64 y se sirven desde memoria.
+function packFetch() {
+  const orig = self.fetch.bind(self);
+  self.fetch = async (u, o) => {
+    const url = String(u instanceof Request ? u.url : u);
+    const f = url.split("?")[0].split("/").pop();
+    if (url.startsWith(BASE) && /\.(whl|zip)$/.test(f)) {
+      const r = await orig(BASE + f + ".b64.json");
+      if (r.ok) {
+        const bin = atob(await r.json()), b = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+        return new Response(b, { status: 200, headers: { "Content-Type": "application/zip" } });
+      }
+      return new Response("", { status: 404 });
+    }
+    return orig(u, o);
+  };
+}
 
 const BASE = new URL("../vendor/pyodide/", import.meta.url).href;
 let py, rt, ctl, data, irq, LOCK = {};
@@ -43,6 +60,8 @@ async function init(msg) {
     data = new Uint8Array(msg.sab, 8);
     irq = new Uint8Array(msg.irq);
   }
+  if (msg.packed) packFetch();
+  const { loadPyodide } = await import("../vendor/pyodide/pyodide.mjs");
   py = await loadPyodide({ indexURL: BASE, stdout: undefined, fullStdLib: false });
   py.setStdout({ write: (b) => emit("out", b) });
   py.setStderr({ write: (b) => emit("err", b) });
