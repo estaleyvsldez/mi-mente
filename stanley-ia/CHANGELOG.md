@@ -47,6 +47,18 @@
   - el hook de promesa pasaba el título a minúsculas (rompía los nombres propios);
   - el editor JSON de la línea de tiempo salía estrecho.
 - **Portabilidad:** el texto y los subtítulos dependían de fontconfig, que no existe en Windows. Ahora se copia una fuente real a la carpeta del proyecto y se usa con ruta relativa.
+- **Sandbox:** los renders con muchas entradas agotaban el límite de memoria (búferes por hilo de ffmpeg). Ahora los hilos están acotados y los trabajos pesados tienen 4 GB (`HEAVY_LIMITS`).
+
+### Corregido en bloques anteriores (errores intermitentes detectados por la CI de este bloque)
+- **COMPUTER ENGINE (Bloque 11), carrera en `get`/`wait`:**
+  - `get` leía el estado de la tarea y después si seguía en ejecución;
+  - si el hilo terminaba entre las dos lecturas, `wait` devolvía «running» sin ejecución en curso, y quien esperaba (una aprobación, MEDIA, DEV) seguía con un estado que no era el final;
+  - ahora «running» se lee primero. Hay una prueba de regresión determinista.
+- **MEMORY (Bloque 6), falsos datos personales:**
+  - un hash de commit corto con una racha de cifras («8a7207969211») se tomaba por un teléfono;
+  - la memoria quedaba marcada como sensible y oculta para DEV: ocurría en ~1,6 % de los commits;
+  - ahora una palabra hexadecimal de 7 a 15 caracteres con alguna letra es un identificador, y DEV guarda el hash completo;
+  - los teléfonos, DNI y correos se siguen detectando (prueba).
 
 ## [0.13.0] — 2026-12-01 · Bloque 14: STANLEY QUANT
 

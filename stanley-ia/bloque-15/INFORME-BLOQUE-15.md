@@ -174,7 +174,7 @@ ffmpeg, y las métricas e ingresos son datos de PRUEBA etiquetados.
 | Conjunto | Resultado |
 | --- | --- |
 | Pruebas de MEDIA | **44** (27 de reglas + 7 con ffmpeg real + 10 de integración por la API), todas superadas en local |
-| Suite completa en local | 799 superadas + 1 (la prueba de versión, superada al repetirla: fallaba solo por cambiar la versión durante la ejecución). Después se añadieron 2 pruebas más, también superadas |
+| Suite completa en local | **810 superadas** (ejecución final, con las correcciones de §9) |
 | Cobertura total (local) | **88,09 %** (mínimo 85 %) |
 | ruff, formato, mypy estricto (Linux y `--platform win32`), pre-commit en todos los archivos | Sin errores |
 | Prueba de regresión del límite de memoria | Comprueba el tope de hilos de cada decodificador, del grafo y del codificador (**falla si se quita el tope**, comprobado) y renderiza 6 entradas dentro del límite real de los trabajos pesados (`HEAVY_LIMITS`, 4 GB) |
@@ -234,6 +234,17 @@ Cada error se corrigió en su causa, y los de comportamiento tienen su prueba.
      política no admite rutas absolutas (con razón);
    - **corrección:** se copia una fuente real al proyecto y se usa con ruta relativa;
    - **resultado:** validado en la CI de Windows.
+
+10. **Errores intermitentes de bloques anteriores, detectados por la CI de este bloque:**
+    - **qué pasó:** en la ejecución `46814444879` fallaron dos pruebas que no tocan MEDIA, cada una en un solo ejecutor. No eran «inestabilidad» de las pruebas, sino errores reales con su causa;
+    - **COMPUTER ENGINE (Bloque 11):**
+      - **causa:** `get` leía el estado y después si la tarea seguía en ejecución. Si el hilo terminaba entre ambas lecturas, `wait` devolvía «running» sin ejecución en curso;
+      - **corrección:** se lee primero «running»;
+      - **prueba:** determinista; reproduce exactamente el síntoma de la CI sin la corrección;
+    - **MEMORY (Bloque 6):**
+      - **causa:** un hash de commit corto con una racha de cifras se tomaba por un teléfono, y la memoria «progreso» de DEV quedaba oculta como sensible. Medido: 1,6 % de hashes aleatorios;
+      - **corrección:** las palabras hexadecimales con alguna letra son identificadores, y DEV guarda el hash completo;
+      - **prueba:** falla sin la corrección; los teléfonos, DNI y correos se siguen detectando.
 
 ## 10. Errores pendientes
 
