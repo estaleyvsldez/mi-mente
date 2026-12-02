@@ -15,6 +15,7 @@ import pytest
 from stanley.media import ops
 from stanley.media import subtitles as subs
 from stanley.media import timeline as tl
+from stanley.media.studio import HEAVY_LIMITS
 from stanley.media.tools import toolbox
 from stanley.security.commands import CommandPolicy
 
@@ -306,9 +307,18 @@ def test_render_fits_the_sandbox_memory_limit(work: Path) -> None:
     )
     args, info = tl.build(t, assets, "big.mp4", textfiles=["t.txt"], fontfile="fuente.ttf")
     assert info["total_s"] == 43.5
+    # Los hilos quedan acotados: cada decodificador, el grafo de filtros y el codificador.
+    graph = args.index("-filter_complex_threads")
+    decoders = [args[i + 1] for i, a in enumerate(args[:graph]) if a == "-threads"]
+    assert decoders == [str(tl.DECODER_THREADS)] * args.count("-i")
+    assert args[graph + 1] == str(tl.DECODER_THREADS)
+    assert args[args.index("-threads", graph) + 1] == str(tl.ENCODER_THREADS)
+
+    # El render cabe en el límite real que el estudio da a los trabajos pesados.
+    budget = HEAVY_LIMITS["memory_mb"] * 1024 * 1024
 
     def limit() -> None:
-        resource.setrlimit(resource.RLIMIT_DATA, (1024 * 1024 * 1024, 1024 * 1024 * 1024))
+        resource.setrlimit(resource.RLIMIT_DATA, (budget, budget))
 
     argv = ["ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-y", *args]
     done = subprocess.run(

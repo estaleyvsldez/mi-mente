@@ -52,6 +52,16 @@ OPERATIONS: dict[str, tuple[tuple[str, ...], str]] = {
 MAX_REPURPOSE = 6
 
 
+# Límites del sandbox para renders y procesos largos (más que los de una orden normal):
+# ffmpeg reserva búferes por hilo y por entrada; su tamaño depende de la máquina.
+HEAVY_LIMITS: dict[str, int] = {
+    "timeout_s": 3600,
+    "cpu_s": 7200,
+    "file_mb": 8192,
+    "memory_mb": 4096,
+}
+
+
 class Studio:
     def __init__(self, engine: MediaEngine) -> None:
         self.e = engine
@@ -87,9 +97,7 @@ class Studio:
         """Ejecuta ffmpeg y deja constancia del trabajo (también si falla)."""
         folder = self.e.library.project_dir(project_id)
         started = time.monotonic()
-        limits: dict[str, Any] = (
-            {"timeout_s": 3600, "cpu_s": 7200, "file_mb": 8192, "memory_mb": 4096} if heavy else {}
-        )
+        limits: dict[str, Any] = dict(HEAVY_LIMITS) if heavy else {}
         job = MediaJob(
             project_id=project_id,
             operation=operation,
