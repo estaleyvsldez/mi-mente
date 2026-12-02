@@ -16,3 +16,4 @@
 .check-fail { color: var(--danger); }
 .check-warn { color: var(--warn); }
 .check-ok { color: var(--ok); }
+#view textarea.code { width: 100%; font-family: ui-monospace, monospace; font-size: .82rem; }

@@ -248,21 +248,24 @@ async function verify(id, v) { if (await guarded(() => send("POST", `/media/clai
 VIEWS.script = async (box) => {
   if (needContent(box)) return;
   const content = await api(C());
-  const scripts = await api(`${C()}/scripts`);
+  const [scripts, report] = await Promise.all([api(`${C()}/scripts`), api(`${P()}/research`)]);
   const current = scripts[scripts.length - 1];
+  const verified = report.facts.filter((f) => f.verification === "verificado");
   const form = el("form", { class: "form inline-grid" },
     field("Formato", select("format", ["youtube", "short", "tiktok", "reel", "narration", "documentary", "tutorial", "ad", "podcast", "educational"])),
     field("Tono", select("tone", ["informativo", "cercano", "entusiasta", "serio", "humoristico", "inspirador", "didactico"])),
     field("Idioma", select("language", ["es", "en"], content.language === "en" ? "en" : "es")), field("Duración objetivo (s)", input("target_seconds", { type: "number", min: 5 })),
     field("Hook", select("hook", [["promise", "promesa"], ["question", "pregunta"], ["problem", "problema"], ["fact", "dato verificado"], ["none", "sin hook"]])),
-    field("Pregunta o problema del hook", input("hook_text")), field("Llamada a la acción", input("cta")),
+    field("Pregunta o problema del hook", input("hook_text")),
+    field("Dato del hook (solo hechos verificados)", select("fact_id", [["", verified.length ? "—" : "— no hay hechos verificados —"], ...verified.map((f) => [f.id, f.text.slice(0, 80)])])),
+    field("Llamada a la acción", input("cta")),
     el("label", { class: "wide" }, "Puntos (uno por línea: «Título: texto»)", el("textarea", { name: "points", rows: 6, required: true })),
     el("button", { class: "primary", type: "submit" }, "Escribir guion"));
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = formData(form);
     const points = f.points.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => { const i = l.indexOf(":"); return i > 0 ? { heading: l.slice(0, i).trim(), text: l.slice(i + 1).trim() } : { heading: l, text: "" }; });
-    const body = { format: f.format, title: content.title, tone: f.tone, language: f.language, hook: f.hook, hook_text: f.hook_text, cta: f.cta, points };
+    const body = { format: f.format, title: content.title, tone: f.tone, language: f.language, hook: f.hook, hook_text: f.hook_text, cta: f.cta, points, fact_ids: f.fact_id ? [f.fact_id] : [] };
     if (f.target_seconds) body.target_seconds = Number(f.target_seconds);
     if (await guarded(() => send("POST", `${C()}/scripts`, body))) { toast("Guion escrito"); refresh(); }
   });

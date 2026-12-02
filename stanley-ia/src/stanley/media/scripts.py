@@ -242,7 +242,8 @@ def _hook(
     if data.hook == "problem":
         return {"text": lang["hook_problem"][0].format(problem=data.hook_text.strip())}
     minutes = _duration_label(target, data.language)
-    return {"text": lang["hook_promise"][0].format(minutes=minutes, title=data.title.lower())}
+    # El título se usa tal cual: pasarlo a minúsculas estropearía los nombres propios
+    return {"text": lang["hook_promise"][0].format(minutes=minutes, title=data.title)}
 
 
 def _duration_label(seconds: int, language: str) -> str:
