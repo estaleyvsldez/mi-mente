@@ -95,8 +95,11 @@ class MediaRunner:
             isolation=result.get("isolation") or {},
         )
 
-    def ffmpeg(self, args: list[str], cwd: Path, *, title: str, **limits: Any) -> RunResult:
-        argv = ["ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-y", *args]
+    def ffmpeg(
+        self, args: list[str], cwd: Path, *, title: str, loglevel: str = "error", **limits: Any
+    ) -> RunResult:
+        """``loglevel="info"`` para filtros que informan por el registro (``silencedetect``)."""
+        argv = ["ffmpeg", "-hide_banner", "-nostdin", "-loglevel", loglevel, "-y", *args]
         result = self.run(argv, cwd, title=title, **limits)
         if not result.ok:
             raise MediaRunError(f"ffmpeg falló ({title}): {result.failure()}", result)

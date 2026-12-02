@@ -399,10 +399,11 @@ class CommandPolicy:
 
 
 # --- ffmpeg / ffprobe (Bloque 15) -----------------------------------------------------------------
+# Protocolos de red de ffmpeg (``esquema://``) y pseudoprotocolos locales (``esquema:``)
 _FF_PROTOCOL = re.compile(
-    r"(?<![a-z0-9_])(https?|rtmp[a-z]*|rtsp|rtp|srtp?|tcp|udp|tls|ftp|sftp|smb|gopher|icecast|"
-    r"mms[ht]?|unix|pipe|fd|file|data|subfile|concat|concatf|crypto|async|cache|ipfs|ipns|"
-    r"zmq|hls|bluray|libssh|librtmp[a-z]*)\s*:",
+    r"(?<![a-z0-9_+.-])([a-z][a-z0-9+.-]{1,20})://"
+    r"|(?<![a-z0-9_.-])(pipe|fd|file|data|subfile|concat|concatf|crypto|async|cache|bluray|"
+    r"hls|gopher|unix|tee)\s*:",
     re.IGNORECASE,
 )
 _FF_ABSOLUTE = re.compile(r"(^|[=':,;\[\s])\s*'?(/|\\|[A-Za-z]:[\\/])")
