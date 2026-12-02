@@ -18,7 +18,7 @@ input:focus,textarea:focus{border-color:var(--acc2)}
 .ib:active,.ib:hover{background:var(--bg4);color:var(--fg)}
 .pill{font-size:11px;padding:2px 8px;border-radius:10px;background:var(--bg4);color:var(--dim);white-space:nowrap}
 .pill.ok{color:var(--ok)}.pill.busy{color:var(--warn)}.pill.bad{color:var(--err)}
-#app{display:flex;flex-direction:column;height:var(--vh);padding:var(--sat) var(--sar) 0 var(--sal)}
+#app{position:fixed;left:0;right:0;top:var(--vtop,0px);display:flex;flex-direction:column;height:var(--vh);padding:var(--sat) var(--sar) 0 var(--sal)}
 #topbar{display:flex;align-items:center;gap:6px;height:46px;padding:0 6px;background:var(--bg2);border-bottom:1px solid var(--line);flex:none}
 #brand{display:flex;flex-direction:column;line-height:1;margin-right:6px}
 #brand b{font-size:14px;letter-spacing:2px;color:var(--py)}#brand span{font-size:8.5px;letter-spacing:2.2px;color:var(--acc)}
@@ -51,7 +51,7 @@ body.side #side{display:flex}
 #editor .cm-editor{height:100%}
 #welcome{position:absolute;inset:62px 0 0 0;padding:24px;overflow:auto;background:var(--bg)}
 #keys{display:none;flex-wrap:wrap;gap:3px;padding:4px;background:var(--bg2);border-top:1px solid var(--line);flex:none}
-body.kb #keys,body.keysAlways #keys{display:flex}
+body.kbkeys #keys,body.keysAlways #keys{display:flex}
 #keys button{flex:1 0 calc(100%/13 - 3px);min-width:26px;height:34px;border-radius:6px;background:var(--bg4);font:13px var(--mono);color:var(--fg)}
 #keys button.k2{color:var(--acc)}
 #keys button:active{background:var(--acc2)}
@@ -59,6 +59,9 @@ body.kb #keys,body.keysAlways #keys{display:flex}
 #splitter::after{content:"";position:absolute;left:50%;top:2px;width:36px;height:3px;margin-left:-18px;border-radius:2px;background:var(--mut)}
 #panel{height:var(--panelH);flex:none;display:flex;flex-direction:column;background:var(--bg2);min-height:0;min-width:0}
 body.kb #panel,body.kb #splitter{display:none}
+body.conkb #editorPane,body.conkb #splitter{display:none}body.conkb #panel{flex:1;height:auto;width:auto}
+body.conkb #topbar{height:40px}body.kb #topbar,body.kb #editorBar{display:none}body.kb #activity,body.conkb #activity{display:none}
+body.kb #inRow,body.conkb #inRow{padding-bottom:4px}
 body.pmax #editorPane,body.pmax #splitter{display:none}body.pmax #panel{flex:1;height:auto}
 #panelTabs{display:flex;align-items:center;height:32px;border-bottom:1px solid var(--line);flex:none;overflow-x:auto;scrollbar-width:none}
 #panelTabs>button[data-p]{padding:0 10px;height:32px;font-size:10.5px;letter-spacing:.8px;color:var(--mut);white-space:nowrap}
@@ -131,7 +134,8 @@ mark{background:#5a4a00;color:inherit;border-radius:2px}
   #side{position:absolute;left:44px;top:0;bottom:0;width:min(88vw - 44px,420px);z-index:20;box-shadow:10px 0 30px #0008}
   #brand span{display:none}
 }
-@media (max-width:520px){ .tb span{display:none} .tb{padding:0 11px;font-size:15px} #projName{display:none} #activity{width:40px} #side{left:40px} }
+@media (max-width:520px){ .tb span{display:none} .tb{padding:0 11px;font-size:15px} #projName{display:none}
+  #activity{display:none;position:absolute;left:0;top:0;bottom:0;width:44px;z-index:21} body.side #activity{display:flex} #side{left:44px;width:calc(100vw - 44px)} }
 /* Horizontal: editor y consola lado a lado */
 @media (orientation:landscape) and (min-width:600px){
   #work{flex-direction:row}
@@ -141,3 +145,13 @@ mark{background:#5a4a00;color:inherit;border-radius:2px}
   body.kb #panel,body.kb #splitter{display:flex}
 }
 @media (orientation:landscape) and (max-height:500px){ #topbar{height:40px} #activity button{height:40px} }
+
+/* Táctil: campos de 16px para que iOS no haga zoom al enfocarlos */
+@media (pointer:coarse){input,select,textarea{font-size:16px !important}}
+/* Teléfono: márgenes compactos para que quepa más código */
+@media (max-width:520px){
+  .cm-gutterElement{padding:0 2px 0 3px !important}.cm-lineNumbers .cm-gutterElement{min-width:22px}
+  .cm-bpGutter{width:10px}.cm-foldGutter span{padding:0 !important}
+  #editorBar{height:26px}.sb{padding:0 6px}
+}
+@media (max-width:520px){ #panelTabs>button[data-p]{padding:0 8px} #panelTabs .ib{min-width:30px} }

@@ -93,9 +93,9 @@ async function installPkg(name, quiet) {
 
 const ops = {
   async run(m) {
+    if (irq) irq[0] = 0; // se limpia al inicio: un STOP durante la carga de paquetes sigue siendo válido
     const code = Object.entries(m.files).filter(([k]) => k.endsWith(".py")).map(([, v]) => v).join("\n");
     try { await py.loadPackagesFromImports(code, { messageCallback: (s) => postMessage({ t: "sys", s: s + "\n" }) }); } catch (e) { postMessage({ t: "sys", s: "[PKG] " + e.message + "\n" }); }
-    if (irq) irq[0] = 0;
     skipLeft = m.skip || 0; outTotal = 0;
     const res = rt.run(JSON.stringify(m.files), m.entry, !!m.debug, JSON.stringify(m.bps || []), JSON.stringify(m.inputs || []), m.seed ?? undefined, !!m.record);
     flush(); skipLeft = 0;

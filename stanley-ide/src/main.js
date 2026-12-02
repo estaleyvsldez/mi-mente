@@ -1,6 +1,6 @@
-import { EditorState, StateField, StateEffect, RangeSet, Compartment } from "@codemirror/state";
+import { EditorState, StateField, StateEffect, RangeSet, RangeSetBuilder, Compartment } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, dropCursor,
-  rectangularSelection, crosshairCursor, gutter, GutterMarker, Decoration, highlightSpecialChars } from "@codemirror/view";
+  rectangularSelection, crosshairCursor, gutter, GutterMarker, Decoration, highlightSpecialChars, ViewPlugin } from "@codemirror/view";
 import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo, indentMore, indentLess, toggleComment,
   cursorCharLeft, cursorCharRight, cursorLineUp, cursorLineDown, selectAll } from "@codemirror/commands";
 import { python, globalCompletion, localCompletionSource } from "@codemirror/lang-python";
@@ -13,6 +13,7 @@ import { LESSONS, SECTIONS } from "./lessons.js";
 import { TEMPLATES } from "./templates.js";
 
 const $ = (s) => document.querySelector(s);
+const TOUCH = matchMedia("(pointer:coarse)").matches;
 const h = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -69,11 +70,13 @@ const DB = {
 const S = {
   proj: null, states: new Map(), active: null, ready: false, running: false, debugging: false, mode: null,
   vars: [], lastError: null, diags: {}, hist: LS.get("hist", []), hIdx: -1, more: "", pause: null, selFrame: 0,
-  settings: Object.assign({ fs: 14, wrap: false, jedi: true, keys: true, panelH: 38, panelW: 42 }, LS.get("settings", {})),
+  settings: Object.assign({ fs: TOUCH ? 16 : 14, wrap: true, jedi: true, keys: true, panelH: 38, panelW: 42 }, LS.get("settings", {})),
   stats: Object.assign({ runs: 0, errors: 0, done: {}, days: {}, lessons: {} }, LS.get("stats", {})),
   pkgs: LS.get("pkgs", []), view: null,
 };
 const saveSettings = () => LS.set("settings", S.settings);
+// Migración v2: ajuste de línea activado y fuente >=16px en táctil (evita el zoom automático de iOS)
+if (!S.settings.v2) { S.settings.wrap = true; if (TOUCH && S.settings.fs < 16) S.settings.fs = 16; S.settings.v2 = 1; saveSettings(); }
 const saveStats = () => LS.set("stats", S.stats);
 function bumpDay() { const d = new Date().toISOString().slice(0, 10); S.stats.days[d] = (S.stats.days[d] || 0) + 1; saveStats(); }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -294,13 +297,34 @@ const pyLint = linter(async (v) => {
   } catch { return []; }
 }, { delay: 700 });
 const wrapC = new Compartment();
+// Sangría colgante: las líneas largas continúan alineadas con su sangría
+const wrapIndent = ViewPlugin.fromClass(class {
+  constructor(v) { this.decorations = this.build(v); }
+  update(u) { if (u.docChanged || u.viewportChanged) this.decorations = this.build(u.view); }
+  build(v) {
+    const b = new RangeSetBuilder();
+    for (const { from, to } of v.visibleRanges) {
+      for (let pos = from; pos <= to;) {
+        const line = v.state.doc.lineAt(pos), ws = /^[ \t]*/.exec(line.text)[0];
+        const n = ws.length + (ws.split("\t").length - 1) * 3;
+        if (n && n < line.length) b.add(line.from, line.from, Decoration.line({ attributes: { style: `padding-left:calc(${n}ch + 6px);text-indent:-${n}ch` } }));
+        pos = line.to + 1;
+      }
+    }
+    return b.finish();
+  }
+}, { decorations: (v) => v.decorations });
+const wrapExt = () => S.settings.wrap ? [EditorView.lineWrapping, wrapIndent] : [];
+function applyWrap() {
+  for (const [p, st] of S.states) { const ns = st.update({ effects: wrapC.reconfigure(wrapExt()) }).state; S.states.set(p, ns); if (p === S.active) view.setState(ns); }
+}
 const extensions = (path) => [
   lineNumbers({ domEventHandlers: { mousedown(view, line, ev) { return false; } } }), bpGutter, foldGutter({ openText: "⌄", closedText: "›" }),
   highlightActiveLineGutter(), highlightSpecialChars(), history(), drawSelection(), dropCursor(),
   EditorState.allowMultipleSelections.of(true), indentOnInput(), syntaxHighlighting(hl), bracketMatching(), closeBrackets(),
   rectangularSelection(), crosshairCursor(), highlightActiveLine(), highlightSelectionMatches(), search({ top: true }),
-  indentUnit.of("    "), EditorState.tabSize.of(4), theme, lineField, wrapC.of(S.settings.wrap ? EditorView.lineWrapping : []),
-  ...(path.endsWith(".py") ? [python(), autocompletion({ override: [jediSource], activateOnTyping: true, maxRenderedOptions: 60 }), pyLint, lintGutter()] : []),
+  indentUnit.of("    "), EditorState.tabSize.of(4), theme, lineField, wrapC.of(wrapExt()),
+  ...(path.endsWith(".py") ? [python(), autocompletion({ override: [jediSource], activateOnTyping: true, maxRenderedOptions: 60 }), pyLint, ...(innerWidth > 520 ? [lintGutter()] : [])] : []),
   keymap.of([
     { key: "Mod-Enter", run: () => { runProject(); return true; } }, { key: "Mod-s", run: () => { saveNow(); toast("Guardado"); return true; } },
     { key: "Mod-/", run: toggleComment }, { key: "Mod-d", run: selectNextOccurrence, preventDefault: true },
@@ -819,7 +843,7 @@ function renderSettings(b) {
   const tog = (k, label, fn) => b.append(h("label", { class: "row" }, h("span", { class: "nm" }, label), h("input", { type: "checkbox", checked: s[k], onchange: (e) => { s[k] = e.target.checked; saveSettings(); fn?.(); } })));
   b.append(h("div", { class: "sec" }, "Editor"));
   b.append(h("div", { class: "row" }, h("span", { class: "nm" }, "Tamaño de fuente: " + s.fs + "px"), h("input", { type: "range", min: 10, max: 24, value: s.fs, oninput: (e) => { setFont(+e.target.value); b.querySelector(".nm").textContent = "Tamaño de fuente: " + s.fs + "px"; } })));
-  tog("wrap", "Ajuste de línea", () => view.dispatch({ effects: wrapC.reconfigure(s.wrap ? EditorView.lineWrapping : []) }));
+  tog("wrap", "Ajuste de línea (sin desplazamiento horizontal)", applyWrap);
   tog("jedi", "Autocompletado inteligente (jedi)");
   tog("keys", "Barra de símbolos al escribir");
   tog("keysAlways", "Barra de símbolos siempre visible", () => document.body.classList.toggle("keysAlways", s.keysAlways));
@@ -894,12 +918,23 @@ function buildKeys() {
 }
 
 // ---------------- Disposición / viewport ----------------
+// La app ocupa exactamente el área visible (encima del teclado). Con teclado abierto:
+// editando código → editor a pantalla completa + barra de símbolos; escribiendo en consola → consola completa.
+let maxH = { w: 0, h: 0 };
 function fitViewport() {
-  const vv = window.visualViewport, H = vv ? vv.height : innerHeight;
-  document.documentElement.style.setProperty("--vh", H + "px");
-  const kb = vv && innerHeight - vv.height > 150 && document.activeElement?.closest?.(".cm-editor");
-  document.body.classList.toggle("kb", !!kb && S.settings.keys);
-  if (vv) window.scrollTo(0, 0);
+  const vv = window.visualViewport, H = vv ? vv.height : innerHeight, W = innerWidth;
+  if (maxH.w !== W) maxH = { w: W, h: 0 };
+  maxH.h = Math.max(maxH.h, H, innerHeight * (vv ? 0 : 1));
+  const root = document.documentElement.style;
+  root.setProperty("--vh", H + "px"); root.setProperty("--vtop", (vv ? vv.offsetTop : 0) + "px");
+  const open = H < maxH.h * 0.78, ae = document.activeElement;
+  const inEditor = !!ae?.closest?.(".cm-editor"), inConsole = ae?.id === "inp" || !!ae?.closest?.("#pDebug");
+  document.body.classList.toggle("kb", open && inEditor);
+  document.body.classList.toggle("kbkeys", open && inEditor && S.settings.keys);
+  document.body.classList.toggle("conkb", open && inConsole);
+  window.scrollTo(0, 0);
+  if (view && open && inEditor) requestAnimationFrame(() => view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: "center" }) }));
+  if (open && inConsole) requestAnimationFrame(() => { out().scrollTop = out().scrollHeight; });
 }
 function initSplitter() {
   const sp = $("#splitter"); let drag = false;
@@ -962,7 +997,7 @@ async function boot() {
   $("#fileIn").onchange = (e) => { const f = e.target.files[0]; if (f) importZip(f); e.target.value = ""; };
   $("#editor").addEventListener("click", () => { if (isNarrow() && document.body.classList.contains("side")) closeSide(); });
   buildKeys(); initSplitter(); renderDebug(); updButtons();
-  window.visualViewport?.addEventListener("resize", fitViewport); addEventListener("resize", fitViewport);
+  window.visualViewport?.addEventListener("resize", fitViewport); window.visualViewport?.addEventListener("scroll", fitViewport); addEventListener("resize", fitViewport);
   document.addEventListener("focusin", fitViewport); document.addEventListener("focusout", () => setTimeout(fitViewport, 50));
   fitViewport();
   // Guardado ante cierres inesperados
