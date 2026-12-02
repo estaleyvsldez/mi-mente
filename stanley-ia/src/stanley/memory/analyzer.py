@@ -130,8 +130,12 @@ _SENSITIVE = re.compile(
     r"deuda|direccion de casa|mi casa esta)\b)"
 )
 # Identificadores técnicos (UUID y huellas hexadecimales): no son teléfonos ni datos personales
+# Identificadores técnicos (UUID, hashes, commits) que no son datos personales. Un hash corto
+# («8a7207969211») puede contener una racha de cifras que parece un teléfono: si la palabra
+# hexadecimal lleva alguna letra, es un identificador (un teléfono no tiene letras).
 _IDENTIFIERS = re.compile(
     r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b|\b[0-9a-f]{16,}\b"
+    r"|\b(?=[0-9a-f]*[a-f])[0-9a-f]{7,15}\b"
 )
 _PASSWORD = re.compile(r"\b(contrasena|password|passwd|pin)\s*(es|:|=)\s*\S+", re.IGNORECASE)
 _QUOTED = re.compile(r'"([^"]{2,60})"|«([^»]{2,60})»')

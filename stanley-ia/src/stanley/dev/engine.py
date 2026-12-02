@@ -773,7 +773,7 @@ class DevEngine:
             p.project_id,
             "progreso",
             f"Entrega de {p.name}",
-            f"Entregado en el commit {str(commit)[:12]}. Pruebas: "
+            f"Entregado en el commit {commit or '(sin commit)'}. Pruebas: "
             f"{t.get('tests', 0) - t.get('failing', 0)}/{t.get('tests', 0)} correctas. "
             f"Revisión: {r.get('score', '-')}/100. Errores registrados: {summary['issues']}.",
         )

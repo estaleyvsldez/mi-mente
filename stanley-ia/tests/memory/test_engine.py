@@ -336,3 +336,23 @@ def test_contract_memory_system(engine: MemoryEngine, store: Store) -> None:
     assert recalled[0].kind.startswith("semantic/")
     with pytest.raises(MemoryPermissionError):
         engine.forget(memory_id)
+
+
+@pytest.mark.parametrize(
+    ("text", "sensitive"),
+    [
+        # hashes de commit cortos con rachas de cifras: identificadores, no teléfonos
+        ("Entregado en el commit 8a7207969211. Pruebas: 12/12 correctas.", False),
+        ("Revisado en a1234567890 y en 1234567890abcdef0", False),
+        ("Commit completo 4ab5596123456789012345678901234567890123", False),
+        # los datos personales se siguen detectando
+        ("Mi teléfono es +34 600 123 456", True),
+        ("Llámame al 600123456789", True),
+        ("Mi DNI es 12345678z", True),
+        ("Escríbeme a ana@example.com", True),
+    ],
+)
+def test_short_commit_hashes_are_not_personal_data(text: str, sensitive: bool) -> None:
+    from stanley.memory.analyzer import assess
+
+    assert assess(text).sensitive is sensitive
