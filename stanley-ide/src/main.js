@@ -137,20 +137,20 @@ const Py = {
 function setStatus(txt, cls) { const e = $("#pyStatus"); e.textContent = txt; e.className = "pill " + (cls || ""); }
 
 // ---------------- Consola ----------------
-const out = () => $("#out");
+const out = () => $("#outIn"), scr = () => $("#out"); // #outIn: contenido; #out: área con desplazamiento
 let lastKind = null, lastNode = null, conChars = 0;
-function atBottom() { const o = out(); return o.scrollHeight - o.scrollTop - o.clientHeight < 40; }
+function atBottom() { const o = scr(); return o.scrollHeight - o.scrollTop - o.clientHeight < 40; }
 function con(kind, text) {
   const o = out(), stick = atBottom();
   if (lastKind === kind && lastNode && lastNode.parentNode === o) lastNode.data += text;
-  else { const sp = h("span", { class: kind }); lastNode = document.createTextNode(text); sp.append(lastNode); o.append(sp); lastKind = kind; }
+  else { const sp = h("span", { class: kind }); lastNode = document.createTextNode(text); sp.append(lastNode); o.insertBefore(sp, document.getElementById("ghost")); lastKind = kind; }
   conChars += text.length;
   if (conChars > 400000) { // límite de memoria de la consola
     while (o.childNodes.length > 50 && conChars > 200000) { conChars -= o.firstChild.textContent.length; o.firstChild.remove(); }
   }
-  if (stick) o.scrollTop = o.scrollHeight;
+  if (stick) scr().scrollTop = scr().scrollHeight;
 }
-function conNode(node) { const stick = atBottom(); out().append(node); lastKind = null; if (stick) out().scrollTop = out().scrollHeight; }
+function conNode(node) { const stick = atBottom(); const g = document.getElementById("ghost"); out().insertBefore(node, g); lastKind = null; if (stick) scr().scrollTop = scr().scrollHeight; }
 function conError(err) {
   const box = h("span", { class: "tb" });
   let text = err.text;
@@ -168,19 +168,28 @@ function askInput(prompt) {
 }
 // Cierra el teclado del editor (para mostrar la consola al ejecutar o al pedir input)
 function leaveEditor() { if (view && document.activeElement?.closest?.(".cm-editor")) view.contentDOM.blur(); }
-function clearConsole() { out().innerHTML = ""; lastNode = null; conChars = 0; }
-function resetInputRow() { $("#inRow").classList.remove("wait"); $("#inPrompt").textContent = S.more ? "..." : ">>>"; $("#inp").placeholder = "Python interactivo / calculadora"; }
+function clearConsole() { out().innerHTML = ""; lastNode = null; conChars = 0; ghost(); }
+// Eco en vivo: lo que se escribe/borra en el campo aparece al final de la consola, como en una terminal.
+function ghost() {
+  const i = $("#inp"), o = out(); let g = document.getElementById("ghost");
+  if (!(document.activeElement === i || Py.waiting === "input" || i.value)) { g?.remove(); return; }
+  if (!g) g = h("span", { id: "ghost" });
+  g.textContent = (Py.waiting === "input" || S.running ? "" : S.more ? "... " : ">>> ") + i.value;
+  if (o.lastChild !== g) o.append(g);
+  scr().scrollTop = scr().scrollHeight;
+}
+function resetInputRow() { $("#inRow").classList.remove("wait"); $("#inPrompt").textContent = S.more ? "..." : ">>>"; $("#inp").placeholder = "Python interactivo / calculadora"; ghost(); }
 async function submitInput() {
   const i = $("#inp"), v = i.value;
-  if (S.running && Py.waiting !== "input" && !S.debugging) { con("in", v + "\n"); i.value = ""; S.typeahead.push(v); return; } // escrito antes de que lo pida: queda en el búfer de stdin
+  if (S.running && Py.waiting !== "input" && !S.debugging) { i.value = ""; ghost(); con("in", v + "\n"); S.typeahead.push(v); return; } // escrito antes de que lo pida: queda en el búfer de stdin
   if (Py.waiting === "input") {
-    con("in", v + "\n"); i.value = ""; resetInputRow();
+    i.value = ""; ghost(); con("in", v + "\n"); resetInputRow();
     if (S.replayWait) { const f = S.replayWait; S.replayWait = null; Py.waiting = null; f(v); } else Py.reply(v);
     return;
   }
   if (/^\s*(clear|cls|limpiar|clear\(\))\s*$/i.test(v)) { i.value = ""; clearConsole(); S.more = ""; resetInputRow(); return; }
   if (S.running || !S.ready) { toast(S.running ? "Programa en ejecución" : "Python cargando…"); return; }
-  i.value = "";
+  i.value = ""; ghost();
   if (v.trim()) { S.hist = S.hist.filter((x) => x !== v); S.hist.push(v); if (S.hist.length > 200) S.hist.shift(); LS.set("hist", S.hist); }
   S.hIdx = -1;
   con("rp", (S.more ? "... " : ">>> ") + v + "\n");
@@ -946,7 +955,7 @@ function fitViewport() {
   maxH.h = Math.max(maxH.h, H);
   const real = H < maxH.h * 0.78, ae = document.activeElement;
   const inEditor = !!ae?.closest?.(".cm-editor"), inConsole = ae?.id === "inp" || (ae?.tagName === "INPUT" && !!ae.closest("#pDebug"));
-  const focusKb = TOUCH && (inEditor || inConsole);
+  const focusKb = TOUCH && inEditor; // la consola no usa estimación: iOS coloca el campo sobre el teclado
   if (!focusKb || real) { fb = false; clearTimeout(fbT); fbT = null; }
   else if (!fb && !fbT) fbT = setTimeout(() => { fbT = null; const r = (window.visualViewport?.height || innerHeight) < maxH.h * 0.78; if (!r) { fb = true; fitViewport(); } }, 550);
   if (fb) H = Math.min(H, kbFallbackH());
@@ -955,10 +964,10 @@ function fitViewport() {
   root.setProperty("--vh", H + "px"); root.setProperty("--vtop", (vv && !fb ? vv.offsetTop : 0) + "px");
   document.body.classList.toggle("kb", open && inEditor);
   document.body.classList.toggle("kbkeys", open && inEditor && S.settings.keys);
-  document.body.classList.toggle("conkb", open && inConsole);
-  window.scrollTo(0, 0);
+  document.body.classList.toggle("conkb", inConsole && (open || (TOUCH && ae.id === "inp")));
+  if (!inConsole) window.scrollTo(0, 0); // con la consola enfocada no se fuerza el desplazamiento (evita saltos)
   if (view && open && inEditor) requestAnimationFrame(() => view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: "center" }) }));
-  if (open && inConsole) requestAnimationFrame(() => { out().scrollTop = out().scrollHeight; });
+  if (inConsole) requestAnimationFrame(() => { scr().scrollTop = scr().scrollHeight; ghost(); });
 }
 function initSplitter() {
   const sp = $("#splitter"); let drag = false;
@@ -1014,6 +1023,8 @@ async function boot() {
   $("#btnReset").onclick = async () => { if (await confirmBox("¿Reiniciar el intérprete Python? Se perderán las variables de la consola.")) { S.running = false; updButtons(); S.vars = []; renderVars(); con("sys", "\n⟲ Reiniciando intérprete…\n"); Py.restart(); } };
   $("#btnMax").onclick = () => document.body.classList.toggle("pmax");
   document.querySelectorAll("#panelTabs [data-p]").forEach((b) => b.onclick = () => { showPanel(b.dataset.p); if (b.dataset.p === "debug") renderDebug(); });
+  $("#inp").addEventListener("input", ghost);
+  for (const ev of ["focus", "blur"]) $("#inp").addEventListener(ev, () => setTimeout(ghost, 0));
   $("#inp").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); submitInput(); } else if (e.key === "ArrowUp") { e.preventDefault(); histNav(-1); } else if (e.key === "ArrowDown") { e.preventDefault(); histNav(1); } };
   $("#btnSend").onclick = submitInput; $("#hUp").onclick = () => histNav(-1); $("#hDn").onclick = () => histNav(1);
   $("#btnFind").onclick = () => { openSearchPanel(view); }; $("#btnFontUp").onclick = () => setFont(S.settings.fs + 1); $("#btnFontDn").onclick = () => setFont(S.settings.fs - 1);
@@ -1033,7 +1044,7 @@ async function boot() {
     if (!ae || ae === document.body || t.closest("#keys") || t.closest("#modal")) return;
     if (ae.closest?.(".cm-editor")) { if (!t.closest("#editor")) view.contentDOM.blur(); }
     else if (ae.id === "inp") { if (!t.closest("#inRow")) ae.blur(); }
-    else if (ae.matches?.("input,textarea,select") && t !== ae && !t.closest("label")) ae.blur();
+    else if (ae.matches?.("input,textarea,select") && t !== ae && !t.closest("label") && !(ae.closest("#pDebug") && t.closest("#pDebug"))) ae.blur();
   }, true); document.addEventListener("focusout", () => setTimeout(fitViewport, 50));
   fitViewport();
   // Guardado ante cierres inesperados

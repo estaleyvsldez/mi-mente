@@ -156,3 +156,7 @@ mark{background:#5a4a00;color:inherit;border-radius:2px}
 }
 @media (max-width:520px){ #panelTabs>button[data-p]{padding:0 8px} #panelTabs .ib{min-width:30px} }
 #keys button.krun{background:var(--ok);color:#04130a;font-weight:700}#keys button.kstop{color:var(--err)}#keys button.kdown{color:var(--fg)}
+#ghost{color:var(--acc)}#ghost::after{content:"▌";color:var(--acc);animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#ghost::after{animation:none}}
+/* Escribiendo en la consola: el contenido se pega abajo, junto al campo (visible sobre el teclado) */
+body.conkb #out{display:flex;flex-direction:column}body.conkb #outIn{margin-top:auto}
