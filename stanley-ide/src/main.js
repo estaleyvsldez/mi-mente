@@ -225,7 +225,7 @@ const hl = HighlightStyle.define([
 ]);
 const theme = EditorView.theme({
   "&": { color: "#e6edf3", backgroundColor: "#0d1117", fontSize: "var(--fs)" },
-  ".cm-content": { fontFamily: "var(--mono)", caretColor: "#4fb3ff", padding: "6px 0 60vh" },
+  ".cm-content": { fontFamily: "var(--mono)", caretColor: "#4fb3ff", padding: "6px 0 40vh" },
   ".cm-scroller": { fontFamily: "var(--mono)", lineHeight: "1.55" },
   ".cm-cursor": { borderLeftColor: "#4fb3ff", borderLeftWidth: "2px" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "#264f78 !important" },
@@ -353,7 +353,6 @@ const extensions = (path) => [
   ]),
   EditorView.updateListener.of((u) => { if (u.docChanged) onDocChange(); }),
   EditorView.contentAttributes.of({ autocapitalize: "off", autocorrect: "off", spellcheck: "false" }),
-  EditorView.scrollMargins.of(() => (TOUCH && !realKb && view?.hasFocus) ? { bottom: Math.round(innerHeight * 0.5) } : null),
 ];
 let view;
 function makeState(path, text) {
@@ -963,7 +962,7 @@ function fitViewport() {
   document.body.classList.toggle("kbkeys", kb && S.settings.keys);
   document.body.classList.toggle("conkb", inConsole && (realKb || (TOUCH && ae.id === "inp")));
   if (!inConsole && !inEditor) window.scrollTo(0, 0);
-  if (view && kb) requestAnimationFrame(() => view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: realKb ? "center" : "nearest" }) }));
+  if (view && inEditor) requestAnimationFrame(() => view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: realKb ? "center" : "nearest" }) }));
   if (inConsole) requestAnimationFrame(() => { scr().scrollTop = scr().scrollHeight; ghost(); });
 }
 function initSplitter() {
