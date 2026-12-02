@@ -69,7 +69,7 @@ const DB = {
 // ---------------- Estado ----------------
 const S = {
   proj: null, states: new Map(), active: null, ready: false, running: false, debugging: false, mode: null,
-  vars: [], lastError: null, diags: {}, hist: LS.get("hist", []), hIdx: -1, more: "", pause: null, selFrame: 0,
+  vars: [], lastError: null, diags: {}, hist: LS.get("hist", []), hIdx: -1, typeahead: [], more: "", pause: null, selFrame: 0,
   settings: Object.assign({ fs: TOUCH ? 16 : 14, wrap: true, jedi: true, keys: true, panelH: 38, panelW: 42 }, LS.get("settings", {})),
   stats: Object.assign({ runs: 0, errors: 0, done: {}, days: {}, lessons: {} }, LS.get("stats", {})),
   pkgs: LS.get("pkgs", []), view: null,
@@ -103,9 +103,9 @@ const Py = {
       case "err": con("err", m.s); break;
       case "sys": con("sys", m.s); break;
       case "ready":
-        S.ready = true; S.pyVersion = m.version; S.sab = m.sab;
+        S.ready = true; S.pyVersion = m.version; S.sab = m.sab; S.mode = m.mode; S.live = m.mode !== "replay";
         setStatus("Python " + m.version, "ok"); updButtons();
-        con("sys", `Python ${m.version} (Pyodide ${m.pyodide}) listo en ${((performance.now() - this.t0) / 1000).toFixed(1)} s · offline${m.sab ? "" : " · ⚠ sin input() interactivo"}\n`);
+        con("sys", `Python ${m.version} (Pyodide ${m.pyodide}) listo en ${((performance.now() - this.t0) / 1000).toFixed(1)} s · offline · stdin: ${({ sab: "interactivo", jspi: "interactivo (JSPI)", replay: "⚠ limitado en este navegador" })[m.mode]}\n`);
         if (S.view === "pkg") renderSide();
         lintNow(); break;
       case "fatal": setStatus("error", "bad"); con("err", "No se pudo iniciar Python:\n" + m.s + "\n"); break;
@@ -119,12 +119,14 @@ const Py = {
   },
   reply(str) {
     this.waiting = null;
+    if (!this.ctl) { this.w.postMessage({ op: "stdin", value: str }); return; } // JSPI: stdin por mensaje
     const b = enc.encode(str).slice(0, 65536); this.data.set(b);
     Atomics.store(this.ctl, 1, b.length); Atomics.store(this.ctl, 0, 1); Atomics.notify(this.ctl, 0);
   },
   interrupt() {
     if (this.irq) this.irq[0] = 2;
     if (this.waiting && this.ctl) { this.waiting = null; Atomics.store(this.ctl, 0, 2); Atomics.notify(this.ctl, 0); }
+    else if (this.waiting && S.mode === "jspi") { this.waiting = null; this.w.postMessage({ op: "stdin", value: undefined }); }
   },
   restart(reason) {
     this.w.terminate();
@@ -158,6 +160,7 @@ function conError(err) {
   conNode(box);
 }
 function askInput(prompt) {
+  if (S.typeahead.length) { const v = S.typeahead.shift(); if (S.replayWait) { const f = S.replayWait; S.replayWait = null; Py.waiting = null; f(v); } else Py.reply(v); return; }
   const r = $("#inRow"); r.classList.add("wait"); $("#inPrompt").textContent = "input ›";
   leaveEditor(); fitViewport(); document.body.classList.remove("pmax"); showPanel("console");
   const i = $("#inp"); i.placeholder = "Escribe aquí tu respuesta y pulsa Enter"; i.value = ""; i.disabled = false; i.focus();
@@ -169,6 +172,7 @@ function clearConsole() { out().innerHTML = ""; lastNode = null; conChars = 0; }
 function resetInputRow() { $("#inRow").classList.remove("wait"); $("#inPrompt").textContent = S.more ? "..." : ">>>"; $("#inp").placeholder = "Python interactivo / calculadora"; }
 async function submitInput() {
   const i = $("#inp"), v = i.value;
+  if (S.running && Py.waiting !== "input" && !S.debugging) { con("in", v + "\n"); i.value = ""; S.typeahead.push(v); return; } // escrito antes de que lo pida: queda en el búfer de stdin
   if (Py.waiting === "input") {
     con("in", v + "\n"); i.value = ""; resetInputRow();
     if (S.replayWait) { const f = S.replayWait; S.replayWait = null; Py.waiting = null; f(v); } else Py.reply(v);
@@ -458,18 +462,20 @@ async function execute({ files, entry, debug = false, label, merge = true, after
   if (!S.ready) return toast("Python aún se está cargando…");
   if (S.running) return toast("Ya hay una ejecución en curso");
   if (!(entry in files)) return toast("No existe " + entry + ". Marca un archivo como principal.");
-  leaveEditor();
+  leaveEditor(); S.typeahead = [];
+  // iOS solo abre el teclado si el foco se da durante el toque: si el programa usa input(), se enfoca ya la consola
+  if (TOUCH && Object.entries(files).some(([k, v]) => k.endsWith(".py") && /\binput\s*\(/.test(v))) { document.body.classList.remove("pmax"); showPanel("console"); const ip = $("#inp"); ip.placeholder = "Escribe aquí cuando el programa lo pida"; ip.focus(); }
   S.running = true; S.debugging = debug; S.lastError = null; S.pause = null; S.trace = null; updButtons(); markLine(null);
   if (!S.settings.keepOut) {}
   const sep = h("div", { class: "sep" }, h("b", {}, debug ? "🐞 DEBUG" : "▶ RUN"), label || entry, h("span", { class: "grow" }), new Date().toLocaleTimeString());
   conNode(sep); showPanel(debug ? "debug" : "console"); renderDebug();
   S.stats.runs++; bumpDay();
   let r;
-  const record = debug && !S.sab, inputs = [], seed = Math.floor(Math.random() * 1e9);
+  const record = debug && !S.live, inputs = [], seed = Math.floor(Math.random() * 1e9);
   let skip = 0;
   try {
     for (;;) {
-      r = await Py.call("run", { files, entry, debug: debug && S.sab, record, bps: debug ? allBps() : [], inputs: S.sab ? [] : inputs, seed: S.sab ? null : seed, skip });
+      r = await Py.call("run", { files, entry, debug: debug && S.live, record, bps: debug ? allBps() : [], inputs: S.live ? [] : inputs, seed: S.live ? null : seed, skip });
       if (!r.res.need_input) break;
       // Modo sin SharedArrayBuffer: pedir el dato y repetir la ejecución de forma determinista
       skip = r.outTotal;
@@ -534,9 +540,10 @@ function stopRun() {
   if (S.trace) return traceCmd("stop");
   if (S.replayWait) { const f = S.replayWait; S.replayWait = null; Py.waiting = null; resetInputRow(); f(null); return; }
   if (!S.running) return;
+  const wasWaiting = !!Py.waiting;
   Py.interrupt(); con("sys", "\n⏹ Deteniendo…\n");
   clearTimeout(stopT);
-  stopT = setTimeout(() => { if (S.running) { con("sys", "El proceso no respondió: reiniciando intérprete.\n"); S.running = false; S.debugging = false; updButtons(); Py.restart("Detenido"); } }, S.sab ? 1800 : 250);
+  stopT = setTimeout(() => { if (S.running) { con("sys", "El proceso no respondió: reiniciando intérprete.\n"); S.running = false; S.debugging = false; updButtons(); Py.restart("Detenido"); } }, S.sab || wasWaiting ? 1800 : 250);
 }
 function onPause(st) {
   S.pause = st; S.selFrame = 0;
@@ -855,7 +862,7 @@ function renderSettings(b) {
   tog("keys", "Barra de símbolos al escribir");
   tog("keysAlways", "Barra de símbolos siempre visible", () => document.body.classList.toggle("keysAlways", s.keysAlways));
   b.append(h("div", { class: "sec" }, "Intérprete"), h("div", { class: "pad", style: "font-size:13px;color:var(--dim)", html:
-    `Python ${S.pyVersion || "…"} (CPython en WebAssembly, ejecución 100% local)<br>input() interactivo: ${S.sab ? "✔" : "✖"} · Depurador: ${S.sab ? "✔" : "✖"}<br>Modo offline: ${navigator.serviceWorker?.controller ? "✔ activo" : "⏳ preparando"}<br>Conexión: ${navigator.onLine ? "en línea" : "sin conexión"}` }));
+    `Python ${S.pyVersion || "…"} (CPython en WebAssembly, ejecución 100% local)<br>input() interactivo: ${S.live ? "✔" : "✖"} (${S.mode || "…"}) · Depurador en vivo: ${S.live ? "✔" : "grabación"}<br>Modo offline: ${navigator.serviceWorker?.controller ? "✔ activo" : "⏳ preparando"}<br>Conexión: ${navigator.onLine ? "en línea" : "sin conexión"}` }));
   const est = h("div", { class: "pad", style: "font-size:13px;color:var(--dim)" });
   navigator.storage?.estimate?.().then((e) => { est.textContent = `Almacenamiento usado: ${(e.usage / 1048576).toFixed(1)} MB`; });
   b.append(est, h("div", { class: "btnrow" },
@@ -918,7 +925,8 @@ function buildKeys() {
       const tr = insertBracket(view.state, act);
       if (tr) view.dispatch(tr); else view.dispatch(view.state.replaceSelection(act), { scrollIntoView: true, userEvent: "input.type" });
     };
-    b.addEventListener("touchstart", fire, { passive: false });
+    b.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
+    b.addEventListener("touchend", fire, { passive: false });
     b.addEventListener("mousedown", fire);
     el.append(b);
   }
@@ -1015,6 +1023,10 @@ async function boot() {
   buildKeys(); initSplitter(); renderDebug(); updButtons();
   window.visualViewport?.addEventListener("resize", fitViewport); window.visualViewport?.addEventListener("scroll", fitViewport); addEventListener("resize", fitViewport);
   document.addEventListener("focusin", fitViewport);
+  // Ctrl+C detiene el programa en ejecución (si no hay texto seleccionado)
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey && !e.metaKey && (e.key === "c" || e.key === "C") && S.running && !String(getSelection())) { e.preventDefault(); con("in", "^C\n"); stopRun(); }
+  }, true);
   // Tocar fuera del editor / de la consola baja el teclado
   document.addEventListener("pointerdown", (e) => {
     const ae = document.activeElement, t = e.target;

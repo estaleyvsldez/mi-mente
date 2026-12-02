@@ -47,12 +47,16 @@ function block(msg) {
   postMessage(msg);
   Atomics.wait(ctl, 0, 0);
   const st = Atomics.load(ctl, 0);
-  if (st === 2) return null; // cancelado
+  if (st === 2) return undefined; // cancelado (undefined → None en Python)
   return dec.decode(data.slice(0, Atomics.load(ctl, 1)));
 }
 
 const readLine = (prompt) => block({ t: "input", prompt });
-const pause = (state) => { const r = block({ t: "pause", state }); return r === null ? "stop" : r; };
+const pause = (state) => { const r = block({ t: "pause", state }); return r == null ? "stop" : r; };
+// stdin sin SharedArrayBuffer (JSPI): Python se suspende y espera el mensaje "stdin" del campo de la consola.
+let stdinWait = null, MODE = "replay";
+const readLineAsync = (prompt) => { flush(); return new Promise((res) => { stdinWait = res; postMessage({ t: "input", prompt }); }); };
+const pauseAsync = (state) => { flush(); return new Promise((res) => { stdinWait = (v) => res(v == null ? "stop" : v); postMessage({ t: "pause", state }); }); };
 
 async function init(msg) {
   if (msg.sab) {
@@ -73,12 +77,16 @@ async function init(msg) {
   py.FS.writeFile("/home/pyodide/stanley.py", src);
   py.runPython("import sys; sys.path.insert(0, '/home/pyodide')");
   rt = py.pyimport("stanley");
-  rt.setup(readLine, pause, (s) => postMessage({ t: "post", d: JSON.parse(s) }), !!ctl);
+  MODE = ctl ? "sab" : "replay";
+  if (!ctl && typeof WebAssembly.Suspending === "function") {
+    try { if ((await rt._jspi_test.callPromising(Promise.resolve(7))) === 7) MODE = "jspi"; } catch {}
+  }
+  rt.setup(readLine, pause, (s) => postMessage({ t: "post", d: JSON.parse(s) }), MODE, readLineAsync, pauseAsync);
   // reinstalar paquetes del usuario (desde caché offline si existe)
   for (const p of msg.packages || []) {
     try { await installPkg(p, true); } catch (e) { postMessage({ t: "err", s: `[PKG] No se pudo cargar ${p}: ${e.message}\n` }); }
   }
-  postMessage({ t: "ready", version: py.runPython("import sys; sys.version.split()[0]"), pyodide: py.version, sab: !!ctl });
+  postMessage({ t: "ready", version: py.runPython("import sys; sys.version.split()[0]"), pyodide: py.version, sab: !!ctl, mode: MODE });
 }
 
 async function installPkg(name, quiet) {
@@ -97,14 +105,15 @@ const ops = {
     const code = Object.entries(m.files).filter(([k]) => k.endsWith(".py")).map(([, v]) => v).join("\n");
     try { await py.loadPackagesFromImports(code, { messageCallback: (s) => postMessage({ t: "sys", s: s + "\n" }) }); } catch (e) { postMessage({ t: "sys", s: "[PKG] " + e.message + "\n" }); }
     skipLeft = m.skip || 0; outTotal = 0;
-    const res = rt.run(JSON.stringify(m.files), m.entry, !!m.debug, JSON.stringify(m.bps || []), JSON.stringify(m.inputs || []), m.seed ?? undefined, !!m.record);
+    const args = [JSON.stringify(m.files), m.entry, !!m.debug, JSON.stringify(m.bps || []), JSON.stringify(m.inputs || []), m.seed ?? undefined, !!m.record];
+    const res = MODE === "jspi" ? await rt.run.callPromising(...args) : rt.run(...args);
     flush(); skipLeft = 0;
     return { res: JSON.parse(res), files: JSON.parse(rt.snapshot()), outTotal };
   },
   async repl(m) {
     if (irq) irq[0] = 0;
     if (/^\s*(import|from)\s/.test(m.src)) { try { await py.loadPackagesFromImports(m.src); } catch {} }
-    const r = JSON.parse(rt.repl(m.src)); flush(); return r;
+    const r = JSON.parse(MODE === "jspi" ? await rt.repl.callPromising(m.src) : rt.repl(m.src)); flush(); return r;
   },
   check: (m) => JSON.parse(rt.check(m.src)),
   outline: (m) => JSON.parse(rt.outline(m.src)),
@@ -125,6 +134,7 @@ const ops = {
 
 onmessage = async (e) => {
   const m = e.data;
+  if (m.op === "stdin") { const w = stdinWait; stdinWait = null; if (w) w(m.value); return; }
   if (m.op === "init") { try { await init(m); } catch (err) { postMessage({ t: "fatal", s: String(err && err.stack || err) }); } return; }
   try {
     const r = await ops[m.op](m);

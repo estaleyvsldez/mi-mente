@@ -5,7 +5,9 @@ PROJ = "/proj"
 _r = reprlib.Repr()
 _r.maxstring = 200; _r.maxother = 200; _r.maxlist = 30; _r.maxdict = 30; _r.maxlevel = 3
 _hooks = None
-SYNC = True          # True: input() bloqueante real (SharedArrayBuffer). False: modo repetición.
+SYNC = True          # True: input() bloqueante real. False: modo repetición (último recurso).
+MODE = "sab"         # "sab" (Atomics.wait) | "jspi" (pila suspendible) | "replay"
+_ASYNC = (None, None)
 _INPUTS = []
 
 
@@ -15,10 +17,17 @@ REPL_NS = {"__name__": "__main__", "__builtins__": builtins}
 LAST_ERROR = None
 
 
-def setup(read_line, pause, post, sync=True):
-    global _hooks, SYNC
+def _jspi_test(p):
+    from pyodide.ffi import run_sync
+    return run_sync(p)
+
+
+def setup(read_line, pause, post, mode="sab", read_line_async=None, pause_async=None):
+    global _hooks, SYNC, MODE, _ASYNC
     _hooks = (read_line, pause, post)
-    SYNC = bool(sync)
+    MODE = str(mode)
+    SYNC = MODE != "replay"
+    _ASYNC = (read_line_async, pause_async)
 
     def _input(prompt=""):
         prompt = str(prompt)
@@ -27,7 +36,11 @@ def setup(read_line, pause, post, sync=True):
             return _INPUTS.pop(0)
         if not SYNC:
             raise NeedInput(prompt)
-        s = read_line(prompt)
+        if MODE == "jspi":
+            from pyodide.ffi import run_sync
+            s = run_sync(_ASYNC[0](prompt))   # stdin real: Python se suspende hasta pulsar Enter
+        else:
+            s = read_line(prompt)
         if s is None:
             raise KeyboardInterrupt("Entrada cancelada")
         return str(s)
@@ -221,7 +234,11 @@ class Debugger:
     def pause(self, frame, rel, d):
         st = json.dumps(self.state(frame, rel))
         while True:
-            cmd = str(_hooks[1](st))
+            if MODE == "jspi":
+                from pyodide.ffi import run_sync
+                cmd = str(run_sync(_ASYNC[1](st)))
+            else:
+                cmd = str(_hooks[1](st))
             if cmd.startswith("eval:"):
                 expr = cmd[5:]
                 try:
