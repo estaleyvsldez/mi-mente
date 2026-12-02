@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -243,3 +244,75 @@ def test_timeline_rejects_invalid_plans() -> None:
         tl.Timeline(width=641)
     first = tl.Timeline(video=[{"asset_id": "V", "transition": {"type": "fade"}}])
     assert "primer clip" in tl.plan(first, assets)["problems"][0]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="RLIMIT_DATA solo existe en POSIX")
+def test_render_fits_the_sandbox_memory_limit(work: Path) -> None:
+    """Regresión: con 6 entradas y transiciones, ffmpeg sin límite de hilos superaba 1 GB de
+    memoria reservada (RLIMIT_DATA del sandbox) con solo ~400 MB en uso."""
+    import resource
+
+    _ff(
+        work,
+        [
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=d=10:s=640x360:r=25",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=d=10",
+            "-shortest",
+            "-pix_fmt",
+            "yuv420p",
+            "long.mp4",
+        ],
+    )
+    _ff(work, ["-f", "lavfi", "-i", "anoisesrc=d=40:a=0.03", "music.mp3"])
+    assets = _assets() | {
+        "LONG": {
+            "name": "long.mp4",
+            "kind": "video",
+            "path": "long.mp4",
+            "license": "propia",
+            "meta": {"duration_s": 10.0, "acodec": "aac"},
+        },
+        "MUS": {
+            "name": "music.mp3",
+            "kind": "audio",
+            "path": "music.mp3",
+            "license": "cc0",
+            "meta": {"duration_s": 40.0, "acodec": "mp3"},
+        },
+    }
+    t = tl.Timeline(
+        width=1280,
+        height=720,
+        fps=30,
+        video=[
+            {"asset_id": "LONG"},
+            {"asset_id": "LONG", "transition": {"type": "fade", "duration": 0.5}},
+            {
+                "asset_id": "L",
+                "duration_s": 25,
+                "fit": "contain",
+                "transition": {"type": "dissolve", "duration": 1},
+            },
+        ],
+        overlays=[{"asset_id": "L", "start": 0, "end": 4, "width": 200}],
+        texts=[{"text": "x", "start": 0, "end": 3}],
+        audio=[{"asset_id": "A"}, {"asset_id": "MUS", "role": "music", "volume": 0.2}],
+    )
+    args, info = tl.build(t, assets, "big.mp4", textfiles=["t.txt"], fontfile="fuente.ttf")
+    assert info["total_s"] == 43.5
+
+    def limit() -> None:
+        resource.setrlimit(resource.RLIMIT_DATA, (1024 * 1024 * 1024, 1024 * 1024 * 1024))
+
+    argv = ["ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-y", *args]
+    done = subprocess.run(
+        argv, cwd=work, capture_output=True, text=True, preexec_fn=limit, check=False
+    )
+    assert done.returncode == 0, done.stderr[-500:]
+    assert _probe(work / "big.mp4")["duration"] == pytest.approx(43.5, abs=0.1)

@@ -60,6 +60,7 @@ class MediaRunner:
         timeout_s: float = 300,
         cpu_s: int | None = None,
         file_mb: int | None = None,
+        memory_mb: int | None = None,
     ) -> RunResult:
         params: dict[str, Any] = {
             "command": argv,
@@ -72,6 +73,8 @@ class MediaRunner:
             params["cpu_s"] = cpu_s
         if file_mb:
             params["file_mb"] = file_mb
+        if memory_mb:
+            params["memory_mb"] = memory_mb
         task = self.computer.run_and_wait(
             TaskCreate(
                 objective=f"STANLEY MEDIA: {title}"[:2000],

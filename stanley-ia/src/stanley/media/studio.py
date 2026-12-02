@@ -88,7 +88,7 @@ class Studio:
         folder = self.e.library.project_dir(project_id)
         started = time.monotonic()
         limits: dict[str, Any] = (
-            {"timeout_s": 3600, "cpu_s": 7200, "file_mb": 8192} if heavy else {}
+            {"timeout_s": 3600, "cpu_s": 7200, "file_mb": 8192, "memory_mb": 4096} if heavy else {}
         )
         job = MediaJob(
             project_id=project_id,

@@ -23,6 +23,11 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from stanley.media import ops
 
+# Hilos por decodificador y en el grafo. Sin límite, ffmpeg reserva búferes por hilo y por
+# entrada: un render con 6 entradas superaba 1 GB de memoria reservada (RLIMIT_DATA del sandbox)
+# con solo ~400 MB en uso, y crecería con el número de núcleos del equipo.
+DECODER_THREADS = 2
+ENCODER_THREADS = 4
 TRANSITIONS = ("fade", "dissolve", "wipeleft", "wiperight", "slideleft", "slideup", "circleopen")
 FPS = (24, 25, 30, 50, 60)
 POSITIONS = {
@@ -266,6 +271,7 @@ def build(
 
     def add_input(rel: str, loop_for: float | None = None) -> int:
         nonlocal n
+        args.extend(["-threads", str(DECODER_THREADS)])  # memoria acotada (ver DECODER_THREADS)
         if loop_for is not None:
             args.extend(["-loop", "1", "-t", f"{loop_for:.3f}"])
         args.extend(["-i", rel])
@@ -311,6 +317,8 @@ def build(
     else:
         codec = ops.VIDEO
     args += [
+        "-filter_complex_threads",
+        str(DECODER_THREADS),
         "-filter_complex",
         ";".join(graph),
         "-map",
@@ -318,6 +326,8 @@ def build(
         "-map",
         f"[{alabel}]",
         *codec,
+        "-threads",
+        str(ENCODER_THREADS),
         *ops.AUDIO,
         "-t",
         f"{total:.3f}",
