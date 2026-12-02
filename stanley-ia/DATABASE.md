@@ -84,6 +84,15 @@ erDiagram
 | `quant_alert_rules` / `quant_alerts` (Bloque 14) | Reglas y alertas con condición, evidencia, instante del dato, entregas por canal y leída | `id` | FK `CASCADE`; sin duplicar `(regla, dato)` |
 | `quant_risk_limits` (Bloque 14) | Límites de riesgo por usuario | `owner` | — |
 | `quant_orders` / `quant_positions` (Bloque 14) | Órdenes **simuladas** con su control de riesgo, ejecución y nota; posiciones netas con P&L realizado | `id` | — |
+| `media_projects` / `media_campaigns` (Bloque 15) | Proyecto multimedia (objetivos, audiencias, categorías, plataformas, frecuencia, idioma, glosario, marca, proyecto de memoria) y campañas | `id` (UUID) | `slug` único; FK `CASCADE` |
+| `media_contents` / `media_content_events` (Bloque 15) | Piezas con título, descripción, plataforma, formato, estado, fecha prevista, objetivo, resultados y origen (pieza madre); historial de estados | `id` | FK `CASCADE`; índices `status`, `scheduled_at` |
+| `media_assets` / `media_asset_links` (Bloque 15) | Recursos: tipo, ruta relativa, SHA-256, MIME, metadatos de ffprobe, **origen** (upload/derived/local_tts/provider), operación, padre, versión, licencia, titular, atribución, consentimiento, etiquetas; relación con piezas | `id` | `parent_id` → `media_assets` (`SET NULL`); borrado lógico |
+| `media_sources` / `media_claims` (Bloque 15) | Fuentes de investigación y afirmaciones con tipo (hecho, opinión o hipótesis), fuente y verificación | `id` | FK `CASCADE` / `SET NULL` |
+| `media_scripts` / `media_timelines` / `media_subtitles` (Bloque 15) | Guiones, líneas de tiempo y pistas de subtítulos **versionados** (JSON), con su origen | `id` | FK `CASCADE` |
+| `media_brands` (Bloque 15) | Identidad de marca: logotipo, paleta, tipografías, estilo, voz, referencias y plantillas | `id` | — |
+| `media_posts` (Bloque 15) | Paquetes de publicación: texto, hashtags, archivos, comprobaciones, estado y respuesta real de la API o URL manual | `id` | FK `CASCADE` |
+| `media_metrics` / `media_ledger` (Bloque 15) | Métricas importadas (con archivo y SHA-256 de origen) e ingresos y gastos por divisa | `id` | único `(proyecto, plataforma, id externo, fecha)` |
+| `media_jobs` (Bloque 15) | Trabajos de ffmpeg: operación, parámetros, entradas, comando, tarea del COMPUTER ENGINE, estado, error y duración | `id` | FK `CASCADE` |
 | `memory_fts` (Bloque 9, solo SQLite) | Índice FTS5 de palabras clave (`unicode61`, sin diacríticos) | `memory_id` | Lo mantiene el servicio en la misma transacción |
 
 Decisiones de diseño:
@@ -92,7 +101,8 @@ Decisiones de diseño:
 - **Enums como texto + CHECK:** portables; la base de datos rechaza valores inválidos aunque se salte la API.
 - **Convención de nombres** de restricciones (`pk_`, `fk_`, `uq_`, `ck_`, `ix_`): migraciones deterministas.
 - **`users` (Bloque 12):** `password_hash` (scrypt; nunca la contraseña), `is_service`, `failed_logins`, `locked_until`, `last_login_at`, `password_changed_at` (migración `0005_seguridad`).
-- **STANLEY QUANT (Bloque 14)** guarda sus 14 tablas aquí (migración aditiva `0007_quant`). En total, 46 tablas del backend más el índice FTS.
+- **STANLEY QUANT (Bloque 14)** guarda sus 14 tablas aquí (migración aditiva `0007_quant`).
+- **STANLEY MEDIA (Bloque 15)** guarda sus 16 tablas aquí (migración aditiva `0008_media`). Los archivos multimedia no van en la base de datos: viven en `workspace/media/<proyecto>/` y la tabla guarda su ruta relativa y su SHA-256. En total, 62 tablas del backend más el índice FTS.
 - **STANLEY DEV (Bloque 13)** guarda sus tablas aquí (migración aditiva `0006_desarrollo`). Las bases de datos de las **aplicaciones generadas** son otras: cada una tiene la suya dentro de su proyecto, con sus propias migraciones.
 - **La memoria (Bloque 9) usa esta misma base de datos** (migración `0002_memoria`): no hay bases paralelas. Su configuración está en `system_settings` (clave `memory`). Ver [docs/memory/MEMORY_ARCHITECTURE.md](docs/memory/MEMORY_ARCHITECTURE.md).
 

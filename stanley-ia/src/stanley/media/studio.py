@@ -10,6 +10,7 @@ Cada operación:
 
 from __future__ import annotations
 
+import shutil
 import time
 import uuid
 from pathlib import Path
@@ -31,6 +32,7 @@ if TYPE_CHECKING:
     from stanley.media.engine import MediaEngine
 
 TEXTS = "derivados/_textos"
+FONTS = "derivados/_fuentes"
 TMP = "derivados/_tmp"
 # operación → (tipos de entrada admitidos, extensión de salida por defecto)
 OPERATIONS: dict[str, tuple[tuple[str, ...], str]] = {
@@ -219,15 +221,33 @@ class Studio:
         }
         if op == "burn_subtitles":
             srt = self._subtitle_file(str(p["subtitle_id"]), project_id)
-            brand = self.e.brand_of(project_id)
+            fonts = self._fonts(self.e.library.project_dir(project_id), self.e.brand_of(project_id))
             return ops.burn_subtitles(
-                src, srt, out, font=self._font(brand), size=int(p.get("size", 18))
+                src,
+                srt,
+                out,
+                font=fonts["font"],
+                size=int(p.get("size", 18)),
+                fontsdir=fonts["fontsdir"],
             )
         return simple[op]()  # type: ignore[no-any-return]
 
     def _font(self, brand: dict[str, Any] | None) -> str | None:
         preferred = [f for f, ok in (brand or {}).get("fonts_installed", {}).items() if ok]
         return toolbox().font(preferred)
+
+    def _fonts(self, folder: Path, brand: dict[str, Any] | None) -> dict[str, str | None]:
+        """Fuente para dibujar texto: se copia una vez a la carpeta del proyecto y se usa con
+        ruta relativa (Windows no trae fontconfig y la política no admite rutas absolutas)."""
+        family = self._font(brand)
+        source = toolbox().font_file([family] if family else None)
+        if source is None:
+            return {"font": family, "fontfile": None, "fontsdir": None}
+        target = folder / FONTS / source.name
+        if not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+        return {"font": family, "fontfile": f"{FONTS}/{source.name}", "fontsdir": FONTS}
 
     def silences(
         self, asset_id: str, *, actor: str, noise_db: float = -35, min_s: float = 0.35
@@ -554,8 +574,8 @@ class Studio:
             out,
             textfiles=textfiles,
             subtitle_file=srt,
-            font=self._font(self.e.brand_of(project_id)),
             preview=preview,
+            **self._fonts(folder, self.e.brand_of(project_id)),
         )
         self._run(
             runner,
@@ -639,6 +659,7 @@ class Studio:
                 "text": text,
             } | v
             tf = self._textfile(folder, str(options["text"]))
+            fonts = self._fonts(folder, brand)
             out = self.e.library.new_output_path(project_id, f"miniatura-{i}", ".png")
             args = ops.thumbnail(
                 out,
@@ -646,7 +667,8 @@ class Studio:
                 height=height,
                 background=options["background"],
                 textfile=tf,
-                font=self._font(brand),
+                font=fonts["font"],
+                fontfile=fonts["fontfile"],
                 text_color=options["text_color"],
                 text_size=int(options["text_size"]),
                 position=options["position"],

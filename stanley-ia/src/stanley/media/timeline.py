@@ -247,9 +247,15 @@ def build(
     textfiles: list[str],
     subtitle_file: str | None = None,
     font: str | None = None,
+    fontfile: str | None = None,
+    fontsdir: str | None = None,
     preview: bool = False,
 ) -> tuple[list[str], dict[str, Any]]:
-    """Argumentos de ffmpeg para renderizar ``t`` en ``out``. ``textfiles[i]`` ↔ ``t.texts[i]``."""
+    """Argumentos de ffmpeg para renderizar ``t`` en ``out``. ``textfiles[i]`` ↔ ``t.texts[i]``.
+
+    ``fontfile``/``fontsdir``: fuente copiada en la carpeta del proyecto (ruta relativa). Así el
+    texto se dibuja igual en Linux, Windows y macOS, tenga o no fontconfig el sistema.
+    """
     info = plan(t, assets)
     if info["problems"]:
         raise TimelineError("; ".join(info["problems"]))
@@ -287,12 +293,15 @@ def build(
             start=clip.start,
             end=clip.end,
             border=0 if clip.box else 3,
+            fontfile=None if clip.font else fontfile,
         )
         graph.append(f"[{vlabel}]{dt}[vt{i}]")
         vlabel = f"vt{i}"
     alabel = _audio_track(t, assets, graph, add_input, alabel)
     if subtitle_file and t.subtitles and t.subtitles.burn:
-        vf = ops.burn_subtitles("x", subtitle_file, "x", font=font, size=t.subtitles.size)[3]
+        vf = ops.burn_subtitles(
+            "x", subtitle_file, "x", font=font, size=t.subtitles.size, fontsdir=fontsdir
+        )[3]
         graph.append(f"[{vlabel}]{vf}[vs]")
         vlabel = "vs"
     if preview:

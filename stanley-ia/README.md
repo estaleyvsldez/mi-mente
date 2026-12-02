@@ -120,6 +120,18 @@ Bloque 14: **STANLEY QUANT** (`stanley.quant`), laboratorio cuantitativo.
 
 Ver [`docs/quant/QUANT_ENGINE.md`](docs/quant/QUANT_ENGINE.md) y [`bloque-14/INFORME-BLOQUE-14.md`](bloque-14/INFORME-BLOQUE-14.md).
 
+Bloque 15: **STANLEY MEDIA** (`stanley.media`), estudio multimedia.
+- **Planificación:** proyectos y canales con objetivos, audiencias y frecuencia; calendario editorial; campañas; piezas con 10 estados (nada se marca «publicado» sin evidencia).
+- **Investigación con fuentes:** hechos, opiniones e hipótesis separados; un hecho exige fuente y lo verifica una persona; preguntas reales del público y competidores a partir de datos aportados.
+- **Guiones** por formato (YouTube, Shorts, TikTok, Reels, tutorial, documental, podcast, anuncio…) y tono, con hook, transiciones y CTA; avisan de lo que falta en vez de rellenar.
+- **Producción real en local con ffmpeg** (a través del COMPUTER ENGINE): edición no destructiva con línea de tiempo y versiones, transiciones, textos, logotipos, música con licencia, subtítulos integrados, audio normalizado y limpio, miniaturas con comprobación de contraste, y reutilización en clips verticales y carruseles.
+- **Narración local con flite (solo voces en inglés).** Subtítulos SRT/VTT sincronizados con la narración real.
+- **SEO** medible, **analítica** de exportaciones de YouTube Studio, **monetización** (ingresos y gastos por divisa) e **identidad de marca**.
+- **Pendientes de proveedores** (se declaran, no se simulan): imágenes y vídeo por IA, voz en español, transcripción, publicación y estadísticas por API, redacción y traducción con IA.
+- Sección **Media** en `http://127.0.0.1:8765/media`; API `/api/v1/media`; desde CORE, «escribe un guion para YouTube…».
+
+Ver [`docs/media/MEDIA_ENGINE.md`](docs/media/MEDIA_ENGINE.md) y [`bloque-15/INFORME-BLOQUE-15.md`](bloque-15/INFORME-BLOQUE-15.md).
+
 ## Uso rápido
 
 Instalación completa: [INSTALLATION.md](INSTALLATION.md). En resumen (Windows):

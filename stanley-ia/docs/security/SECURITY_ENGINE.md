@@ -74,6 +74,22 @@ Desde el Bloque 14 existe el módulo **`quant`** (STANLEY QUANT). Sus niveles:
 
 Importar y enviar órdenes exige además un actor humano. La ejecución real está deshabilitada (no hay ningún adaptador de broker). Ver [docs/quant/QUANT_ENGINE.md §8](../quant/QUANT_ENGINE.md).
 
+Desde el Bloque 15 existe el módulo **`media`** (STANLEY MEDIA). Sus niveles:
+- READ para consultar y analizar sin guardar (SEO, público, comprobar traducciones);
+- WRITE para proyectos, piezas, recursos, guiones, subtítulos, marca, métricas e ingresos;
+- EXECUTE para procesar con ffmpeg, narrar, renderizar, componer miniaturas, reutilizar y publicar;
+- ADMIN para ocultar recursos (además, con confirmación escrita).
+
+Declarar derechos, verificar hechos, registrar publicaciones y borrar ingresos exige un actor humano.
+
+La política de comandos incluye un **validador para `ffmpeg` y `ffprobe`**, que vale también para el terminal. Solo admite rutas relativas sin `..` y rechaza:
+- URL y protocolos;
+- el demuxer `concat`;
+- los filtros que leen archivos o cargan código (`movie`, `sendcmd`, `ladspa`…);
+- las opciones que leen o escriben sin control.
+
+Ver [docs/media/MEDIA_ENGINE.md §4](../media/MEDIA_ENGINE.md).
+
 Cómo se aplican:
 
 - `PUT /security/users/{id}/permissions` concede un nivel en un módulo, que sustituye al del rol solo en ese módulo.

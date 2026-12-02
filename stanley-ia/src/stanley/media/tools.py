@@ -7,11 +7,14 @@ está instalado. La detección solo ejecuta órdenes de lectura (``-version``, `
 
 from __future__ import annotations
 
+import os
 import re
 import shutil
 import subprocess
+import sys
 import threading
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 PROBE_TIMEOUT_S = 15
@@ -73,6 +76,23 @@ class Toolbox:
                 return lower[name.lower()]
         return self.fonts[0] if self.fonts else None
 
+    def font_file(self, preferred: list[str] | None = None) -> Path | None:
+        """Archivo de una fuente real del sistema (para copiarla al proyecto y usarla con una
+        ruta relativa: Windows no trae fontconfig y la política no admite rutas absolutas)."""
+        fc_match = shutil.which("fc-match")
+        if fc_match:
+            for family in [*(preferred or []), "DejaVu Sans", "sans-serif"]:
+                try:
+                    found = _run([fc_match, "-f", "%{file}", family]).strip()
+                except (OSError, subprocess.SubprocessError):
+                    continue
+                if found and Path(found).is_file():
+                    return Path(found)
+        for candidate in _system_font_candidates():
+            if candidate.is_file():
+                return candidate
+        return None
+
     def describe(self) -> dict[str, Any]:
         return {
             "ffmpeg": self.ffmpeg is not None,
@@ -93,6 +113,22 @@ class Toolbox:
             "fonts": self.fonts[:200],
             "errors": self.errors,
         }
+
+
+def _system_font_candidates() -> list[Path]:
+    if sys.platform == "win32":
+        fonts = Path(os.environ.get("WINDIR", "C:\\Windows")) / "Fonts"
+        return [fonts / name for name in ("arial.ttf", "segoeui.ttf", "calibri.ttf", "tahoma.ttf")]
+    if sys.platform == "darwin":
+        return [
+            Path("/System/Library/Fonts/Supplemental/Arial.ttf"),
+            Path("/Library/Fonts/Arial.ttf"),
+            Path("/System/Library/Fonts/Helvetica.ttc"),
+        ]
+    return [
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+        Path("/usr/share/fonts/TTF/DejaVuSans.ttf"),
+    ]
 
 
 def _run(argv: list[str]) -> str:

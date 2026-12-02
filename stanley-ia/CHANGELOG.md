@@ -1,5 +1,53 @@
 # Registro de cambios
 
+## [0.14.0] — 2026-12-02 · Bloque 15: STANLEY MEDIA
+
+### Añadido
+- **`stanley.media`**, estudio multimedia. Detalle en [docs/media/MEDIA_ENGINE.md](docs/media/MEDIA_ENGINE.md).
+  - **Content Planner:** proyectos (objetivos, audiencias, categorías, plataformas, frecuencia, idioma, glosario), campañas, piezas con los 10 estados y sus transiciones, historial y calendario con huecos según la frecuencia. «Publicado» solo con evidencia.
+  - **Research:** fuentes, afirmaciones clasificadas (un hecho exige fuente; verificación humana), informes con sus huecos, preguntas reales del público y competidores con datos aportados.
+  - **Script Engine:** 10 formatos y 7 tonos, estructura completa, presupuesto de palabras que avisa de lo que falta, hook de dato solo con hechos verificados y ritmo calibrado con la narración real.
+  - **Producción real con ffmpeg a través del COMPUTER ENGINE:**
+    - 12 operaciones sobre recursos;
+    - narración local con flite (voces en inglés);
+    - subtítulos (SRT/VTT, sincronización con la narración y sus silencios, edición por versiones);
+    - edición no destructiva con línea de tiempo versionada, transiciones, textos, superposiciones, música con licencia obligatoria, subtítulos integrados y vista previa;
+    - miniaturas compuestas con comprobación de contraste;
+    - reutilización en clips verticales y carruseles.
+  - **Asset Manager:**
+    - validación por firma y ffprobe;
+    - originales en solo lectura con SHA-256;
+    - derivados con linaje y versión;
+    - derechos (licencia, titular, atribución, consentimiento);
+    - importación de archivos grandes por ruta autorizada;
+    - ocultar con confirmación sin borrar el archivo.
+  - **SEO**, **Brand Identity** (contraste WCAG, fuentes instaladas), **Multilingual** (adaptación cultural, glosario, legibilidad), **Social Media** (paquetes y carpeta exportada; publicación por API declarada no disponible), **Analytics** (exportaciones de YouTube Studio) y **Monetization** (por divisa, requisitos marcados como no verificados en línea).
+  - **Media Memory** sobre MEMORY. Proveedores externos con contrato y estado real: todos pendientes, salvo flite.
+- **Migración `0008_media`**, aditiva: 16 tablas `media_*`.
+- **API** `/api/v1/media` (64 endpoints) y módulo de permisos `media` (ADMIN para ocultar recursos).
+- **Interfaz** `/media` con 12 secciones, enlazada desde todas las páginas.
+- **CORE:** `media.request` deja de ser «no implementado»: responde con el estado real del estudio (contrato aditivo `MediaStudio`). Publicar en redes sigue siendo una acción sensible que pide aclaración.
+- **CI:** instala ffmpeg en Ubuntu y Windows para ejecutar las pruebas de procesamiento real.
+
+### Cambiado
+- **Política de comandos (Bloque 12):** validador de `ffmpeg`/`ffprobe`. Solo rutas relativas; sin URL, protocolos, demuxer concat, filtros que leen archivos ni opciones que escriben fuera de control.
+- **COMPUTER ENGINE (Bloque 11), `terminal.run`:** límites opcionales `cpu_s`, `memory_mb` y `file_mb` con máximos. Sin indicarlos, los mismos de antes.
+- **Pruebas existentes:** `media` disponible y cabeza `0008_media`. El ejemplo de módulo sin implementar es ahora `brain_lab`.
+
+### Corregido durante el bloque
+- **Política:**
+  - «s.srt:force_style» se tomaba por el protocolo `srt:`, porque los protocolos de red solo se reconocían por su nombre (ahora por `esquema://`);
+  - un archivo llamado `movie.mp4` se rechazaba como el filtro `movie`.
+- **Formatos:** un SVG o un PDF con extensión de texto se aceptaba como «texto».
+- **Biblioteca:** los nombres guardados conservaban espacios, que complicaban los filtros de ffmpeg.
+- **SEO:** un capítulo posterior al final del vídeo se informaba como «capítulo corto».
+- **Memoria:** el parámetro del texto chocaba con la referencia `content`.
+- **Interfaz:**
+  - no se podía elegir el dato verificado del hook;
+  - el hook de promesa pasaba el título a minúsculas (rompía los nombres propios);
+  - el editor JSON de la línea de tiempo salía estrecho.
+- **Portabilidad:** el texto y los subtítulos dependían de fontconfig, que no existe en Windows. Ahora se copia una fuente real a la carpeta del proyecto y se usa con ruta relativa.
+
 ## [0.13.0] — 2026-12-01 · Bloque 14: STANLEY QUANT
 
 ### Añadido

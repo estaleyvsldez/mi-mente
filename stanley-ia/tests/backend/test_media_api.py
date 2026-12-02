@@ -438,3 +438,160 @@ def test_ai_actors_cannot_declare_rights_or_publish(client: TestClient) -> None:
             engine.update_asset("x", actor=actor, rights={"license": "cc0"})
         with pytest.raises(MediaError, match="Solo una persona"):
             engine.upload(pid, "a.md", b"# a", actor=actor, rights={"license": "propia"})
+
+
+@needs_ffmpeg
+def test_brand_repurpose_carousel_languages_and_audience(
+    client: TestClient, tmp_path: Path
+) -> None:
+    pid = _project(client)
+    brand = data(
+        client.post(
+            f"{M}/brands",
+            params={"project_id": pid},
+            json={
+                "name": "Canal",
+                "palette": ["#101828", "#FFFFFF"],
+                "fonts": ["Fuente Que No Existe"],
+                "voice": {"cta": "Suscríbete", "avoid": ["barato"]},
+            },
+        )
+    )
+    assert brand["contrast"][0]["rating"] == "AAA"
+    assert brand["fonts_installed"] == {"Fuente Que No Existe": False}
+    assert data(client.get(f"{M}/projects/{pid}"))["brand"]["id"] == brand["id"]
+    cid = _content(client, pid)
+    script = data(
+        client.post(
+            f"{M}/contents/{cid}/scripts",
+            json={
+                "format": "youtube",
+                "title": "Ollama",
+                "language": "en",
+                "target_seconds": 30,
+                "points": [
+                    {"heading": "Install", "text": "Install it. It is not barato but free."},
+                    {"heading": "Run", "text": "Run a small model first and then a bigger one."},
+                ],
+            },
+        )
+    )
+    assert script["sections"][-1]["text"] == "Suscríbete"  # CTA de la voz de marca
+    assert any("evita" in w for w in script["meta"]["warnings"])
+    assert "context_used" in script
+    markdown = client.get(f"{M}/scripts/{script['id']}/markdown").text
+    assert markdown.startswith("# Ollama")
+    video = _upload(
+        client,
+        pid,
+        "long.mp4",
+        _media(
+            tmp_path,
+            "l.mp4",
+            [
+                "-f",
+                "lavfi",
+                "-i",
+                "testsrc=d=12:s=640x360:r=25",
+                "-f",
+                "lavfi",
+                "-i",
+                "sine=d=12",
+                "-shortest",
+                "-pix_fmt",
+                "yuv420p",
+            ],
+        ),
+    )
+    subs = data(
+        client.post(
+            f"{M}/contents/{cid}/subtitles",
+            json={
+                "language": "en",
+                "text": "1\n00:00:01,000 --> 00:00:03,000\nHi\n\n"
+                "2\n00:00:08,000 --> 00:00:09,000\nBye\n",
+            },
+        )
+    )
+    assert subs["readability"]["too_fast"] == []
+    result = data(
+        client.post(
+            f"{M}/contents/{cid}/repurpose",
+            json={
+                "video_asset_id": video["id"],
+                "targets": ["youtube_shorts", "tiktok"],
+                "segments": [{"start": 0, "end": 6, "title": "Install in 6 seconds"}],
+                "hashtags": ["ollama"],
+                "cta": "Follow",
+            },
+        )
+    )
+    assert [c["platform"] for c in result["created"]] == ["youtube_shorts", "tiktok"]
+    assert result["subtitles_used"] is True
+    child = data(client.get(f"{M}/contents/{result['created'][0]['content_id']}"))
+    assert child["parent_id"] == cid
+    clip = next(a for a in child["assets"] if a["kind"] == "video")
+    assert (clip["meta"]["width"], clip["meta"]["height"]) == (1080, 1920)
+    assert clip["meta"]["duration_s"] == pytest.approx(6, abs=0.1)
+    assert child["subtitles"][0]["origin"] == "del contenido original"
+    too_many = client.post(
+        f"{M}/contents/{cid}/repurpose",
+        json={
+            "video_asset_id": video["id"],
+            "targets": ["tiktok"],
+            "segments": [{"start": 0, "end": 2}] * 7,
+        },
+    )
+    assert too_many.status_code == 422
+    slides = data(client.post(f"{M}/contents/{cid}/carousel"))
+    assert len(slides) == 4  # portada + 2 ideas + cierre
+    assert {(s["meta"]["width"], s["meta"]["height"]) for s in slides} == {(1080, 1350)}
+    version = data(
+        client.post(
+            f"{M}/contents/{cid}/languages", json={"language": "es", "title": "Ollama en español"}
+        )
+    )
+    assert version["content"]["language"] == "es"
+    assert version["translation"]["automatic"] is False
+    client.put(f"{M}/projects/{pid}/glossary", json={"glossary": [{"term": "Ollama"}]})
+    check = data(
+        client.post(
+            f"{M}/projects/{pid}/translation/check",
+            json={
+                "source": "Install Ollama",
+                "translated": "Instala el programa",
+                "cues": subs["cues"],
+            },
+        )
+    )
+    assert check["glossary_problems"][0]["term"] == "Ollama"
+    audience = data(
+        client.post(
+            f"{M}/projects/{pid}/audience",
+            json={
+                "comments": "¿Funciona sin GPU?\n¿funciona sin gpu?",
+                "competitors_csv": "title,channel,views\nGPU guide,x,900\nGPU tips,y,100\n",
+            },
+        )
+    )
+    assert audience["questions"]["top_questions"][0]["times"] == 2
+    assert audience["competitors"]["videos"] == 2
+    wave = data(
+        client.post(
+            f"{M}/assets/{video['id']}/process", json={"operation": "extract_audio", "params": {}}
+        )
+    )
+    norm = data(
+        client.post(
+            f"{M}/assets/{wave['id']}/process",
+            json={"operation": "normalize", "params": {"lufs": -14}},
+        )
+    )
+    assert norm["operation"]["params"] == {"lufs": -14}
+    assert (
+        client.post(
+            f"{M}/assets/{wave['id']}/process", json={"operation": "cut", "params": {}}
+        ).status_code
+        == 422
+    )
+    assert data(client.post(f"{M}/assets/{video['id']}/silences")) == []

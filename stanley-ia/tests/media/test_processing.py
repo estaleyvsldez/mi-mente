@@ -69,6 +69,9 @@ def work(tmp_path_factory: pytest.TempPathFactory) -> Path:
     _ff(d, ["-f", "lavfi", "-i", "testsrc2=s=400x400", "-frames:v", "1", "logo.png"])
     _ff(d, ["-f", "lavfi", "-i", "sine=f=500:d=4", "voz.wav"])
     (d / "t.txt").write_text("Título con acentos: ¿qué tal?", encoding="utf-8")
+    font = toolbox().font_file()
+    assert font is not None, "no se encontró ninguna fuente en el sistema"
+    shutil.copyfile(font, d / "fuente.ttf")  # ruta relativa: igual en Linux, Windows y macOS
     (d / "s.srt").write_text("1\n00:00:00,500 --> 00:00:02,000\nSubtítulo\n\n", encoding="utf-8")
     return d
 
@@ -82,7 +85,7 @@ def test_video_operations(work: Path) -> None:
     assert _probe(work / "sq.mp4")["size"] == (720, 720)
     _ff(work, ops.speed("v.mp4", "slow.mp4", 0.5))
     assert _probe(work / "slow.mp4")["duration"] == pytest.approx(12, abs=0.2)
-    _ff(work, ops.burn_subtitles("v.mp4", "s.srt", "subs.mp4", font=toolbox().font()))
+    _ff(work, ops.burn_subtitles("v.mp4", "s.srt", "subs.mp4", font=None, fontsdir="."))
     assert _probe(work / "subs.mp4")["audio"]
     _ff(work, ops.frame("v.mp4", "f.png", 2))
     assert _probe(work / "f.png")["size"] == (640, 360)
@@ -145,7 +148,8 @@ def test_thumbnail_composition(work: Path) -> None:
             height=720,
             background="#101828",
             textfile="t.txt",
-            font=toolbox().font(),
+            font=None,
+            fontfile="fuente.ttf",
             text_color="#FFFFFF",
             text_size=80,
             image="logo.png",
@@ -207,7 +211,13 @@ def test_timeline_render_has_exact_duration(work: Path) -> None:
         subtitles={"subtitle_id": "s", "burn": True},
     )
     args, info = tl.build(
-        t, _assets(), "out.mp4", textfiles=["t.txt"], subtitle_file="s.srt", font=toolbox().font()
+        t,
+        _assets(),
+        "out.mp4",
+        textfiles=["t.txt"],
+        subtitle_file="s.srt",
+        fontfile="fuente.ttf",
+        fontsdir=".",
     )
     assert info["total_s"] == 8.5  # 4 + 3 − 0,5 + 2
     assert info["clip_starts"] == [0.0, 3.5, 6.5]

@@ -173,7 +173,7 @@ Están en `src/stanley/contracts/__init__.py`, versión **0.1**. Son `Protocol` 
 | computer | `ComputerAgent` | `execute(ComputerAction) -> ActionResult` |
 | dev | `DevService` (+ `DevProjects`, aditivo) | `analyze(path) -> Report`, `run_tests(path) -> Report`; `request_project(idea, actor) -> Report` — **implementado** (Bloque 13) |
 | quant | `QuantService` (+ `QuantLab`, aditivo) | `backtest(strategy, parameters) -> Report`; `lab_summary(question) -> Report` — **implementado** (Bloque 14) |
-| media | `MediaService` | `research(topic) -> Report` |
+| media | `MediaService` (+ `MediaStudio`, aditivo) | `research(topic) -> Report`; `studio_summary(request) -> Report` — **implementado** (Bloque 15) |
 | brain_lab | `BrainLabService` | `evaluate(model_name, suite) -> Report` |
 
 Cada módulo se conectará con `ModuleRegistry.register(nombre, implementación)`, que **comprueba que cumple el contrato**. Entonces `/modules` lo mostrará como `available`. Los endpoints propios de cada módulo se añadirán en su bloque.
@@ -286,3 +286,32 @@ Permisos del módulo `quant`:
 Solo una persona importa datos o envía órdenes: los actores IA, `core:`, `agent:` y `service:` reciben **403**.
 
 Interfaz web: `GET /quant`. CORE: herramienta `quant.request`, del contrato aditivo `QuantLab`, que responde con el estado real del laboratorio. Referencia: [docs/quant/QUANT_ENGINE.md](docs/quant/QUANT_ENGINE.md).
+
+## 16. STANLEY MEDIA (`/api/v1/media`)
+
+64 endpoints:
+- **estado real:** `status` (capacidades de ffmpeg detectadas en este equipo, voces, fuentes, proveedores y modelo de texto);
+- **proyectos y planificación:** `projects` (crear, ver con su contexto de memoria, actualizar), `glossary`, `campaigns`, `calendar`, `memory`, `jobs`; piezas (`contents`) y su estado (`contents/{id}/status`; `published` exige evidencia);
+- **marca:** `brands` (con contraste WCAG y fuentes instaladas);
+- **biblioteca:**
+  - alta: `projects/{id}/assets` (cuerpo, con `filename`) o `assets/import-file` (ruta autorizada por el COMPUTER ENGINE);
+  - consulta: `assets/{id}`, `file`, `lineage`;
+  - cambios: derechos y etiquetas (PUT), `hide` (confirmación «OCULTAR nombre»), `link`;
+  - procesado: `process` (12 operaciones) y `silences`;
+- **investigación:** `sources`, `claims`, `claims/{id}/verify`, `research`, `audience`;
+- **guiones:** `contents/{id}/scripts`, `scripts/{id}` (PUT = versión nueva), `markdown` y `narrate` (voz local flite, solo en inglés);
+- **subtítulos:** importar, sincronizar con la narración (`from-narration`), corregir (PUT) y exportar SRT/VTT;
+- **edición:** `contents/{id}/timelines`, `timelines/{id}`, `render` (`preview`), `thumbnails`, `repurpose`, `carousel`;
+- **SEO e idiomas:** `seo`, `languages`, `translation/check`;
+- **redes:** `contents/{id}/posts` (paquete y carpeta exportada), `posts/{id}/publish` (**409**: no hay adaptadores) y `posts/{id}/manual` (URL de una publicación hecha a mano);
+- **analítica y monetización:** `metrics` (CSV en el cuerpo), `analytics`, `ledger`, `monetization`.
+
+Permisos del módulo `media`:
+- **READ** para consultar y analizar sin guardar;
+- **WRITE** para crear y editar;
+- **EXECUTE** para procesar con ffmpeg, narrar, renderizar, componer, reutilizar y publicar;
+- **ADMIN** para ocultar recursos.
+
+Solo una persona declara derechos, verifica hechos, registra publicaciones o borra ingresos: los actores IA, `core:`, `agent:` y `service:` reciben **403**.
+
+Interfaz web: `GET /media`. CORE: herramienta `media.request`, del contrato aditivo `MediaStudio`, que responde con el estado real del estudio. Referencia: [docs/media/MEDIA_ENGINE.md](docs/media/MEDIA_ENGINE.md).

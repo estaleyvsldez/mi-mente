@@ -58,6 +58,16 @@ jobs:
         run: python -m ruff format --check .
       - name: Tipos (mypy estricto)
         run: python -m mypy
+      # STANLEY MEDIA (Bloque 15) procesa audio y vídeo con ffmpeg: se instala para que sus
+      # pruebas de procesamiento real se ejecuten (sin él, se omiten con su motivo).
+      - name: Instalar ffmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+      - name: Instalar ffmpeg (Windows)
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
+      - name: Comprobar ffmpeg
+        run: ffmpeg -hide_banner -version
       - name: Pruebas + cobertura
         run: python -m pytest -q --cov --cov-report=term --cov-report=xml:reports/coverage.xml --junitxml=reports/junit.xml
       - name: Validación del entorno (stanley dev verify)

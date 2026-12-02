@@ -91,6 +91,7 @@ def drawtext(
     start: float | None = None,
     end: float | None = None,
     border: int = 0,
+    fontfile: str | None = None,
 ) -> str:
     positions = {
         "top": ("(w-text_w)/2", "h*0.08"),
@@ -102,7 +103,9 @@ def drawtext(
         raise OpError(f"Posición del texto: {sorted(positions)}")
     x, y = positions[position]
     parts = [f"textfile={textfile}", f"fontsize={size}", f"fontcolor={color(fontcolor)}"]
-    if font:
+    if fontfile:  # fuente copiada en el proyecto, con ruta relativa (vale en cualquier sistema)
+        parts.append(f"fontfile={fontfile}")
+    elif font:
         parts.append(f"font='{font}'")
     parts += [f"x={x}", f"y={y}", "line_spacing=8"]
     if box:
@@ -192,6 +195,7 @@ def burn_subtitles(
     size: int = 18,
     primary: str = "#FFFFFF",
     outline: str = "#000000",
+    fontsdir: str | None = None,
 ) -> list[str]:
     style = [
         f"FontSize={size}",
@@ -203,7 +207,8 @@ def burn_subtitles(
     ]
     if font:
         style.insert(0, f"FontName={font}")
-    vf = f"subtitles={srt}:force_style='{','.join(style)}'"
+    fonts = f":fontsdir={fontsdir}" if fontsdir else ""
+    vf = f"subtitles={srt}{fonts}:force_style='{','.join(style)}'"
     return ["-i", src, "-vf", vf, *VIDEO, "-c:a", "copy", *FASTSTART, out]
 
 
@@ -338,6 +343,7 @@ def thumbnail(
     box: str | None = None,
     image: str | None = None,
     darken: float = 0.0,
+    fontfile: str | None = None,
 ) -> list[str]:
     """Miniatura compuesta: fondo de color, imagen opcional (recortada), oscurecido y texto."""
     args = ["-f", "lavfi", "-i", f"color=c={color(background)}:s={width}x{height}:d=1"]
@@ -361,6 +367,7 @@ def thumbnail(
                 position=position,
                 box=box,
                 border=0 if box else 3,
+                fontfile=fontfile,
             )
         )
     graph.append(f"{chain}{','.join(steps) or 'null'}[out]")
