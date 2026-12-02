@@ -183,13 +183,13 @@ function ghost() {
 function resetInputRow() { $("#inRow").classList.remove("wait"); $("#inPrompt").textContent = S.more ? "..." : ">>>"; $("#inp").placeholder = "Python interactivo / calculadora"; ghost(); }
 async function submitInput() {
   const i = $("#inp"), v = i.value;
+  if (/^\s*(clear|cls|limpiar|clear\(\))\s*$/i.test(v)) { i.value = ""; clearConsole(); if (!S.running) { S.more = ""; resetInputRow(); } return; } // limpia siempre; el programa sigue esperando
   if (S.running && Py.waiting !== "input" && !S.debugging) { i.value = ""; ghost(); con("in", v + "\n"); S.typeahead.push(v); return; } // escrito antes de que lo pida: queda en el búfer de stdin
   if (Py.waiting === "input") {
     i.value = ""; ghost(); con("in", v + "\n"); resetInputRow();
     if (S.replayWait) { const f = S.replayWait; S.replayWait = null; Py.waiting = null; f(v); } else Py.reply(v);
     return;
   }
-  if (/^\s*(clear|cls|limpiar|clear\(\))\s*$/i.test(v)) { i.value = ""; clearConsole(); S.more = ""; resetInputRow(); return; }
   if (S.running || !S.ready) { toast(S.running ? "Programa en ejecución" : "Python cargando…"); return; }
   i.value = ""; ghost();
   if (v.trim()) { S.hist = S.hist.filter((x) => x !== v); S.hist.push(v); if (S.hist.length > 200) S.hist.shift(); LS.set("hist", S.hist); }
@@ -466,7 +466,7 @@ async function fileAction(kind, path) {
 
 // ---------------- Ejecutar / depurar ----------------
 function updButtons() {
-  $("#btnRun").disabled = S.running || !S.ready; $("#btnDebug").disabled = S.running || !S.ready;
+  $("#btnRun").disabled = !S.ready; $("#btnDebug").disabled = S.running || !S.ready;
   $("#btnStop").disabled = !S.running;
 }
 async function execute({ files, entry, debug = false, label, merge = true, after }) {
@@ -543,7 +543,11 @@ function mergeFiles(snap) {
   }
   if (changed) { saveNow(); if (S.view === "files") renderSide(); }
 }
-function runProject() { if (!S.proj) return; saveNow(); execute({ files: projFiles(), entry: S.proj.entry }); }
+async function runProject() {
+  if (!S.proj) return;
+  if (S.running) { stopRun(); for (let t = 0; S.running && t < 100; t++) await new Promise((r) => setTimeout(r, 50)); if (S.running) return; } // RUN con un programa activo: lo detiene y vuelve a ejecutar
+  saveNow(); execute({ files: projFiles(), entry: S.proj.entry });
+}
 function runCurrent() { if (!S.active) return; execute({ files: projFiles(), entry: S.active }); }
 function debugProject() { if (!S.proj) return; saveNow(); execute({ files: projFiles(), entry: lessonFor(S.active) ? S.active : S.proj.entry, debug: true }); }
 let stopT;
