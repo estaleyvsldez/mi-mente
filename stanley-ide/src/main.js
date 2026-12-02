@@ -70,12 +70,13 @@ const DB = {
 const S = {
   proj: null, states: new Map(), active: null, ready: false, running: false, debugging: false, mode: null,
   vars: [], lastError: null, diags: {}, hist: LS.get("hist", []), hIdx: -1, typeahead: [], more: "", pause: null, selFrame: 0,
-  settings: Object.assign({ fs: TOUCH ? 16 : 14, wrap: true, jedi: true, keys: false, panelH: 38, panelW: 42 }, LS.get("settings", {})),
+  settings: Object.assign({ fs: TOUCH ? 16 : 14, wrap: true, jedi: true, keys: false, sig: !TOUCH, panelH: 38, panelW: 42 }, LS.get("settings", {})),
   stats: Object.assign({ runs: 0, errors: 0, done: {}, days: {}, lessons: {} }, LS.get("stats", {})),
   pkgs: LS.get("pkgs", []), view: null,
 };
 const saveSettings = () => LS.set("settings", S.settings);
 // Migración v2: ajuste de línea activado y fuente >=16px en táctil (evita el zoom automático de iOS)
+if (!S.settings.v4) { S.settings.sig = !TOUCH; S.settings.v4 = 1; saveSettings(); }
 if (!S.settings.v3) { S.settings.keys = false; S.settings.keysAlways = false; S.settings.v3 = 1; saveSettings(); }
 if (!S.settings.v2) { S.settings.wrap = true; if (TOUCH && S.settings.fs < 16) S.settings.fs = 16; S.settings.v2 = 1; saveSettings(); }
 const saveStats = () => LS.set("stats", S.stats);
@@ -472,7 +473,7 @@ async function execute({ files, entry, debug = false, label, merge = true, after
   if (!S.ready) return toast("Python aún se está cargando…");
   if (S.running) return toast("Ya hay una ejecución en curso");
   if (!(entry in files)) return toast("No existe " + entry + ". Marca un archivo como principal.");
-  leaveEditor(); S.typeahead = [];
+  leaveEditor(); S.typeahead = []; $("#editorPane .sig")?.remove();
   // iOS solo abre el teclado si el foco se da durante el toque: si el programa usa input(), se enfoca ya la consola
   if (TOUCH && Object.entries(files).some(([k, v]) => k.endsWith(".py") && /\binput\s*\(/.test(v))) { document.body.classList.remove("pmax"); showPanel("console"); const ip = $("#inp"); ip.placeholder = "Escribe aquí cuando el programa lo pida"; ip.focus(); }
   S.running = true; S.debugging = debug; S.lastError = null; S.pause = null; S.trace = null; updButtons(); markLine(null);
@@ -869,6 +870,7 @@ function renderSettings(b) {
   b.append(h("div", { class: "row" }, h("span", { class: "nm" }, "Tamaño de fuente: " + s.fs + "px"), h("input", { type: "range", min: 10, max: 24, value: s.fs, oninput: (e) => { setFont(+e.target.value); b.querySelector(".nm").textContent = "Tamaño de fuente: " + s.fs + "px"; } })));
   tog("wrap", "Ajuste de línea (sin desplazamiento horizontal)", applyWrap);
   tog("jedi", "Autocompletado inteligente (jedi)");
+  tog("sig", "Ayuda de parámetros de funciones");
   tog("keys", "Barra de símbolos al escribir");
   tog("keysAlways", "Barra de símbolos siempre visible", () => document.body.classList.toggle("keysAlways", s.keysAlways));
   b.append(h("div", { class: "sec" }, "Intérprete"), h("div", { class: "pad", style: "font-size:13px;color:var(--dim)", html:
@@ -886,13 +888,13 @@ function setFont(px) { S.settings.fs = Math.max(10, Math.min(24, px)); document.
 // ---------------- Firma de funciones (ayuda contextual) ----------------
 async function sigHelp() {
   const old = $("#editorPane .sig"); old?.remove();
-  if (!S.ready || S.running || !S.settings.jedi || !S.active?.endsWith(".py")) return;
+  if (!S.settings.sig || !view?.hasFocus || !S.ready || S.running || !S.settings.jedi || !S.active?.endsWith(".py")) return;
   const pos = view.state.selection.main.head, line = view.state.doc.lineAt(pos), before = line.text.slice(0, pos - line.from);
   let depth = 0; for (const c of before) depth += c === "(" ? 1 : c === ")" ? -1 : 0;
   if (depth <= 0) return;
   try {
     const r = await Py.call("signature", { src: view.state.doc.toString(), line: line.number, col: pos - line.from });
-    if (r && view.state.selection.main.head === pos) $("#editorPane").append(h("div", { class: "sig" }, h("b", {}, r.sig), r.doc ? h("div", {}, r.doc.slice(0, 140)) : null));
+    if (r && view.hasFocus && view.state.selection.main.head === pos) { const el = h("div", { class: "sig" }, h("b", {}, r.sig.length > 90 ? r.sig.slice(0, 88) + "…" : r.sig)); $("#editorPane").append(el); setTimeout(() => el.remove(), 4000); }
   } catch {}
 }
 
@@ -1041,7 +1043,7 @@ async function boot() {
     if (ae.closest?.(".cm-editor")) { if (!t.closest("#editor")) view.contentDOM.blur(); }
     else if (ae.id === "inp") { if (!t.closest("#inRow")) ae.blur(); }
     else if (ae.matches?.("input,textarea,select") && t !== ae && !t.closest("label") && !(ae.closest("#pDebug") && t.closest("#pDebug"))) ae.blur();
-  }, true); document.addEventListener("focusout", () => setTimeout(fitViewport, 50));
+  }, true); document.addEventListener("focusout", () => { setTimeout(fitViewport, 50); setTimeout(() => { if (!view?.hasFocus) $("#editorPane .sig")?.remove(); }, 60); });
   fitViewport();
   // Guardado ante cierres inesperados
   document.addEventListener("visibilitychange", () => { if (document.hidden) saveNow(); });

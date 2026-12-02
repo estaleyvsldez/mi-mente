@@ -160,3 +160,4 @@ mark{background:#5a4a00;color:inherit;border-radius:2px}
 @media (prefers-reduced-motion:reduce){#ghost::after{animation:none}}
 /* Escribiendo en la consola: el contenido se pega abajo, junto al campo (visible sobre el teclado) */
 body.conkb #out{display:flex;flex-direction:column}body.conkb #outIn{margin-top:auto}
+.sig{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:4px 8px;font-size:11.5px;opacity:.92}
