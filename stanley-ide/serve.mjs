@@ -6,6 +6,7 @@ http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
   const f = path.join(root, p);
   if (!f.startsWith(root) || !fs.existsSync(f)) { res.writeHead(404); return res.end("404"); }
-  res.writeHead(200, { "Content-Type": T[path.extname(f)] || "application/octet-stream", "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp", "Cache-Control": "no-cache" });
+  const coi = process.argv.includes("--no-coi") ? {} : { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "require-corp" };
+  res.writeHead(200, { "Content-Type": T[path.extname(f)] || "application/octet-stream", ...coi, "Cache-Control": "no-cache" });
   fs.createReadStream(f).pipe(res);
 }).listen(port, () => console.log("http://localhost:" + port));

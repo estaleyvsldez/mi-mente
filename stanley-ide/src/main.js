@@ -32,11 +32,22 @@ let toastT;
 function toast(msg, ms = 2200) { const e = $("#toast"); e.textContent = msg; e.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove("on"), ms); }
 
 // ---------------- IndexedDB ----------------
+const MemDB = { // respaldo si IndexedDB no está disponible (p. ej. entornos aislados)
+  m: LS.get("memdb", {}),
+  persist() { LS.set("memdb", this.m); },
+  async all() { return Object.values(this.m).map((p) => structuredClone(p)); },
+  async get(id) { return this.m[id] && structuredClone(this.m[id]); },
+  async put(p) { this.m[p.id] = structuredClone(p); this.persist(); },
+  async del(id) { delete this.m[id]; this.persist(); },
+};
 const DB = {
   db: null,
-  open() {
+  async open() {
+    try { await this.open2(); } catch (e) { console.warn("IndexedDB no disponible", e); Object.assign(this, MemDB); }
+  },
+  open2() {
     return new Promise((res, rej) => {
-      const r = indexedDB.open("stanley-ide", 1);
+      const r = indexedDB.open("stanley-ide", 1); setTimeout(() => rej(new Error("timeout")), 4000);
       r.onupgradeneeded = () => r.result.createObjectStore("projects", { keyPath: "id" });
       r.onsuccess = () => { this.db = r.result; res(); };
       r.onerror = () => rej(r.error);
@@ -150,7 +161,11 @@ function askInput(prompt) {
 function resetInputRow() { $("#inRow").classList.remove("wait"); $("#inPrompt").textContent = S.more ? "..." : ">>>"; $("#inp").placeholder = "Python interactivo / calculadora"; }
 async function submitInput() {
   const i = $("#inp"), v = i.value;
-  if (Py.waiting === "input") { con("in", v + "\n"); i.value = ""; Py.reply(v); resetInputRow(); return; }
+  if (Py.waiting === "input") {
+    con("in", v + "\n"); i.value = ""; resetInputRow();
+    if (S.replayWait) { const f = S.replayWait; S.replayWait = null; Py.waiting = null; f(v); } else Py.reply(v);
+    return;
+  }
   if (S.running || !S.ready) { toast(S.running ? "Programa en ejecución" : "Python cargando…"); return; }
   i.value = "";
   if (v.trim()) { S.hist = S.hist.filter((x) => x !== v); S.hist.push(v); if (S.hist.length > 200) S.hist.shift(); LS.set("hist", S.hist); }
@@ -413,14 +428,24 @@ async function execute({ files, entry, debug = false, label, merge = true, after
   if (!S.ready) return toast("Python aún se está cargando…");
   if (S.running) return toast("Ya hay una ejecución en curso");
   if (!(entry in files)) return toast("No existe " + entry + ". Marca un archivo como principal.");
-  S.running = true; S.debugging = debug; S.lastError = null; S.pause = null; updButtons(); markLine(null);
+  S.running = true; S.debugging = debug; S.lastError = null; S.pause = null; S.trace = null; updButtons(); markLine(null);
   if (!S.settings.keepOut) {}
   const sep = h("div", { class: "sep" }, h("b", {}, debug ? "🐞 DEBUG" : "▶ RUN"), label || entry, h("span", { class: "grow" }), new Date().toLocaleTimeString());
   conNode(sep); showPanel(debug ? "debug" : "console"); renderDebug();
   S.stats.runs++; bumpDay();
   let r;
+  const record = debug && !S.sab, inputs = [], seed = Math.floor(Math.random() * 1e9);
+  let skip = 0;
   try {
-    r = await Py.call("run", { files, entry, debug, bps: debug ? allBps() : [] });
+    for (;;) {
+      r = await Py.call("run", { files, entry, debug: debug && S.sab, record, bps: debug ? allBps() : [], inputs: S.sab ? [] : inputs, seed: S.sab ? null : seed, skip });
+      if (!r.res.need_input) break;
+      // Modo sin SharedArrayBuffer: pedir el dato y repetir la ejecución de forma determinista
+      skip = r.outTotal;
+      const v = await new Promise((res) => { S.replayWait = res; Py.waiting = "input"; askInput(r.res.prompt); });
+      if (v === null) { r = { res: { ok: false, time: 0, vars: [], error: { type: "KeyboardInterrupt", msg: "", text: "KeyboardInterrupt: entrada cancelada\n", frames: [], hint: HINT_STOP } }, files: {} }; break; }
+      inputs.push(v);
+    }
   } catch (e) {
     S.running = false; S.debugging = false; updButtons(); renderDebug();
     conNode(h("div", { class: "end bad" }, h("b", {}, "✖ "), e.message)); return null;
@@ -435,8 +460,30 @@ async function execute({ files, entry, debug = false, label, merge = true, after
   conNode(h("div", { class: "end " + (res.ok ? "ok" : "bad") }, h("b", {}, res.ok ? "✔ Finalizado" : "✖ Terminado con error"), ` · ${fmtTime(res.time)}`));
   S.vars = res.vars; renderVars(); renderProblems(); renderDebug(); saveStats();
   if (merge) mergeFiles(r.files);
+  if (res.trace && res.trace.length) startTrace(res.trace);
   if (after) after(res);
   return res;
+}
+const HINT_STOP = "Ejecución detenida por el usuario.";
+// Depurador por grabación (cuando no hay SharedArrayBuffer): se recorre la ejecución ya grabada.
+function startTrace(trace) {
+  S.trace = trace; S.debugging = true;
+  const bps = allBps(), hit = trace.findIndex((t) => bps.some((b) => b.file === t.file && b.line === t.line));
+  showTrace(bps.length ? (hit < 0 ? trace.length : hit) : 0);
+}
+function showTrace(i) {
+  if (!S.trace || i >= S.trace.length) { S.trace = null; S.debugging = false; S.pause = null; markLine(null); renderDebug(); toast("Fin de la ejecución grabada"); return; }
+  S.tIdx = Math.max(0, i); const st = S.trace[S.tIdx]; onPause(st);
+}
+function traceCmd(c) {
+  const T = S.trace, i = S.tIdx, d = T[i].depth, bps = allBps();
+  const find = (f) => { for (let k = i + 1; k < T.length; k++) if (f(T[k])) return k; return T.length; };
+  if (c === "back") return showTrace(i - 1);
+  if (c === "step") return showTrace(i + 1);
+  if (c === "over") return showTrace(find((t) => t.depth <= d));
+  if (c === "out") return showTrace(find((t) => t.depth < d));
+  if (c === "continue") return showTrace(find((t) => bps.some((b) => b.file === t.file && b.line === t.line)));
+  if (c === "stop") return showTrace(T.length);
 }
 const fmtTime = (s) => s < 1 ? (s * 1000).toFixed(1) + " ms" : s.toFixed(3) + " s";
 function mergeFiles(snap) {
@@ -450,20 +497,22 @@ function mergeFiles(snap) {
 }
 function runProject() { if (!S.proj) return; saveNow(); execute({ files: projFiles(), entry: S.proj.entry }); }
 function runCurrent() { if (!S.active) return; execute({ files: projFiles(), entry: S.active }); }
-function debugProject() { if (!S.proj) return; if (!S.sab) return toast("Depurador no disponible sin aislamiento (recarga la app)"); saveNow(); execute({ files: projFiles(), entry: lessonFor(S.active) ? S.active : S.proj.entry, debug: true }); }
+function debugProject() { if (!S.proj) return; saveNow(); execute({ files: projFiles(), entry: lessonFor(S.active) ? S.active : S.proj.entry, debug: true }); }
 let stopT;
 function stopRun() {
+  if (S.trace) return traceCmd("stop");
+  if (S.replayWait) { const f = S.replayWait; S.replayWait = null; Py.waiting = null; resetInputRow(); f(null); return; }
   if (!S.running) return;
   Py.interrupt(); con("sys", "\n⏹ Deteniendo…\n");
   clearTimeout(stopT);
-  stopT = setTimeout(() => { if (S.running) { con("sys", "El proceso no respondió: reiniciando intérprete.\n"); S.running = false; S.debugging = false; updButtons(); Py.restart("Detenido"); } }, 1800);
+  stopT = setTimeout(() => { if (S.running) { con("sys", "El proceso no respondió: reiniciando intérprete.\n"); S.running = false; S.debugging = false; updButtons(); Py.restart("Detenido"); } }, S.sab ? 1800 : 250);
 }
 function onPause(st) {
   S.pause = st; S.selFrame = 0;
   if (st.file in S.proj.files) { gotoLine(st.file, st.line); markLine(st.file, st.line, "cm-debugLine"); }
   showPanel("debug"); renderDebug();
 }
-function dbgCmd(c) { if (Py.waiting !== "pause") return false; markLine(null); S.pause = null; Py.reply(c); renderDebug(); return true; }
+function dbgCmd(c) { if (S.trace) { traceCmd(c); return true; } if (Py.waiting !== "pause") return false; markLine(null); S.pause = null; Py.reply(c); renderDebug(); return true; }
 
 // ---------------- Paneles ----------------
 function showPanel(p) {
@@ -499,8 +548,9 @@ function renderDebug() {
   const B = (txt, c, cls, title) => h("button", { class: cls || "", title, disabled: !on && c !== "start", onclick: () => c === "start" ? debugProject() : c === "stop" ? stopRun() : dbgCmd(c) }, txt);
   el.append(h("div", { class: "dbgbar" },
     S.debugging ? null : B("🐞 Iniciar", "start", "c"),
-    B("▶ Continuar", "continue", "c", "F5"), B("↷ Step over", "over", "", "F10"), B("↓ Step into", "step", "", "F11"), B("↑ Step out", "out"),
-    h("button", { class: "s", disabled: !S.running, onclick: stopRun }, "■ Parar")));
+    S.trace ? B("◀ Atrás", "back", "", "Paso anterior") : null, B("▶ Continuar", "continue", "c", "F5"), B("↷ Step over", "over", "", "F10"), B("↓ Step into", "step", "", "F11"), B("↑ Step out", "out"),
+    h("button", { class: "s", disabled: !S.running && !S.trace, onclick: stopRun }, "■ Parar")));
+  if (S.trace && p) el.append(h("div", { class: "empty", style: "padding:6px 10px" }, `Modo grabación · paso ${S.tIdx + 1} de ${S.trace.length}`));
   if (!S.debugging && !S.lastError) {
     el.append(h("div", { class: "empty", html: "Toca el margen izquierdo del editor (junto al número de línea) para poner <b style='color:var(--err)'>●</b> breakpoints. Pulsa 🐞 DEBUG para ejecutar paso a paso. Sin breakpoints, se detiene en la primera línea." }));
     return;
@@ -520,6 +570,7 @@ function renderDebug() {
   const fr = p.stack[S.selFrame] || p.stack[0];
   el.append(h("div", { class: "sec" }, `Variables locales — ${fr?.name || ""}`), varTable(fr?.locals));
   const inp = h("input", { placeholder: "Inspeccionar expresión (ej. len(lista))", style: "flex:1;font-size:16px", autocapitalize: "off", autocorrect: "off" });
+  if (S.trace) return;
   const go = () => { if (inp.value.trim() && Py.waiting === "pause") { S.lastEval = inp.value; Py.reply("eval:" + inp.value); } };
   inp.onkeydown = (e) => { if (e.key === "Enter") go(); };
   el.append(h("div", { class: "sec" }, "Inspección de valores"), h("div", { class: "btnrow" }, inp, h("button", { class: "btn", onclick: go }, "Evaluar")));
@@ -871,18 +922,20 @@ function lintNow() { if (view && S.active) forceLinting(view); }
 // ---------------- Arranque ----------------
 async function boot() {
   // Aislamiento de origen (necesario para input() y el depurador): el service worker añade COOP/COEP.
-  if ("serviceWorker" in navigator) {
+  const SS = { get(k) { try { return sessionStorage.getItem(k); } catch { return "1"; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch {} }, del(k) { try { sessionStorage.removeItem(k); } catch {} } };
+  const embedded = !!document.querySelector('meta[name="stanley-mode"][content="artifact"]');
+  if ("serviceWorker" in navigator && !embedded) {
     try {
       const reg = await navigator.serviceWorker.register("sw.js");
-      if (!self.crossOriginIsolated && !sessionStorage.getItem("coiReload")) {
+      if (!self.crossOriginIsolated && !SS.get("coiReload")) {
         await navigator.serviceWorker.ready;
         if (!navigator.serviceWorker.controller) { await new Promise((r) => { navigator.serviceWorker.addEventListener("controllerchange", r, { once: true }); setTimeout(r, 2500); }); }
-        sessionStorage.setItem("coiReload", "1"); location.reload(); return;
+        SS.set("coiReload", "1"); location.reload(); return;
       }
       reg.update?.();
     } catch (e) { console.warn("SW", e); }
   }
-  sessionStorage.removeItem("coiReload");
+  SS.del("coiReload");
   document.documentElement.style.setProperty("--fs", S.settings.fs + "px");
   document.body.classList.toggle("keysAlways", !!S.settings.keysAlways);
   view = new EditorView({ parent: $("#editor") });

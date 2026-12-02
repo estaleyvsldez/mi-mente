@@ -5,17 +5,28 @@ PROJ = "/proj"
 _r = reprlib.Repr()
 _r.maxstring = 200; _r.maxother = 200; _r.maxlist = 30; _r.maxdict = 30; _r.maxlevel = 3
 _hooks = None
+SYNC = True          # True: input() bloqueante real (SharedArrayBuffer). False: modo repetición.
+_INPUTS = []
+
+
+class NeedInput(BaseException):
+    """Señal interna: el programa pide input() y no hay respuesta grabada (modo sin SAB)."""
 REPL_NS = {"__name__": "__main__", "__builtins__": builtins}
 LAST_ERROR = None
 
 
-def setup(read_line, pause, post):
-    global _hooks
+def setup(read_line, pause, post, sync=True):
+    global _hooks, SYNC
     _hooks = (read_line, pause, post)
+    SYNC = bool(sync)
 
     def _input(prompt=""):
         prompt = str(prompt)
         sys.stdout.write(prompt); sys.stdout.flush()
+        if _INPUTS:
+            return _INPUTS.pop(0)
+        if not SYNC:
+            raise NeedInput(prompt)
         s = read_line(prompt)
         if s is None:
             raise KeyboardInterrupt("Entrada cancelada")
@@ -234,10 +245,33 @@ class Debugger:
             return
 
 
+class Recorder(Debugger):
+    """Depurador por grabación (sin SharedArrayBuffer): guarda cada paso para recorrerlo después."""
+    LIMIT = 4000
+
+    def __init__(self):
+        self.steps = []
+
+    def local_trace(self, frame, event, arg):
+        if event == "line":
+            rel = frame.f_code.co_filename[len(PROJ) + 1:]
+            st = self.state(frame, rel)
+            st["depth"] = len(st["stack"])
+            self.steps.append(st)
+            if len(self.steps) >= self.LIMIT:
+                sys.settrace(None)
+                raise RuntimeError(f"Depuración detenida: se alcanzó el límite de {self.LIMIT} pasos (¿bucle infinito?)")
+        return self.local_trace
+
+
 # ---------------- ejecución ----------------
-def run(files_json, entry, debug=False, bps_json="[]"):
+def run(files_json, entry, debug=False, bps_json="[]", inputs_json="[]", seed=None, record=False):
     global REPL_NS, LAST_ERROR
     write_project(files_json)
+    _INPUTS[:] = json.loads(inputs_json)
+    if seed is not None:
+        import random
+        random.seed(seed)
     path = os.path.join(PROJ, entry)
     d = os.path.dirname(path)
     sys.path[:] = [x for x in sys.path if not (x.startswith(PROJ + "/"))]
@@ -253,7 +287,10 @@ def run(files_json, entry, debug=False, bps_json="[]"):
         with open(path, encoding="utf-8") as f:
             src = f.read()
         code = compile(src, path, "exec")
-        if debug:
+        if record:
+            dbg = Recorder()
+            sys.settrace(dbg.global_trace)
+        elif debug:
             dbg = Debugger(json.loads(bps_json))
             dbg.mode = "continue" if dbg.bps else "step"
             sys.settrace(dbg.global_trace)
@@ -261,6 +298,9 @@ def run(files_json, entry, debug=False, bps_json="[]"):
             exec(code, ns)
         finally:
             sys.settrace(None)
+    except NeedInput as e:
+        sys.stdout.flush()
+        return json.dumps({"need_input": True, "prompt": str(e)})
     except SystemExit as e:
         if e.code not in (None, 0):
             sys.stderr.write(f"SystemExit: {e.code}\n")
@@ -272,8 +312,10 @@ def run(files_json, entry, debug=False, bps_json="[]"):
         except Exception:
             pass
     LAST_ERROR = err
-    return json.dumps({"ok": err is None, "error": err, "time": time.perf_counter() - t0,
-                       "vars": describe(ns)})
+    res = {"ok": err is None, "error": err, "time": time.perf_counter() - t0, "vars": describe(ns)}
+    if record and dbg is not None:
+        res["trace"] = dbg.steps
+    return json.dumps(res)
 
 
 def repl(src):
@@ -289,6 +331,9 @@ def repl(src):
         exec(code, REPL_NS)
     except SystemExit:
         pass
+    except NeedInput:
+        sys.stdout.write("\n")
+        err = {"type": "RuntimeError", "msg": "", "text": "input() en la consola interactiva no está disponible en este modo; úsalo dentro de un archivo .py\n", "frames": [], "hint": ""}
     except BaseException as e:
         err = format_error(e)
     sys.stdout.flush()

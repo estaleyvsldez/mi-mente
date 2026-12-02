@@ -4,7 +4,7 @@ import { loadPyodide } from "../vendor/pyodide/pyodide.mjs";
 const BASE = new URL("../vendor/pyodide/", import.meta.url).href;
 let py, rt, ctl, data, irq, LOCK = {};
 const dec = new TextDecoder(), enc = new TextEncoder();
-let outBuf = "", errBuf = "", lastFlush = 0;
+let outBuf = "", errBuf = "", lastFlush = 0, skipLeft = 0, outTotal = 0;
 
 function flush() {
   if (outBuf) { postMessage({ t: "out", s: outBuf }); outBuf = ""; }
@@ -12,8 +12,12 @@ function flush() {
   lastFlush = Date.now();
 }
 function emit(kind, bytes) {
-  const s = dec.decode(bytes, { stream: true });
-  if (kind === "out") outBuf += s; else errBuf += s;
+  let s = dec.decode(bytes, { stream: true });
+  if (kind === "out") {
+    outTotal += s.length;
+    if (skipLeft > 0) { const k = Math.min(skipLeft, s.length); skipLeft -= k; s = s.slice(k); }
+    outBuf += s;
+  } else errBuf += s;
   if (outBuf.length + errBuf.length > 8192 || Date.now() - lastFlush > 60) flush();
   return bytes.length;
 }
@@ -50,7 +54,7 @@ async function init(msg) {
   py.FS.writeFile("/home/pyodide/stanley.py", src);
   py.runPython("import sys; sys.path.insert(0, '/home/pyodide')");
   rt = py.pyimport("stanley");
-  rt.setup(readLine, pause, (s) => postMessage({ t: "post", d: JSON.parse(s) }));
+  rt.setup(readLine, pause, (s) => postMessage({ t: "post", d: JSON.parse(s) }), !!ctl);
   // reinstalar paquetes del usuario (desde caché offline si existe)
   for (const p of msg.packages || []) {
     try { await installPkg(p, true); } catch (e) { postMessage({ t: "err", s: `[PKG] No se pudo cargar ${p}: ${e.message}\n` }); }
@@ -73,9 +77,10 @@ const ops = {
     const code = Object.entries(m.files).filter(([k]) => k.endsWith(".py")).map(([, v]) => v).join("\n");
     try { await py.loadPackagesFromImports(code, { messageCallback: (s) => postMessage({ t: "sys", s: s + "\n" }) }); } catch (e) { postMessage({ t: "sys", s: "[PKG] " + e.message + "\n" }); }
     if (irq) irq[0] = 0;
-    const res = rt.run(JSON.stringify(m.files), m.entry, !!m.debug, JSON.stringify(m.bps || []));
-    flush();
-    return { res: JSON.parse(res), files: JSON.parse(rt.snapshot()) };
+    skipLeft = m.skip || 0; outTotal = 0;
+    const res = rt.run(JSON.stringify(m.files), m.entry, !!m.debug, JSON.stringify(m.bps || []), JSON.stringify(m.inputs || []), m.seed ?? null, !!m.record);
+    flush(); skipLeft = 0;
+    return { res: JSON.parse(res), files: JSON.parse(rt.snapshot()), outTotal };
   },
   async repl(m) {
     if (irq) irq[0] = 0;

@@ -1,9 +1,11 @@
 // Service worker: modo offline + aislamiento de origen (COOP/COEP) para SharedArrayBuffer.
-const V = "stanley-v1";
+const V = "stanley-v2";
 const PKG = "stanley-pkgs";
 const CDN = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 const VENDOR = ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json",
-  "micropip-0.11.1-py3-none-any.whl", "packaging-26.1-py3-none-any.whl", "jedi-0.19.2-py2.py3-none-any.whl", "parso-0.8.6-py2.py3-none-any.whl"];
+  "micropip-0.11.1-py3-none-any.whl", "packaging-26.1-py3-none-any.whl", "jedi-0.19.2-py2.py3-none-any.whl", "parso-0.8.6-py2.py3-none-any.whl",
+  "numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl", "pandas-3.0.2-cp314-cp314-pyemscripten_2026_0_wasm32.whl",
+  "python_dateutil-2.9.0.post0-py2.py3-none-any.whl", "pytz-2026.1.post1-py2.py3-none-any.whl", "six-1.17.0-py2.py3-none-any.whl"];
 const CORE = ["./", "index.html", "styles.css", "dist/app.js", "src/worker.js", "src/stanley.py", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png", "icons/icon-180.png", ...VENDOR.map((f) => "vendor/pyodide/" + f)];
 
