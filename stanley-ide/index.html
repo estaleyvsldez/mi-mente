@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Stanley IDE">
+<meta name="theme-color" content="#0d1117">
+<title>STANLEY PYTHON IDE</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <button class="ib" id="btnSide" title="Panel lateral">☰</button>
+    <div id="brand"><b>STANLEY</b><span>PYTHON IDE</span></div>
+    <div id="projName" title="Proyecto"></div>
+    <div class="grow"></div>
+    <span id="pyStatus" class="pill">cargando…</span>
+    <button class="tb run" id="btnRun" title="Ejecutar (Ctrl+Enter)">▶<span> RUN</span></button>
+    <button class="tb dbg" id="btnDebug" title="Depurar">🐞<span> DEBUG</span></button>
+    <button class="tb stop" id="btnStop" title="Detener" disabled>■<span> STOP</span></button>
+  </header>
+  <div id="main">
+    <nav id="activity">
+      <button data-view="files" title="Explorador">📁</button>
+      <button data-view="search" title="Buscar en archivos">🔍</button>
+      <button data-view="learn" title="Aprender Python">🎓</button>
+      <button data-view="pkg" title="Paquetes">📦</button>
+      <button data-view="projects" title="Proyectos">🗂</button>
+      <button data-view="tools" title="Herramientas">🧰</button>
+      <button data-view="settings" title="Ajustes">⚙</button>
+    </nav>
+    <aside id="side"><div id="sideHead"><span id="sideTitle"></span><div id="sideActions"></div></div><div id="sideBody"></div></aside>
+    <section id="work">
+      <div id="editorPane">
+        <div id="tabs"></div>
+        <div id="editorBar">
+          <span id="crumb"></span><div class="grow"></div>
+          <button class="sb" id="btnCheck" hidden>✔ Comprobar</button>
+          <button class="sb" id="btnHint" hidden>💡 Pista</button>
+          <button class="sb" id="btnFind" title="Buscar y reemplazar">⌕</button>
+          <button class="sb" id="btnFontDn">A−</button><button class="sb" id="btnFontUp">A+</button>
+        </div>
+        <div id="editor"></div>
+        <div id="welcome" hidden></div>
+        <div id="keys"></div>
+      </div>
+      <div id="splitter"></div>
+      <div id="panel">
+        <div id="panelTabs">
+          <button data-p="console" class="on">CONSOLA</button>
+          <button data-p="debug">DEPURADOR</button>
+          <button data-p="vars">VARIABLES</button>
+          <button data-p="problems">PROBLEMAS <i id="probCount"></i></button>
+          <div class="grow"></div>
+          <button class="ib" id="btnClear" title="Limpiar">⌫</button>
+          <button class="ib" id="btnCopy" title="Copiar salida">⧉</button>
+          <button class="ib" id="btnReset" title="Reiniciar intérprete">⟲</button>
+          <button class="ib" id="btnMax" title="Maximizar panel">⤢</button>
+        </div>
+        <div id="pConsole" class="pbody on">
+          <div id="out" tabindex="0"></div>
+          <div id="inRow"><span id="inPrompt">&gt;&gt;&gt;</span><input id="inp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Python interactivo / calculadora"><button class="ib" id="hUp">↑</button><button class="ib" id="hDn">↓</button><button class="ib" id="btnSend">⏎</button></div>
+        </div>
+        <div id="pDebug" class="pbody"></div>
+        <div id="pVars" class="pbody"></div>
+        <div id="pProblems" class="pbody"></div>
+      </div>
+    </section>
+  </div>
+</div>
+<div id="modal" hidden><div class="mbox"><h3 id="mTitle"></h3><div id="mBody"></div><div class="mbtns" id="mBtns"></div></div></div>
+<div id="toast"></div>
+<input type="file" id="fileIn" accept=".zip,application/zip" hidden>
+<script type="module" src="dist/app.js"></script>
+</body>
+</html>
