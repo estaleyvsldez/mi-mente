@@ -104,6 +104,24 @@ start http://127.0.0.1:8765/api/docs   # documentación interactiva en el navega
 
 La base de datos se crea sola en `%UserProfile%\.stanley\stanley-backend.db`. El backend solo escucha en `127.0.0.1`: no es accesible desde otros equipos. Detalles en [API_DOCUMENTATION.md](API_DOCUMENTATION.md) y [DATABASE.md](DATABASE.md).
 
+## 5 bis. Usar STANLEY desde el navegador o el móvil (GitHub Codespaces)
+
+Sin instalar nada en tu equipo: GitHub crea un ordenador en la nube con STANLEY instalado
+(incluido ffmpeg) y lo arranca solo.
+
+1. En github.com, abre el repositorio → botón **Code** → pestaña **Codespaces**.
+2. En «…» → **New with options**, elige la rama `claude/stanley-ia-diagnostico-arquitectura-hxb7ms`
+   y crea el Codespace. La primera vez tarda unos minutos (instala dependencias y ffmpeg).
+3. Pestaña **PUERTOS** (Ports) → puerto **8765 (STANLEY)** → abrir en el navegador, y entra en
+   `/acceso` para crear tu usuario propietario.
+
+- El enlace es **privado**: solo funciona con tu sesión de GitHub. **No cambies su visibilidad a
+  pública**: STANLEY puede ejecutar órdenes en la máquina donde corre.
+- Si el servidor no está en marcha: `bash stanley-ia/scripts/codespace-start.sh` en el terminal.
+- Los Codespaces consumen horas de tu cuenta de GitHub (la cuota gratuita mensual es limitada) y
+  se detienen solos tras un rato sin uso. Al volver a abrirlo, STANLEY arranca de nuevo con tus
+  datos.
+
 ## 6. Ajustes recomendados para el Dell (no se aplican automáticamente)
 
 - **Calor:**

@@ -1,0 +1,18 @@
+{
+  // STANLEY IA en GitHub Codespaces: abrir la app completa desde el navegador (también el móvil).
+  // Al crear el Codespace se instala todo; al arrancar, el servidor se inicia solo en el puerto
+  // 8765. El enlace del puerto es PRIVADO (solo tu cuenta de GitHub): no lo hagas público,
+  // porque STANLEY puede ejecutar órdenes en la máquina donde corre.
+  "name": "STANLEY IA",
+  "image": "mcr.microsoft.com/devcontainers/python:3.13",
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core && cd stanley-ia && bash scripts/setup-dev.sh --skip-hooks",
+  "postStartCommand": "bash stanley-ia/scripts/codespace-start.sh",
+  "forwardPorts": [8765],
+  "portsAttributes": {
+    "8765": { "label": "STANLEY", "onAutoForward": "openBrowser" }
+  },
+  "customizations": {
+    "codespaces": { "openFiles": ["stanley-ia/README.md"] },
+    "vscode": { "extensions": ["ms-python.python", "charliermarsh.ruff"] }
+  }
+}
