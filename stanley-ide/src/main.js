@@ -353,7 +353,7 @@ const extensions = (path) => [
   ]),
   EditorView.updateListener.of((u) => { if (u.docChanged) onDocChange(); }),
   EditorView.contentAttributes.of({ autocapitalize: "off", autocorrect: "off", spellcheck: "false" }),
-  EditorView.scrollMargins.of(() => (TOUCH && !realKb && document.body.classList.contains("kb")) ? { bottom: Math.round(innerHeight * 0.5) } : null),
+  EditorView.scrollMargins.of(() => (TOUCH && !realKb && view?.hasFocus) ? { bottom: Math.round(innerHeight * 0.5) } : null),
 ];
 let view;
 function makeState(path, text) {
@@ -958,7 +958,7 @@ function fitViewport() {
   const inEditor = !!ae?.closest?.(".cm-editor"), inConsole = ae?.id === "inp" || (ae?.tagName === "INPUT" && !!ae.closest("#pDebug"));
   const root = document.documentElement.style;
   root.setProperty("--vh", H + "px"); root.setProperty("--vtop", (vv ? vv.offsetTop : 0) + "px");
-  const kb = inEditor && (realKb || TOUCH);
+  const kb = inEditor && realKb; // solo con teclado confirmado: nunca se ocultan RUN ni la consola por error
   document.body.classList.toggle("kb", kb);
   document.body.classList.toggle("kbkeys", kb && S.settings.keys);
   document.body.classList.toggle("conkb", inConsole && (realKb || (TOUCH && ae.id === "inp")));
