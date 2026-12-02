@@ -1,0 +1,96 @@
+[
+  {
+    "paso": "Catálogo de proveedores",
+    "resultado": {
+      "file": "available",
+      "yahoo": "available",
+      "dukascopy": "available",
+      "ninjatrader": "pending",
+      "ibkr": "pending",
+      "level2": "pending",
+      "fred": "pending"
+    }
+  },
+  {
+    "paso": "Yahoo SPY 1d (descarga real)",
+    "resultado": {
+      "rows": 127,
+      "timeframe": "1d",
+      "start": "2026-06-01T13:30:00+00:00",
+      "end": "2026-11-30T14:30:00+00:00",
+      "source": "Yahoo Finance (API de gráficos v8)",
+      "origin": "provider",
+      "freshness": "delayed",
+      "synthetic": false,
+      "file_name": "yahoo:SPY 1d 2026-06-01 00:00→2026-12-01 00:00 UTC",
+      "calidad": 100,
+      "rechazadas": {},
+      "notas": [
+        "Datos retrasados de Yahoo Finance (API no oficial; uso personal). Precios tal como los publica Yahoo (pueden estar ajustados por splits); sin ajuste por dividendos",
+        "Mercado: NYSEArca (America/New_York)"
+      ]
+    }
+  },
+  {
+    "paso": "Yahoo EURUSD=X 1h (descarga real)",
+    "resultado": {
+      "rows": 125,
+      "start": "2026-11-25T00:00:00+00:00",
+      "end": "2026-12-02T05:00:00+00:00",
+      "freshness": "delayed",
+      "calidad": 98,
+      "rechazadas": {
+        "barra en formación": 2,
+        "barra vacía en la fuente": 1
+      },
+      "volumen_cero": 125
+    }
+  },
+  {
+    "paso": "Dukascopy EURUSD ticks (descarga real)",
+    "resultado": {
+      "rows": 16185,
+      "start": "2024-06-03T12:00:00.051000+00:00",
+      "end": "2024-06-03T14:59:59.939000+00:00",
+      "source": "Dukascopy (datafeed histórico)",
+      "freshness": "historical",
+      "calidad": 100,
+      "notas": [
+        "Lado agresor observado en 0 de 16185 ticks; el resto solo admite clasificación inferida",
+        "Cotizaciones bid/ask, NO operaciones: precio = punto medio y tamaño 1 por convención; el volumen de Dukascopy es liquidez ofrecida. El order flow (delta, agresión) sobre estos datos no mide operaciones reales",
+        "Escala de precio: 1/100000 (puntos → precio)"
+      ]
+    }
+  },
+  {
+    "paso": "Análisis de mercado de SPY (datos reales)",
+    "resultado": {
+      "http": 200,
+      "resumen": "{\"dataset\": {\"id\": \"f01b5371-18b2-4472-911d-9cf0dd77a785\", \"instrument_id\": \"614b6875-1e6d-4765-ad4d-2e242482c3b3\", \"symbol\": \"SPY\", \"kind\": \"bars\", \"timeframe\": \"1d\", \"source\": \"Yahoo Finance (API de gráficos v8)\", \"origin\": \"provider\", \"file_name\": \"yahoo:SPY 1d 2026-06-01 00:00→2026-12-01 00:00 UTC\", \"sha256\": \"68d5a80f443f1e5af8beea8c051ba040566b9d0870139085c260d4c35ecb5564\", \"source_timezone\""
+    }
+  },
+  {
+    "paso": "Misma descarga otra vez",
+    "resultado": {
+      "http": 409,
+      "mensaje": "Esos datos ya están (conjunto f01b5371-18b2-4472-911d-9cf0dd77a785): misma descarga, mismos datos"
+    }
+  },
+  {
+    "paso": "Símbolo inexistente",
+    "resultado": {
+      "http": 422,
+      "mensaje": "Yahoo: No data found, symbol may be delisted"
+    }
+  },
+  {
+    "paso": "Rol lector descarga",
+    "resultado": {
+      "http": 403
+    }
+  },
+  {
+    "paso": "Errores de consola",
+    "resultado": []
+  }
+]

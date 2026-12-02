@@ -1,5 +1,27 @@
 # Registro de cambios
 
+## [0.14.1] — 2026-12-02 · QUANT: datos reales de Yahoo Finance y Dukascopy
+
+Pendiente del Bloque 14, hecho con la autorización del usuario para acceder a esos hosts.
+
+### Añadido
+- **`stanley.quant.feeds`:** descarga real por red, validada igual que un archivo importado:
+  - **Yahoo Finance** (barras 1m-1h y 1d, retrasadas): descarta la barra en formación y las barras vacías de la fuente, con su motivo; muestra los errores de Yahoo tal cual;
+  - **Dukascopy** (ticks FX históricos): decodifica los `.bi5`; escala verificada con datos reales (EURUSD contrastado con Yahoo; USDJPY); advierte de que son cotizaciones, no operaciones.
+- **API:** `POST /api/v1/quant/data/fetch` (WRITE; solo personas). 409 si los datos ya están; 502 si el proveedor no responde.
+- **Interfaz:** formulario «Descargar datos reales de un proveedor» en Market Data.
+- **Pruebas:** 16 sin red (respuestas reales grabadas en `tests/quant/fixtures/`) + 1 en vivo opcional (`STANLEY_LIVE_NET=1`) + 1 de la API.
+- **Demostración real:** `bloque-14/demo14-datos-reales.py` (servidor y Chromium reales, descargas reales).
+
+### Cambiado
+- Catálogo: Yahoo Finance y Dukascopy pasan de «pendiente» a «operativo».
+- `/quant/status`: los datos son «históricos o retrasados» (antes «históricos»).
+
+### Corregido durante el trabajo
+- **Escala de Dukascopy:** cualquier símbolo de 6 letras se trataba como divisa; «XAUUSD» (oro) habría salido 100 veces más barato. Ahora solo los pares de dos monedas ISO; el resto exige `price_scale`.
+- **Duplicados:** la huella se calculaba sobre la respuesta de Yahoo, que cambia su cabecera en cada llamada; la misma descarga se guardaba dos veces (visto en la demostración real). Ahora es la huella de los datos validados.
+- **Interfaz (también afectaba a la importación de CSV del Bloque 14):** la tabla de conjuntos no se actualizaba tras importar o descargar.
+
 ## [0.14.0] — 2026-12-02 · Bloque 15: STANLEY MEDIA
 
 ### Añadido

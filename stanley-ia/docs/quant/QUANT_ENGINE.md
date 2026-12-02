@@ -10,10 +10,11 @@ Laboratorio de investigación cuantitativa integrado en STANLEY:
 Interfaz: `/quant` (dentro de la interfaz existente). API: `/api/v1/quant`. Paquete:
 `stanley.quant`.
 
-> **Estado real (2026-12-01).**
-> - **Datos:** no hay ningún proveedor de datos conectado. Los datos entran **importando
->   archivos** (exportaciones de NinjaTrader, MetaTrader, brokers o proveedores) y nunca se
->   presentan como tiempo real.
+> **Estado real (2026-12-02).**
+> - **Datos:** entran **importando archivos** (exportaciones de NinjaTrader, MetaTrader, brokers
+>   o proveedores) o **descargándolos por red** de Yahoo Finance (barras, retrasadas) y
+>   Dukascopy (ticks FX históricos), con acceso verificado en vivo. Nada se presenta como
+>   tiempo real: no hay ningún proveedor en tiempo real conectado.
 > - **Ejecución real:** está **deshabilitada**; solo existe el simulador.
 > - **Canales de alerta:** Telegram, Discord y email están pendientes.
 > - **IA:** sin un modelo conectado al MODEL ROUTER, las interpretaciones son automáticas
@@ -23,7 +24,7 @@ Interfaz: `/quant` (dentro de la interfaz existente). API: `/api/v1/quant`. Paqu
 
 | Regla | Cómo se cumple |
 | --- | --- |
-| No inventar datos de mercado | Solo hay datos importados o sintéticos. Los sintéticos se marcan en el conjunto, en cada resultado y en la interfaz («DATOS SINTÉTICOS…»). |
+| No inventar datos de mercado | Solo hay datos importados, descargados de un proveedor (con su procedencia) o sintéticos. Los sintéticos se marcan en el conjunto, en cada resultado y en la interfaz («DATOS SINTÉTICOS…»). |
 | No presentar datos retrasados como tiempo real | La frescura de un conjunto solo puede ser `historical` o `delayed`; el almacén rechaza `realtime`. `/quant/status` lo dice. |
 | Cálculos verificables | Indicadores y estadística en Python puro, documentados y probados con valores publicados o a mano (§6). |
 | Observación frente a inferencia | El lado agresor indica su origen (observado, regla de cotización o regla del tick). La absorción se etiqueta como inferencia. DOM, profundidad e iceberg aparecen como **no disponibles**. |
@@ -108,6 +109,25 @@ Interfaz: `/quant` (dentro de la interfaz existente). API: `/api/v1/quant`. Paqu
 - **Fechas `dd/mm/aaaa` o `mm/dd/aaaa`:** si son ambiguas se rechazan; indica `date_order=dmy`
   o `mdy`.
 
+### 4.1 Descarga de proveedores por red (`feeds.py`)
+
+Cada respuesta se convierte a CSV y pasa por la **misma validación** que un archivo
+(`parse_bars`/`parse_ticks`). El conjunto guarda `origin=provider`, la fuente, la petición
+(`file_name`, p. ej. `yahoo:SPY 1d 2026-06-01 00:00→2026-12-01 00:00 UTC`) y una huella de los
+**datos validados**: la misma descarga no se guarda dos veces (409), aunque el proveedor cambie
+la cabecera de su respuesta. Transporte: el del MODEL ROUTER (biblioteca estándar, ≤ 8 MB por
+respuesta), con 3 intentos ante cortes, 429 y 5xx. Solo personas (los actores IA reciben 403).
+
+| | Yahoo Finance | Dukascopy |
+| --- | --- | --- |
+| Host | `query1.finance.yahoo.com` (`v8/finance/chart`) | `datafeed.dukascopy.com` |
+| Datos | Barras 1m, 2m, 5m, 15m, 30m, 1h y 1d: acciones, ETF, índices (`^GSPC`), futuros (`ES=F`), divisas (`EURUSD=X`) | Ticks de cotización bid/ask por hora (`.bi5`: LZMA, registros de 20 bytes) |
+| Frescura | `delayed` (el retraso depende del mercado) | `historical` |
+| Límites | Los fija Yahoo (p. ej. 1m: últimos 30 días); su mensaje se muestra tal cual | 72 horas por descarga (una petición por hora); solo horas cerradas |
+| Rechazos con motivo | Barra en formación (aún abierta), barra vacía en la fuente (`null`) | Horas sin ticks (fin de semana) se cuentan en el informe |
+| Advertencias | API no oficial, uso personal. Divisas sin volumen (0). Precios tal como los publica Yahoo; sin ajuste por dividendos | Son **cotizaciones, no operaciones**: precio = punto medio, tamaño 1 por convención; el order flow no mide agresión real |
+| Escala de precio | — | Divisas: 1/100 000 (EURUSD, contrastado con el rango diario de Yahoo) y 1/1 000 con JPY (USDJPY verificado). Metales, índices y demás: `price_scale` obligatorio (no se adivina) |
+
 ## 5. Investigación (Research Lab): los 9 pasos
 
 1. **Hipótesis:** título, pregunta y sentido esperado.
@@ -185,6 +205,7 @@ Interfaz: `/quant` (dentro de la interfaz existente). API: `/api/v1/quant`. Paqu
   - la importación por ruta pasa por el COMPUTER ENGINE.
 - **Auditoría (`AuditLog`):**
   - importación de barras, ticks, opciones y calendario macro (`quant.import`, `quant.macro.import`);
+  - descargas de proveedores (`quant.fetch`, con la petición y las filas);
   - borrado de conjuntos;
   - backtests, walk-forward y estudios (`quant.<tipo>`);
   - órdenes ejecutadas, rechazadas y en modo real rechazadas;
@@ -194,10 +215,10 @@ Interfaz: `/quant` (dentro de la interfaz existente). API: `/api/v1/quant`. Paqu
 ## 9. Limitaciones conocidas
 
 - **Proveedores de datos:**
-  - no hay ningún proveedor conectado;
-  - Yahoo Finance y Dukascopy están en la lista de hosts permitidos del entorno de desarrollo,
-    pero su acceso no se ha verificado en esta sesión, así que sus adaptadores no se han
-    construido;
+  - Yahoo Finance: API no oficial; puede cambiar o limitar el acceso sin aviso. Retrasada;
+  - Dukascopy: su servidor corta conexiones de forma intermitente desde algunas redes (visto en
+    esta sesión: unas peticiones funcionan y otras no durante minutos). STANLEY reintenta 3 veces
+    y, si no responde, lo dice (502) sin guardar nada;
   - NinjaTrader, IBKR, nivel 2 y FRED necesitan cuenta, software local o claves.
 - **Datos sintéticos:** son continuos (24 h, sin fines de semana). Sirven para probar el motor,
   no para estudiar mercados.

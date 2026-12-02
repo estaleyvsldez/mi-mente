@@ -259,11 +259,12 @@ Interfaz web: `GET /desarrollo`. CORE: herramienta `dev.request`, del contrato a
 
 ## 15. STANLEY QUANT (`/api/v1/quant`)
 
-47 endpoints:
+48 endpoints:
 - **estado real:** `status` (tiempo real: no; ejecución real: deshabilitada; IA), `providers` e `instruments`;
 - **datos:**
   - `POST data/import`: CSV en el cuerpo, con `kind`, `symbol`, `timezone`, `source` y `label` como parámetros;
   - `POST data/import-file`: ruta de una carpeta autorizada por el COMPUTER ENGINE;
+  - `POST data/fetch`: descarga **real** por red, validada como un archivo, con `provider` (`yahoo`: barras 1m-1h y 1d, retrasadas; `dukascopy`: ticks FX históricos, ≤ 72 h), `symbol`, `remote_symbol` opcional (p. ej. `EURUSD=X`), `start`, `end` (UTC), `timeframe` y `price_scale` (Dukascopy, fuera de divisas). La misma descarga → **409**; el proveedor no responde tras 3 intentos → **502**; su mensaje de error (símbolo inexistente, rango no válido) → **422**;
   - `POST data/synthetic`: solo pruebas, marcado;
   - `datasets` (listar y borrar), con `bars`, `overview`, `technical`, `sessions` y `orderflow` por conjunto;
 - **análisis:** `analysis/mtf`, `analysis/correlations`, `analysis/indicator` (lenguaje seguro), `options/{id}`, `macro` y `macro/reaction`;
@@ -279,11 +280,11 @@ Interfaz web: `GET /desarrollo`. CORE: herramienta `dev.request`, del contrato a
 
 Permisos del módulo `quant`:
 - **READ** para consultar y calcular sin guardar;
-- **WRITE** para importar, guardar estrategias, el diario y las reglas;
+- **WRITE** para importar o descargar datos, guardar estrategias, el diario y las reglas;
 - **EXECUTE** para backtests, walk-forward, estudios, órdenes simuladas y evaluar alertas;
 - **ADMIN** para fijar los límites de riesgo.
 
-Solo una persona importa datos o envía órdenes: los actores IA, `core:`, `agent:` y `service:` reciben **403**.
+Solo una persona importa o descarga datos, o envía órdenes: los actores IA, `core:`, `agent:` y `service:` reciben **403**.
 
 Interfaz web: `GET /quant`. CORE: herramienta `quant.request`, del contrato aditivo `QuantLab`, que responde con el estado real del laboratorio. Referencia: [docs/quant/QUANT_ENGINE.md](docs/quant/QUANT_ENGINE.md).
 

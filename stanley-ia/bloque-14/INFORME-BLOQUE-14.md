@@ -294,3 +294,34 @@ CI (GitHub Actions, ejecución 46774340592, commit `c8ac4ae`): **7/7 trabajos en
 - **Cambio de comportamiento fuera de QUANT:** solo en MEMORY, donde un identificador ya no se
   marca como sensible; teléfonos, correos y deudas se siguen detectando, comprobado con pruebas.
 - **Sin dependencias nuevas:** todo en Python puro; la interfaz no usa librerías externas.
+
+---
+
+## Actualización (2026-12-02): datos reales de Yahoo Finance y Dukascopy
+
+Con la autorización del usuario, se verificó el acceso y se construyeron los dos adaptadores
+(versión 0.14.1). Detalle: [docs/quant/QUANT_ENGINE.md §4.1](../docs/quant/QUANT_ENGINE.md).
+
+- **Acceso verificado en vivo:**
+  - Yahoo Finance: estable;
+  - Dukascopy: funciona, pero su servidor corta conexiones de forma intermitente desde esta
+    red. STANLEY reintenta 3 veces y, si no responde, lo dice (502) sin guardar nada.
+- **Demostración real** (`demo14-datos-reales.py`; servidor y Chromium reales, descargas reales
+  desde el formulario; resultados en `demo-datos-reales.json` y `capturas-datos-reales/`):
+  - SPY diario, junio–noviembre de 2026: 127 barras, calidad 100;
+  - EURUSD=X horario: 125 barras; rechazadas con su motivo 2 en formación y 1 vacía en la
+    fuente;
+  - Dukascopy EURUSD, 3-jun-2024 12–15h: 16 185 ticks reales, calidad 100;
+  - repetir la descarga → 409; símbolo inexistente → 422 con el mensaje de Yahoo; rol lector
+    → 403; sin errores de consola.
+- **Verificación de la escala de Dukascopy con datos reales:**
+  - EURUSD (1/100 000): sus ticks caen dentro del rango diario de Yahoo de ese día;
+  - USDJPY (1/1 000): 156,69–156,94;
+  - otros instrumentos exigen la escala explícita: no se adivina.
+- **Errores encontrados y corregidos:**
+  - el oro («XAUUSD») se habría tratado como divisa (precio 100 veces menor);
+  - la misma descarga de Yahoo se guardaba dos veces;
+  - la tabla de conjuntos no se actualizaba tras importar.
+  Cada uno tiene su prueba, que falla sin la corrección.
+- **Sigue pendiente:** NinjaTrader, IBKR, nivel 2 y FRED (cuenta, software o clave); la
+  ejecución real; y los canales de alerta.
