@@ -97,7 +97,7 @@ const ops = {
     try { await py.loadPackagesFromImports(code, { messageCallback: (s) => postMessage({ t: "sys", s: s + "\n" }) }); } catch (e) { postMessage({ t: "sys", s: "[PKG] " + e.message + "\n" }); }
     if (irq) irq[0] = 0;
     skipLeft = m.skip || 0; outTotal = 0;
-    const res = rt.run(JSON.stringify(m.files), m.entry, !!m.debug, JSON.stringify(m.bps || []), JSON.stringify(m.inputs || []), m.seed ?? null, !!m.record);
+    const res = rt.run(JSON.stringify(m.files), m.entry, !!m.debug, JSON.stringify(m.bps || []), JSON.stringify(m.inputs || []), m.seed ?? undefined, !!m.record);
     flush(); skipLeft = 0;
     return { res: JSON.parse(res), files: JSON.parse(rt.snapshot()), outTotal };
   },
