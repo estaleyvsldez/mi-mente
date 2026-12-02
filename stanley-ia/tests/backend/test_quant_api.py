@@ -397,3 +397,65 @@ def test_analysis_endpoints_and_lifecycle(client: TestClient) -> None:
     assert {d["id"] for d in data(client.get(f"{Q}/datasets"))} == {a["id"], ticks["id"]}
     bad = client.post(f"{Q}/strategies", json={"name": "mala", "entry_long": "__import__('os')"})
     assert bad.status_code == 422
+
+
+def test_fetch_from_a_provider_records_provenance_and_respects_permissions(
+    client: TestClient,
+) -> None:
+    """Descarga por la API con un transporte simulado que devuelve la respuesta REAL grabada
+    de Yahoo (SPY diario); la descarga contra el servidor real está en tests/quant (opcional)."""
+    from pathlib import Path
+
+    from stanley.quant.feeds import Feeds
+    from stanley.router.transport import HttpResult, TransportError
+
+    body = (Path(__file__).parents[1] / "quant" / "fixtures" / "yahoo_spy_1d.json").read_bytes()
+    answers: list[Any] = []
+
+    class Transport:
+        def request(self, method: str, url: str, **_: Any) -> HttpResult:
+            item = answers[0] if answers else (200, body)
+            if isinstance(item, Exception):
+                raise item
+            return HttpResult(item[0], {}, item[1], 1.0)
+
+    engine = client.app.state.stanley.modules.get("quant")  # type: ignore[attr-defined]
+    engine.feeds = Feeds(Transport(), sleep=lambda _s: None)
+    request = {
+        "provider": "yahoo",
+        "symbol": "SPY",
+        "start": "2026-11-01T00:00:00Z",
+        "end": "2026-12-01T00:00:00Z",
+        "timeframe": "1d",
+    }
+    viewer = _user(client, "vio", "viewer")
+    assert client.post(f"{Q}/data/fetch", json=request, headers=viewer).status_code == 403
+    assert (
+        client.post(f"{Q}/data/fetch", json=request, headers={"X-Stanley-Actor": "ai"}).status_code
+        == 403
+    )
+
+    created = client.post(f"{Q}/data/fetch", json=request)
+    assert created.status_code == 201, created.text
+    saved = data(created)
+    assert saved["rows"] == 19
+    assert saved["origin"] == "provider"
+    assert saved["freshness"] == "delayed"
+    assert saved["synthetic"] is False
+    assert saved["source"].startswith("Yahoo Finance")
+    assert saved["info"]["exchange_timezone"] == "America/New_York"
+    listed = {d["id"]: d for d in data(client.get(f"{Q}/datasets"))}
+    assert listed[saved["id"]]["file_name"].startswith("yahoo:SPY 1d")
+    # la misma descarga no se guarda dos veces
+    assert client.post(f"{Q}/data/fetch", json=request).status_code == 409
+    # proveedor caído: 502 con el motivo (no es un error del usuario ni de STANLEY)
+    answers.append(TransportError("connection", "No se pudo conectar: reset"))
+    down = client.post(f"{Q}/data/fetch", json=request | {"symbol": "QQQ"})
+    assert down.status_code == 502
+    assert "no respondió tras 3 intentos" in down.text
+    # proveedor sin descarga por red y temporalidad no admitida: 422
+    answers.clear()
+    assert client.post(f"{Q}/data/fetch", json=request | {"provider": "ibkr"}).status_code == 422
+    bad = client.post(f"{Q}/data/fetch", json=request | {"timeframe": "1w"})
+    assert bad.status_code == 422
+    assert "Temporalidad no disponible" in bad.text

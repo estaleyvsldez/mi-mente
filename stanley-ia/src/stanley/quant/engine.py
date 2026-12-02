@@ -56,6 +56,7 @@ from stanley.quant.data import (
     zone,
 )
 from stanley.quant.execution import LIVE_DISABLED, OrderIn, SimulatedBroker, apply_fill
+from stanley.quant.feeds import FeedError, Feeds
 from stanley.quant.instruments import InstrumentSpec, generic, preset
 from stanley.quant.macro import MacroEvent, parse_calendar, reaction, upcoming
 from stanley.quant.memory import QuantMemory
@@ -76,7 +77,7 @@ MAX_UPLOAD = 200 * 1024 * 1024
 class QuantError(Exception):
     def __init__(self, message: str, kind: str = "invalid") -> None:
         super().__init__(message)
-        self.kind = kind  # invalid | not_found | denied | conflict
+        self.kind = kind  # invalid | not_found | denied | conflict | unavailable
 
 
 def code_version() -> str:
@@ -96,9 +97,11 @@ class QuantEngine:
         memory: MemoryEngine | None = None,
         router: ModelRouter | None = None,
         audit: AuditLog | None = None,
+        feeds: Feeds | None = None,
     ) -> None:
         self.db = db
         self.store = QuantStore(db)
+        self.feeds = feeds or Feeds()
         self.home = home
         self.audit = audit
         self._memory_engine = memory
@@ -212,6 +215,74 @@ class QuantEngine:
         )
         self.evaluate_alerts(dataset_id=saved["id"])
         return saved | {"quality": quality.as_dict()}
+
+    def fetch_market_data(
+        self,
+        *,
+        provider: str,
+        symbol: str,
+        start: datetime,
+        end: datetime,
+        actor: str,
+        remote_symbol: str | None = None,
+        timeframe: str = "1d",
+        asset_class: str | None = None,
+        price_scale: float | None = None,
+    ) -> dict[str, Any]:
+        """Descarga REAL de un proveedor por red, validada como un archivo importado.
+
+        ``symbol``: el instrumento en STANLEY (p. ej. EURUSD); ``remote_symbol``: el del
+        proveedor si difiere (p. ej. ``EURUSD=X`` en Yahoo). Persona humana obligatoria.
+        """
+        self._human(actor)
+        remote = (remote_symbol or symbol).strip()
+        try:
+            if provider == "yahoo":
+                got = self.feeds.yahoo_bars(remote, start=start, end=end, timeframe=timeframe)
+            elif provider == "dukascopy":
+                got = self.feeds.dukascopy_ticks(
+                    remote, start=start, end=end, price_scale=price_scale
+                )
+            else:
+                raise QuantError(f"Proveedor sin descarga por red: {provider} (yahoo, dukascopy)")
+            saved = self.store.save_dataset(
+                spec=self._spec(symbol.upper(), asset_class),
+                kind=got.kind,
+                items=got.items,
+                quality=got.quality.as_dict(),
+                meta={
+                    "timeframe": got.quality.timeframe if got.kind == "bars" else "",
+                    "source": got.source,
+                    "origin": "provider",
+                    "file_name": got.request[:300],
+                    "sha256": got.sha256,
+                    "source_timezone": "UTC",
+                    "freshness": got.freshness,
+                    "synthetic": False,
+                    "imported_by": actor,
+                },
+            )
+        except FeedError as exc:
+            raise QuantError(
+                str(exc), "unavailable" if "no respondió" in str(exc) else "invalid"
+            ) from exc
+        except DataError as exc:
+            if "ya está importado" in str(exc):
+                message = str(exc).replace("Ese archivo ya está importado", "Esos datos ya están")
+                raise QuantError(f"{message}: misma descarga, mismos datos", "conflict") from exc
+            raise QuantError(str(exc)) from exc
+        self._audit(
+            "quant.fetch",
+            actor,
+            {
+                "dataset": saved["id"],
+                "provider": provider,
+                "request": got.request,
+                "rows": saved["rows"],
+            },
+        )
+        self.evaluate_alerts(dataset_id=saved["id"])
+        return saved | {"quality": got.quality.as_dict(), "provider": provider, "info": got.info}
 
     def create_synthetic(
         self,
@@ -1235,7 +1306,8 @@ class QuantEngine:
             "providers": catalog(),
             "realtime": False,
             "realtime_note": (
-                "Ningún proveedor en tiempo real conectado: todos los datos son históricos"
+                "Ningún proveedor en tiempo real conectado: los datos son históricos o retrasados "
+                "(Yahoo Finance publica con retraso)"
             ),
             "execution": {"simulation": "operativa", "live": LIVE_DISABLED},
             "ai_researcher": "disponible"

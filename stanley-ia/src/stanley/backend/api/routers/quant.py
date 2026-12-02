@@ -14,6 +14,7 @@ ruta. Las rutas solo se aceptan dentro de las raíces autorizadas del COMPUTER E
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Request
@@ -43,7 +44,15 @@ class ForbiddenError(BackendError):
     http_status = 403
 
 
+class ProviderUnavailableError(BackendError):
+    """El proveedor de datos externo no respondió (no es un fallo de STANLEY)."""
+
+    code = "provider_unavailable"
+    http_status = 502
+
+
 _ERRORS: dict[str, type[BackendError]] = {
+    "unavailable": ProviderUnavailableError,
     "not_found": NotFoundError,
     "denied": ForbiddenError,
     "conflict": ConflictError,
@@ -196,6 +205,26 @@ async def import_body(
         fields = ", ".join(str(e["loc"][0]) for e in exc.errors())
         raise DomainValidationError(f"Parámetros de importación no válidos: {fields}") from exc
     return ok(request, _import(_q(state), raw, spec, actor, file_name))
+
+
+class FetchIn(InputModel):
+    provider: str = Field(pattern=r"^(yahoo|dukascopy)$")
+    symbol: str = Field(min_length=1, max_length=40)
+    remote_symbol: str | None = Field(default=None, max_length=40)
+    start: datetime
+    end: datetime
+    timeframe: str = Field(default="1d", max_length=10)
+    asset_class: str | None = Field(default=None, max_length=20)
+    price_scale: float | None = Field(default=None, gt=0, le=1e9)
+
+
+@router.post(
+    "/data/fetch",
+    status_code=201,
+    summary="Descargar datos reales de un proveedor (Yahoo Finance: barras; Dukascopy: ticks)",
+)
+def fetch(body: FetchIn, request: Request, state: State, actor: Actor) -> Data:
+    return ok(request, _call(_q(state).fetch_market_data, actor=actor, **body.model_dump()))
 
 
 @router.post(

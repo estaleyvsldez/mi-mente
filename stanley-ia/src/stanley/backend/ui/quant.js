@@ -161,6 +161,10 @@ VIEWS.overview = async (box) => {
 
 VIEWS.data = async (box) => {
   const [providers, status] = await Promise.all([api("/quant/providers"), api("/quant/status")]);
+  // la tabla se vuelve a dibujar tras importar o descargar (antes se quedaba con la lista inicial)
+  const datasetsBox = el("div");
+  const showDatasets = () => fill(datasetsBox, table(["Símbolo", "Tipo", "Temp.", "Filas", "Desde", "Hasta", "Fuente", "Frescura", "Calidad", "Sintético"], ui.datasets.map((d) => [d.symbol || "—", d.kind, d.timeframe, d.rows, date(d.start), date(d.end), d.source, d.freshness, d.quality && d.quality.score, d.synthetic ? "SÍ" : "no"])));
+  showDatasets();
   const file = el("input", { type: "file", accept: ".csv,.txt" });
   const localPath = el("input", { name: "path", placeholder: "C:\\datos\\ES_1m.csv o ~/datos/ES_1m.csv" });
   const form = el("form", { class: "form inline-grid" },
@@ -193,6 +197,31 @@ VIEWS.data = async (box) => {
     if (!res) return;
     fill(report, el("h3", {}, "Informe de calidad"), el("pre", { class: "logs" }, JSON.stringify(res.quality || res, null, 2)));
     await loadDatasets();
+    showDatasets();
+  });
+  const fetchForm = el("form", { class: "form inline-grid" },
+    el("label", {}, "Proveedor", el("select", { name: "provider" },
+      el("option", { value: "yahoo" }, "Yahoo Finance · barras (retrasadas)"),
+      el("option", { value: "dukascopy" }, "Dukascopy · ticks FX (histórico)"))),
+    el("label", {}, "Símbolo en STANLEY", el("input", { name: "symbol", required: true, placeholder: "SPY, ES, EURUSD…" })),
+    el("label", {}, "Símbolo del proveedor (si difiere)", el("input", { name: "remote_symbol", placeholder: "Yahoo: ES=F, EURUSD=X, ^GSPC" })),
+    el("label", {}, "Desde (UTC)", el("input", { name: "start", type: "datetime-local", required: true })),
+    el("label", {}, "Hasta (UTC)", el("input", { name: "end", type: "datetime-local", required: true })),
+    el("label", {}, "Temporalidad (Yahoo)", el("select", { name: "timeframe" }, ["1d", "1h", "30m", "15m", "5m", "2m", "1m"].map((k) => el("option", { value: k }, k)))),
+    el("label", {}, "Escala de precio (Dukascopy, solo si no es una divisa)", el("input", { name: "price_scale", type: "number", min: 1, placeholder: "p. ej. 1000" })),
+    el("button", { class: "primary", type: "submit" }, "Descargar y validar"));
+  const fetchReport = el("div");
+  fetchForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(fetchForm);
+    const body = { provider: f.get("provider"), symbol: f.get("symbol"), start: `${f.get("start")}:00Z`, end: `${f.get("end")}:00Z`, timeframe: f.get("timeframe") };
+    if (f.get("remote_symbol")) body.remote_symbol = f.get("remote_symbol");
+    if (f.get("price_scale")) body.price_scale = Number(f.get("price_scale"));
+    const res = await guarded(() => send("POST", "/quant/data/fetch", body), "Descargando del proveedor…");
+    if (!res) return;
+    fill(fetchReport, el("h3", {}, `Descargado: ${res.rows} ${res.kind === "bars" ? "barras" : "ticks"} · ${res.source}`), el("pre", { class: "logs" }, JSON.stringify(res.quality, null, 2)));
+    await loadDatasets();
+    showDatasets();
   });
   const synth = el("form", { class: "form inline-grid" },
     el("label", {}, "Símbolo", el("input", { name: "symbol", value: "ES" })),
@@ -207,9 +236,11 @@ VIEWS.data = async (box) => {
   });
   fill(box,
     el("p", { class: "note" }, status.realtime_note),
+    el("h3", {}, "Descargar datos reales de un proveedor"),
+    el("p", { class: "muted" }, "Se validan igual que un archivo y se guarda su procedencia. Yahoo: API no oficial, uso personal; los rangos por temporalidad los fija Yahoo. Dukascopy: cotizaciones bid/ask, no operaciones (hasta 72 h por descarga)."),
+    fetchForm, fetchReport,
     el("h3", {}, "Importar datos reales (exportación de tu plataforma o broker)"), form, report,
-    el("h3", {}, "Conjuntos de datos"),
-    table(["Símbolo", "Tipo", "Temp.", "Filas", "Desde", "Hasta", "Fuente", "Frescura", "Calidad", "Sintético"], ui.datasets.map((d) => [d.symbol || "—", d.kind, d.timeframe, d.rows, date(d.start), date(d.end), d.source, d.freshness, d.quality && d.quality.score, d.synthetic ? "SÍ" : "no"])),
+    el("h3", {}, "Conjuntos de datos"), datasetsBox,
     el("h3", {}, "Proveedores de datos"),
     table(["Proveedor", "Datos", "Estado", "Frescura", "Necesita"], providers.map((p) => [p.name, p.kinds.join(", "), p.status === "available" ? "operativo" : "pendiente", p.freshness, p.needs])),
     el("details", { class: "box" }, el("summary", {}, "Datos sintéticos para pruebas"), el("p", { class: "muted" }, "Se marcan como sintéticos en todo resultado y nunca deben interpretarse como mercado real."), synth));

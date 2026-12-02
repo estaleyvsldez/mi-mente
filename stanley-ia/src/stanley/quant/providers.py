@@ -2,6 +2,7 @@
 
 - Operativos: archivos del usuario. El adaptador lee el archivo, el Market Data Engine lo valida
   y el almacén guarda su procedencia.
+- Operativos por red: Yahoo Finance y Dukascopy (``feeds.py``), validados igual que un archivo.
 - Declarados sin implementar: necesitan credenciales, una suscripción o acceso de red que esta
   instalación no tiene verificado. No se simula ninguna conexión: su estado es ``pending`` con
   el motivo.
@@ -44,20 +45,25 @@ PROVIDERS: tuple[ProviderInfo, ...] = (
     ),
     ProviderInfo(
         "yahoo",
-        "Yahoo Finance (gráficos)",
+        "Yahoo Finance (API de gráficos)",
         ("bars",),
-        "pending",
+        "available",
         "delayed",
-        "Acceso de red a query1/query2.finance.yahoo.com aprobado y formato verificado",
-        "Permitido en el entorno pero no se pudo consultar en la sesión de desarrollo",
+        "Acceso de red a query1.finance.yahoo.com (sin clave)",
+        "Barras 1m-1h y 1d de acciones, ETF, índices, futuros (ES=F) y divisas (EURUSD=X). "
+        "API no oficial, uso personal. Yahoo fija el rango por temporalidad (p. ej. 1m: últimos "
+        "30 días) y su mensaje se muestra tal cual. Se descarta la barra en formación",
     ),
     ProviderInfo(
         "dukascopy",
-        "Dukascopy (ticks históricos FX/CFD)",
+        "Dukascopy (ticks históricos FX)",
         ("ticks",),
-        "pending",
+        "available",
         "historical",
-        "Acceso de red a datafeed.dukascopy.com aprobado y formato verificado",
+        "Acceso de red a datafeed.dukascopy.com (sin clave)",
+        "Cotizaciones bid/ask (no operaciones), hasta 72 horas por descarga. Escala verificada "
+        "para divisas; otros instrumentos necesitan price_scale. El servidor a veces corta "
+        "conexiones: se reintenta 3 veces",
     ),
     ProviderInfo(
         "ninjatrader",
