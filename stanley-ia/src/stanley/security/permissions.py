@@ -50,6 +50,7 @@ MODULES = (
     "security",
     "dev",
     "quant",
+    "media",
 )
 _ADMIN_ONLY = {"users", "configuration", "security"}
 ROLE_DEFAULTS: dict[str, dict[str, Level]] = {
@@ -134,6 +135,25 @@ _RULES: list[tuple[str, str, str, Level]] = [
         Level.EXECUTE,
     ),
     ("*", r"/quant(/.*)?", "quant", Level.WRITE),
+    # STANLEY MEDIA: consultar y analizar sin guardar es READ; procesar con ffmpeg, narrar,
+    # renderizar, componer, reutilizar y publicar, EXECUTE; ocultar originales, ADMIN.
+    ("GET", r"/media(/.*)?", "media", Level.READ),
+    (
+        "POST",
+        r"/media/(contents/[^/]+/seo|projects/[^/]+/(audience|translation/check))",
+        "media",
+        Level.READ,
+    ),
+    ("POST", r"/media/assets/[^/]+/hide", "media", Level.ADMIN),
+    (
+        "POST",
+        r"/media/(assets/[^/]+/(process|silences)|scripts/[^/]+/narrate|timelines/[^/]+/render"
+        r"|contents/[^/]+/(thumbnails|repurpose|carousel|subtitles/from-narration)"
+        r"|posts/[^/]+/publish)",
+        "media",
+        Level.EXECUTE,
+    ),
+    ("*", r"/media(/.*)?", "media", Level.WRITE),
     ("GET", r"/security/status", "security", Level.READ),
     ("POST", r"/security/scan", "security", Level.READ),
     ("*", r"/security(/.*)?", "security", Level.ADMIN),

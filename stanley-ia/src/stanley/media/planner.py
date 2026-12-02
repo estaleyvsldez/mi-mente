@@ -125,6 +125,7 @@ class ProjectIn(BaseModel):
     frequency: Frequency = Field(default_factory=Frequency)
     language: str = Field(default="es", pattern=r"^[a-z]{2}(-[A-Z]{2})?$")
     brand_id: str | None = Field(default=None, max_length=36)
+    glossary: list[dict[str, str]] = Field(default_factory=list, max_length=500)
 
     @field_validator("platforms")
     @classmethod
@@ -192,6 +193,7 @@ def project_dict(p: MediaProject) -> dict[str, Any]:
         "platforms": p.platforms,
         "frequency": p.frequency,
         "language": p.language,
+        "glossary": p.glossary,
         "brand_id": p.brand_id,
         "owner": p.owner,
         "created_at": p.created_at.isoformat(),

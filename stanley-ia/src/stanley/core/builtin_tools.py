@@ -70,6 +70,10 @@ class QuantParams(ToolParams):
     question: str = Field(min_length=3, max_length=4000)
 
 
+class MediaParams(ToolParams):
+    request: str = Field(min_length=3, max_length=4000)
+
+
 class ReportParams(ToolParams):
     run_id: str | None = Field(default=None, max_length=64)
 
@@ -85,6 +89,7 @@ def register_builtin_tools(
         *_computer_specs(modules),
         *_dev_specs(modules),
         *_quant_specs(modules),
+        *_media_specs(modules),
     ):
         tools.register(spec)
 
@@ -592,6 +597,42 @@ def _quant_specs(modules: ModuleCoordinator) -> tuple[ToolSpec, ...]:
             "low",
             20,
             "quant",
+            summary,
+            available,
+            verify,
+        ),
+    )
+
+
+def _media_specs(modules: ModuleCoordinator) -> tuple[ToolSpec, ...]:
+    """Puente con STANLEY MEDIA (Bloque 15): estado real del estudio. No produce ni publica nada
+    desde CORE: indica qué se puede hacer en este equipo y qué depende de proveedores."""
+
+    def available() -> tuple[bool, str]:
+        try:
+            modules.media()
+        except ModuleUnavailable:
+            return False, "STANLEY MEDIA no está registrado"
+        return True, ""
+
+    def summary(params: MediaParams, ctx: ToolContext) -> ToolResult:
+        report = modules.media().studio_summary(params.request)
+        return ToolResult(dict(report.data), f"{report.summary}. Estudio en /media")
+
+    def verify(result: ToolResult, params: Any) -> tuple[bool, str]:
+        return "projects" in result.data, "estado leído del estudio"
+
+    return (
+        ToolSpec(
+            "media.request",
+            "Estudio multimedia",
+            "Estado real de STANLEY MEDIA: proyectos, capacidades locales y pendientes",
+            MediaParams,
+            "{projects, local_capabilities, pending}",
+            Level.N0,
+            "low",
+            20,
+            "media",
             summary,
             available,
             verify,

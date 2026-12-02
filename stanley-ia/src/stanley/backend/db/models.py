@@ -1079,6 +1079,7 @@ class MediaProject(UUIDPrimaryKey, Timestamps, Base):
     platforms: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
     frequency: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
     language: Mapped[str] = mapped_column(String(10), default="es", nullable=False)
+    glossary: Mapped[list[dict[str, str]]] = mapped_column(JSON, default=list, nullable=False)
     brand_id: Mapped[str | None] = mapped_column(String(36))
     memory_project_id: Mapped[str | None] = mapped_column(String(36))
     owner: Mapped[str] = mapped_column(String(100), nullable=False, index=True)

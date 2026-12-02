@@ -13,6 +13,7 @@ from stanley.contracts import (
     ComputerAgent,
     CyberModule,
     DevProjects,
+    MediaStudio,
     MissionEngine,
     MissionMemory,
     ModuleRegistry,
@@ -86,6 +87,12 @@ class ModuleCoordinator:
         module = self.registry.get("quant")
         if not isinstance(module, QuantLab):
             raise ModuleUnavailable("quant")
+        return module
+
+    def media(self) -> MediaStudio:
+        module = self.registry.get("media")
+        if not isinstance(module, MediaStudio):
+            raise ModuleUnavailable("media")
         return module
 
     def computer(self) -> ComputerAgent:

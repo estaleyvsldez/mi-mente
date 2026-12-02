@@ -140,6 +140,13 @@ def chapter_checks(
         problems.append(f"el primero debe ser {rules['first']}")
     if len(stamps) < rules["min_count"]:
         problems.append(f"hacen falta al menos {rules['min_count']}")
+    if duration_s:
+        beyond = [title for start, title in stamps if start >= duration_s]
+        if beyond:
+            problems.append(
+                f"marcas posteriores al final del vídeo ({duration_s:.0f} s): {beyond[:3]}"
+            )
+            stamps = [(t, title) for t, title in stamps if t < duration_s]
     ends = [*(t for t, _ in stamps[1:]), int(duration_s) if duration_s else None]
     short = [
         title

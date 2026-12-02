@@ -25,6 +25,7 @@ from stanley.backend.api.routers import (
     core,
     cyber,
     dev,
+    media,
     memory,
     missions,
     model_router,
@@ -48,6 +49,7 @@ from stanley.core import CoreEngine
 from stanley.cyber import CyberService
 from stanley.dev.engine import DevEngine
 from stanley.kernel import AuditLog, ConfigError
+from stanley.media.engine import MediaEngine
 from stanley.memory import MemoryEngine
 from stanley.memory.model_bridge import embedder_factory, model_classifier
 from stanley.missions import MissionEngine
@@ -213,6 +215,14 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
             state.db, home=cfg.kernel.home, memory=memory_engine, router=models, audit=audit
         ),
     )
+    # STANLEY MEDIA (Bloque 15): estudio multimedia. El procesamiento real (ffmpeg) pasa por el
+    # COMPUTER ENGINE. Implementa MediaService (y MediaStudio para CORE).
+    state.modules.register(
+        "media",
+        MediaEngine(
+            state.db, computer=computer_module, memory=memory_engine, router=models, audit=audit
+        ),
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -271,6 +281,7 @@ def create_app(settings: BackendSettings | None = None) -> FastAPI:
         computer,
         dev,
         quant,
+        media,
         auth,
         security,
     ):

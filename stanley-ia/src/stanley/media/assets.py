@@ -20,8 +20,10 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import stat
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -30,7 +32,7 @@ from sqlalchemy import or_, select
 
 from stanley.backend.db import Database
 from stanley.backend.db.models import MediaAsset, MediaAssetLink, MediaProject
-from stanley.media.formats import FormatError, safe_name, safe_stem, sniff
+from stanley.media.formats import MB, Format, FormatError, safe_name, safe_stem, sniff
 from stanley.media.runner import MediaRunError, MediaRunner
 
 ORIGINALS = "originales"
@@ -151,8 +153,67 @@ class AssetLibrary:
             fmt = sniff(data, filename)
         except FormatError as exc:
             raise AssetError(str(exc)) from exc
+        return self._store(
+            project_id,
+            filename,
+            fmt,
+            sha256(data),
+            len(data),
+            lambda dest: dest.write_bytes(data),
+            runner,
+            actor=actor,
+            rights=rights,
+            tags=tags,
+        )
+
+    def add_path(
+        self,
+        project_id: str,
+        source: Path,
+        runner: MediaRunner,
+        *,
+        actor: str,
+        rights: dict[str, Any] | None = None,
+        tags: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """Importa un archivo grande del disco **copiándolo por bloques** (sin cargarlo entero)."""
+        size = source.stat().st_size
+        with source.open("rb") as handle:
+            head = handle.read(65536)
+        try:
+            fmt = sniff(head, source.name)
+        except FormatError as exc:
+            raise AssetError(str(exc)) from exc
+        if size > fmt.max_bytes:
+            raise AssetError(f"{fmt.ext[1:].upper()} supera el máximo de {fmt.max_bytes // MB} MB")
+        return self._store(
+            project_id,
+            source.name,
+            fmt,
+            file_sha256(source),
+            size,
+            lambda dest: shutil.copyfile(source, dest),
+            runner,
+            actor=actor,
+            rights=rights,
+            tags=tags,
+        )
+
+    def _store(
+        self,
+        project_id: str,
+        filename: str,
+        fmt: Format,
+        digest: str,
+        size: int,
+        write: Callable[[Path], object],
+        runner: MediaRunner,
+        *,
+        actor: str,
+        rights: dict[str, Any] | None,
+        tags: list[str] | None,
+    ) -> dict[str, Any]:
         folder = self.project_dir(project_id)
-        digest = sha256(data)
         with self.db.transaction() as s:
             same = s.scalars(
                 select(MediaAsset).where(
@@ -163,10 +224,9 @@ class AssetLibrary:
             ).first()
             if same is not None:
                 raise AssetError(f"Ese archivo ya está en la biblioteca ({same.name})", "conflict")
-        name = safe_name(filename, fmt)
-        rel = f"{ORIGINALS}/{uuid.uuid4().hex[:8]}-{name}"
+        rel = f"{ORIGINALS}/{uuid.uuid4().hex[:8]}-{safe_name(filename, fmt)}"
         path = folder / rel
-        path.write_bytes(data)
+        write(path)
         try:
             meta = self._probe(fmt.kind, rel, folder, runner)
         except AssetError:
@@ -176,10 +236,10 @@ class AssetLibrary:
         return self._insert(
             project_id,
             kind=fmt.kind,
-            name=filename[:300] or name,
+            name=filename[:300] or path.name,
             rel=rel,
             digest=digest,
-            size=len(data),
+            size=size,
             mime=fmt.mime,
             meta=meta,
             origin="upload",

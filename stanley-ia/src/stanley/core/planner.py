@@ -82,6 +82,13 @@ class TaskPlanner:
                 module="quant",
                 criteria="El estado se lee del laboratorio (sin cifras inventadas)",
             ),
+            "media.request": lambda g: self._add(
+                "Consultar el estudio STANLEY MEDIA",
+                "media.request",
+                {"request": g.entities["request"]},
+                module="media",
+                criteria="El estado se lee del estudio (sin producir ni publicar nada)",
+            ),
             "dev.request": lambda g: self._add(
                 "Crear el proyecto de software en STANLEY DEV",
                 "dev.request",

@@ -36,6 +36,7 @@ def test_core_registered_with_real_capabilities(client: TestClient) -> None:
         "computer",
         "dev",
         "quant",
+        "media",
     }
     assert tools["dev.request"]["permission"] == "N1"  # Bloque 13
 
@@ -67,10 +68,15 @@ def test_duplicate_project_fails_honestly(client: TestClient) -> None:
 
 
 def test_unsupported_sensitive_and_unclear(client: TestClient) -> None:
+    # Publicar es una acción sensible: CORE pide aclaración y no ejecuta nada
     assert say(client, "Sube un vídeo a TikTok")[1]["status"] in {"FAILED", "NEEDS_CLARIFICATION"}
+    # Bloque 15: MEDIA responde con su estado real (sin producir ni publicar nada)
+    _, script = say(client, "Escribe un guion para YouTube")
+    assert [s["tool"] for s in script["plan"]] == ["media.request"]
+    assert "no tiene proyectos" in script["response"]
     assert say(client, "Borra todos los proyectos")[1]["outcome"] == "sensitive"
     assert say(client, "Compra bitcoin")[1]["status"] == "NEEDS_CLARIFICATION"
-    assert say(client, "Escribe un guion para YouTube")[1]["outcome"] == "unsupported"
+    assert say(client, "Entrena un modelo propio")[1]["outcome"] == "unsupported"
     # Bloque 14: QUANT responde con su estado real (sin datos no ejecuta ni inventa nada)
     _, quant = say(client, "Haz un backtest de trading")
     assert [s["tool"] for s in quant["plan"]] == ["quant.request"]

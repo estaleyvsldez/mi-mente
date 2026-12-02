@@ -56,6 +56,7 @@ def upgrade() -> None:
         sa.Column("platforms", sa.JSON(), nullable=False),
         sa.Column("frequency", sa.JSON(), nullable=False),
         sa.Column("language", sa.String(length=10), nullable=False),
+        sa.Column("glossary", sa.JSON(), nullable=False),
         sa.Column("brand_id", sa.String(length=36), nullable=True),
         sa.Column("memory_project_id", sa.String(length=36), nullable=True),
         sa.Column("owner", sa.String(length=100), nullable=False),

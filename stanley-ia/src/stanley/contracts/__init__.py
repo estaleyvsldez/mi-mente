@@ -185,6 +185,16 @@ class MediaService(Protocol):
 
 
 @runtime_checkable
+class MediaStudio(Protocol):
+    """Ampliación opcional de ``MediaService`` (Bloque 15): estado real del estudio multimedia.
+
+    Aditiva: ``MediaService`` no cambia; CORE solo la usa si el módulo «media» la implementa.
+    """
+
+    def studio_summary(self, request: str) -> Report: ...
+
+
+@runtime_checkable
 class BrainLabService(Protocol):
     def evaluate(self, model_name: str, suite: str) -> Report: ...
 
