@@ -279,8 +279,22 @@ Cada error se corrigió en su causa, y los de comportamiento tienen su prueba.
   - **Ubuntu 3.12 y 3.13: fallaron** por el error 1 de §9 (sin memoria en el render del clip
     vertical);
   - el error se corrigió en `4ab5596`.
-- **CI del commit con la corrección (`4ab5596`):** pendiente de que termine. El resultado se
-  añade aquí.
+- **CI del commit `4ab5596`:**
+  - los renders reales pasaron;
+  - falló la prueba de regresión, que usaba un presupuesto de 1 GB elegido por mí (ver §9.1).
+- **CI del commit `1603d22`:**
+  - MEDIA en verde en los 4 ejecutores;
+  - fallaron 2 pruebas de bloques anteriores, una en cada ejecutor. Son errores reales,
+    corregidos en `78ac806` y `46065d9` (ver §9.10).
+- **CI final, commit `fe398a6` (ejecución `46817943253`): 7/7 trabajos correctos.**
+
+| Trabajo | Resultado |
+| --- | --- |
+| quality · ubuntu · 3.12 | 806 superadas, 4 omitidas · cobertura 88 % |
+| quality · ubuntu · 3.13 | 806 superadas, 4 omitidas · cobertura 88 % |
+| quality · windows · 3.12 | 800 superadas, 10 omitidas (con su motivo, p. ej. sin flite) · 88 % |
+| quality · windows · 3.13 | 800 superadas, 10 omitidas · 88 % |
+| security · setup (ubuntu y windows) | correctos |
 
 ## 13. Compatibilidad con los Bloques 1–14
 
