@@ -491,3 +491,36 @@ def test_option_values_are_not_treated_as_paths(engine: ComputerEngine) -> None:
 
     with pytest.raises(ActionError):  # una ruta real que escapa sigue rechazándose
         engine.terminal.check(["git", "add", "../../fuera.txt"], engine.workspace)
+
+
+def test_wait_never_returns_a_stale_running_status(
+    engine: ComputerEngine, run: Run, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regresión (CI): el hilo de la tarea termina justo entre la lectura del estado y la de
+    «running». `get` debe leer «running» primero; si no, `wait` devolvía «running» sin
+    ejecución en curso y quien esperaba seguía con un estado que no era el final."""
+    from stanley.backend.db.models import ComputerTask
+    from stanley.computer import engine as module
+
+    (engine.workspace / "a.txt").write_bytes(b"a")
+    task_id = run(step("Leer", "files.read", path="a.txt"))["id"]
+    with engine.db.transaction() as session:  # la tarea vuelve a estar «en ejecución»…
+        row = session.get(ComputerTask, task_id)
+        assert row is not None
+        row.status = "running"
+    with engine._lock:
+        engine._runs[task_id] = module._Run()
+
+    original = module._task
+
+    def worker_finishes_now(row: Any, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        data: dict[str, Any] = original(row, *args, **kwargs)
+        if row.id == task_id and task_id in engine._runs:
+            # …y su hilo escribe el estado final y deja de estar en ejecución JUSTO ahora
+            engine._set_status(task_id, module.TaskState.COMPLETED)
+            with engine._lock:
+                engine._runs.pop(task_id)
+        return data
+
+    monkeypatch.setattr(module, "_task", worker_finishes_now)
+    assert engine.wait(task_id, timeout=5)["status"] == "completed"

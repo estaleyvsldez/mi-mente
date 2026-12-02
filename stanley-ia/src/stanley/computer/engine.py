@@ -1069,12 +1069,17 @@ class ComputerEngine:
 
     # --- consultas ----------------------------------------------------------------------------
     def get(self, task_id: str) -> dict[str, Any]:
+        # «running» se lee ANTES que el estado: el hilo de la tarea escribe su estado final y
+        # después deja de figurar como en ejecución. Leído en este orden, «running: False»
+        # garantiza que el estado leído es el definitivo de esa ejecución (en el orden inverso,
+        # un `wait` podía ver «running» sin ejecución y volver antes de tiempo).
+        running = self._running(task_id)
         with self.db.transaction() as session:
             row = session.get(ComputerTask, task_id)
             if row is None:
                 raise TaskNotFound(f"No existe la tarea {task_id}")
             data = _task(row)
-        data["running"] = self._running(task_id)
+        data["running"] = running
         data["approvals"] = [a for a in self.pending_approvals() if a["task_id"] == task_id]
         return data
 
@@ -1082,10 +1087,12 @@ class ComputerEngine:
         query = select(ComputerTask).order_by(ComputerTask.created_at.desc()).limit(limit)
         if status:
             query = query.where(ComputerTask.status == status)
+        with self._lock:  # antes de leer los estados (ver `get`)
+            running = set(self._runs)
         with self.db.transaction() as session:
             rows = [_task(r, brief=True) for r in session.scalars(query)]
         for row in rows:
-            row["running"] = self._running(row["id"])
+            row["running"] = row["id"] in running
         return rows
 
     def history(
