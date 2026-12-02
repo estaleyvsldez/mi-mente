@@ -1,5 +1,16 @@
 # Registro de cambios
 
+## [Sin publicar] — Usar STANLEY desde el móvil
+
+### Añadido
+- **GitHub Codespaces** (`.devcontainer`): al crearlo se instala todo, ffmpeg incluido, y la app arranca sola. El puerto 8765 se abre en un enlace privado de la cuenta de GitHub (§5 bis de INSTALLATION).
+
+### Corregido
+- **Interfaz en el móvil.** La barra de secciones no podía partirse en varias líneas y medía ~660 px: el teléfono encogía toda la página, los botones quedaban diminutos y las pestañas del final quedaban fuera de la pantalla.
+  - Ahora secciones y pestañas pasan a varias filas, los formularios no superan el ancho disponible y los selectores largos (conjunto de datos, proyecto, tipo de análisis) se ajustan a la pantalla.
+  - Comprobado en un iPhone simulado: las 8 páginas y sus 46 pestañas caben en 390 px, también con datos reales. En el PC se ve igual que antes.
+  - Prueba: `tests/backend/test_ui_mobile.py`.
+
 ## [0.14.1] — 2026-12-02 · QUANT: datos reales de Yahoo Finance y Dukascopy
 
 Pendiente del Bloque 14, hecho con la autorización del usuario para acceder a esos hosts.

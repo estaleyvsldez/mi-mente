@@ -1,4 +1,4 @@
-.sections { display: flex; gap: 6px; }
+.sections { display: flex; flex-wrap: wrap; gap: 6px; }
 .sections a { color: var(--text); text-decoration: none; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); }
 .sections a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .split { display: grid; grid-template-columns: minmax(240px, 340px) 1fr; gap: 16px; }
