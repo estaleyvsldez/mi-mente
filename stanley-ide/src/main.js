@@ -70,12 +70,13 @@ const DB = {
 const S = {
   proj: null, states: new Map(), active: null, ready: false, running: false, debugging: false, mode: null,
   vars: [], lastError: null, diags: {}, hist: LS.get("hist", []), hIdx: -1, typeahead: [], more: "", pause: null, selFrame: 0,
-  settings: Object.assign({ fs: TOUCH ? 16 : 14, wrap: true, jedi: true, keys: true, panelH: 38, panelW: 42 }, LS.get("settings", {})),
+  settings: Object.assign({ fs: TOUCH ? 16 : 14, wrap: true, jedi: true, keys: false, panelH: 38, panelW: 42 }, LS.get("settings", {})),
   stats: Object.assign({ runs: 0, errors: 0, done: {}, days: {}, lessons: {} }, LS.get("stats", {})),
   pkgs: LS.get("pkgs", []), view: null,
 };
 const saveSettings = () => LS.set("settings", S.settings);
 // Migración v2: ajuste de línea activado y fuente >=16px en táctil (evita el zoom automático de iOS)
+if (!S.settings.v3) { S.settings.keys = false; S.settings.keysAlways = false; S.settings.v3 = 1; saveSettings(); }
 if (!S.settings.v2) { S.settings.wrap = true; if (TOUCH && S.settings.fs < 16) S.settings.fs = 16; S.settings.v2 = 1; saveSettings(); }
 const saveStats = () => LS.set("stats", S.stats);
 function bumpDay() { const d = new Date().toISOString().slice(0, 10); S.stats.days[d] = (S.stats.days[d] || 0) + 1; saveStats(); }
@@ -224,7 +225,7 @@ const hl = HighlightStyle.define([
 ]);
 const theme = EditorView.theme({
   "&": { color: "#e6edf3", backgroundColor: "#0d1117", fontSize: "var(--fs)" },
-  ".cm-content": { fontFamily: "var(--mono)", caretColor: "#4fb3ff", padding: "6px 0 40vh" },
+  ".cm-content": { fontFamily: "var(--mono)", caretColor: "#4fb3ff", padding: "6px 0 60vh" },
   ".cm-scroller": { fontFamily: "var(--mono)", lineHeight: "1.55" },
   ".cm-cursor": { borderLeftColor: "#4fb3ff", borderLeftWidth: "2px" },
   "&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection": { backgroundColor: "#264f78 !important" },
@@ -352,6 +353,7 @@ const extensions = (path) => [
   ]),
   EditorView.updateListener.of((u) => { if (u.docChanged) onDocChange(); }),
   EditorView.contentAttributes.of({ autocapitalize: "off", autocorrect: "off", spellcheck: "false" }),
+  EditorView.scrollMargins.of(() => (TOUCH && !realKb && document.body.classList.contains("kb")) ? { bottom: Math.round(innerHeight * 0.5) } : null),
 ];
 let view;
 function makeState(path, text) {
@@ -944,29 +946,24 @@ function buildKeys() {
 // ---------------- Disposición / viewport ----------------
 // La app ocupa exactamente el área visible (encima del teclado). Con teclado abierto:
 // editando código → editor a pantalla completa + barra de símbolos; escribiendo en consola → consola completa.
-let maxH = { w: 0, h: 0 }, fb = false, fbT = null;
-// Si la app va dentro de un marco (p. ej. artefacto) el sistema no informa del teclado:
-// se estima su altura para que el área de trabajo quede siempre por encima.
-const kbFallbackH = () => Math.round(innerHeight - (innerHeight > innerWidth ? Math.min(380, innerHeight * 0.45) : Math.min(250, innerHeight * 0.6)));
+let maxH = { w: 0, h: 0 }, realKb = false;
+// Teclado: si el sistema informa su tamaño (Safari/PWA) la app se ajusta al área visible.
+// Dentro de un marco (artefacto) no se estima nada: el editor mantiene la línea activa en la mitad superior.
 function fitViewport() {
-  const vv = window.visualViewport, W = innerWidth;
-  let H = vv ? vv.height : innerHeight;
+  const vv = window.visualViewport, W = innerWidth, H = vv ? vv.height : innerHeight;
   if (maxH.w !== W) maxH = { w: W, h: 0 };
   maxH.h = Math.max(maxH.h, H);
-  const real = H < maxH.h * 0.78, ae = document.activeElement;
+  realKb = H < maxH.h * 0.78;
+  const ae = document.activeElement;
   const inEditor = !!ae?.closest?.(".cm-editor"), inConsole = ae?.id === "inp" || (ae?.tagName === "INPUT" && !!ae.closest("#pDebug"));
-  const focusKb = TOUCH && inEditor; // la consola no usa estimación: iOS coloca el campo sobre el teclado
-  if (!focusKb || real) { fb = false; clearTimeout(fbT); fbT = null; }
-  else if (!fb && !fbT) fbT = setTimeout(() => { fbT = null; const r = (window.visualViewport?.height || innerHeight) < maxH.h * 0.78; if (!r) { fb = true; fitViewport(); } }, 550);
-  if (fb) H = Math.min(H, kbFallbackH());
-  const open = real || fb;
   const root = document.documentElement.style;
-  root.setProperty("--vh", H + "px"); root.setProperty("--vtop", (vv && !fb ? vv.offsetTop : 0) + "px");
-  document.body.classList.toggle("kb", open && inEditor);
-  document.body.classList.toggle("kbkeys", open && inEditor && S.settings.keys);
-  document.body.classList.toggle("conkb", inConsole && (open || (TOUCH && ae.id === "inp")));
-  if (!inConsole) window.scrollTo(0, 0); // con la consola enfocada no se fuerza el desplazamiento (evita saltos)
-  if (view && open && inEditor) requestAnimationFrame(() => view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: "center" }) }));
+  root.setProperty("--vh", H + "px"); root.setProperty("--vtop", (vv ? vv.offsetTop : 0) + "px");
+  const kb = inEditor && (realKb || TOUCH);
+  document.body.classList.toggle("kb", kb);
+  document.body.classList.toggle("kbkeys", kb && S.settings.keys);
+  document.body.classList.toggle("conkb", inConsole && (realKb || (TOUCH && ae.id === "inp")));
+  if (!inConsole && !inEditor) window.scrollTo(0, 0);
+  if (view && kb) requestAnimationFrame(() => view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main.head, { y: realKb ? "center" : "nearest" }) }));
   if (inConsole) requestAnimationFrame(() => { scr().scrollTop = scr().scrollHeight; ghost(); });
 }
 function initSplitter() {
