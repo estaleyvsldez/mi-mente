@@ -107,7 +107,7 @@ const Py = {
       case "ready":
         S.ready = true; S.pyVersion = m.version; S.sab = m.sab; S.mode = m.mode; S.live = m.mode !== "replay";
         setStatus("Python " + m.version, "ok"); updButtons();
-        con("sys", `Python ${m.version} (Pyodide ${m.pyodide}) listo en ${((performance.now() - this.t0) / 1000).toFixed(1)} s · offline · stdin: ${({ sab: "interactivo", jspi: "interactivo (JSPI)", replay: "⚠ limitado en este navegador" })[m.mode]}\n`);
+        S.loadTime = ((performance.now() - this.t0) / 1000).toFixed(1); // consola limpia al entrar
         if (S.view === "pkg") renderSide();
         lintNow(); break;
       case "fatal": setStatus("error", "bad"); con("err", "No se pudo iniciar Python:\n" + m.s + "\n"); break;
@@ -365,7 +365,7 @@ const extensions = (path) => [
   indentUnit.of("    "), EditorState.tabSize.of(4), theme, lineField, wrapC.of(wrapExt()),
   ...(path.endsWith(".py") ? [python(), autocompletion({ override: [jediSource], activateOnTyping: true, maxRenderedOptions: 60 }), pyLint, ...(innerWidth > 520 ? [lintGutter()] : [])] : []),
   keymap.of([
-    { key: "Mod-Enter", run: () => { runProject(); return true; } }, { key: "Mod-s", run: () => { saveNow(); toast("Guardado"); return true; } },
+    { key: "Mod-Enter", run: () => { runProject(); return true; } }, { key: "Mod-s", run: () => { saveProject(); return true; } },
     { key: "Mod-/", run: toggleComment }, { key: "Mod-d", run: selectNextOccurrence, preventDefault: true },
     { key: "F5", run: () => { debugProject(); return true; } }, { key: "F10", run: () => dbgCmd("over") }, { key: "F11", run: () => dbgCmd("step") },
     ...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, indentWithTab,
@@ -407,6 +407,18 @@ async function openProject(id) {
   for (const f of open) S.states.set(f, makeState(f, p.files[f]));
   setActive(p.active in p.files ? p.active : open[0] || null);
   LS.set("lastProject", id); renderSide(); renderVars(); renderProblems();
+}
+const SCRATCH = "scratch";
+const emptyScratch = (files = { "main.py": "" }) => ({ id: SCRATCH, name: "Sin guardar", scratch: true, files, entry: "main.py", open: ["main.py"], active: "main.py", created: Date.now(), updated: Date.now(), bps: {} });
+// 💾 Guardar: el borrador se convierte en proyecto con nombre; un proyecto ya guardado solo se guarda.
+async function saveProject() {
+  if (!S.proj) return;
+  if (!S.proj.scratch) { await saveNow(); return toast("✔ Guardado: " + S.proj.name); }
+  const name = (await ask("Nombre del proyecto", "Mi proyecto"))?.trim(); if (!name) return;
+  syncActive();
+  const p = { id: uid(), name, files: structuredClone(S.proj.files), bps: structuredClone(S.proj.bps || {}), entry: S.proj.entry, open: [...S.states.keys()], active: S.active, created: Date.now(), updated: Date.now() };
+  await DB.put(p); await openProject(p.id); await DB.put(emptyScratch());
+  toast("✔ Guardado: " + name + " (está en 🗂 Proyectos)");
 }
 async function createProject(name, tpl = "basic") {
   const T = TEMPLATES[tpl] || TEMPLATES.basic;
@@ -722,7 +734,10 @@ function renderSearch(b) {
 function renderProjects(b) {
   sideHead("Proyectos", [["＋", newProjectDialog, "Nuevo proyecto"], ["⇪", () => $("#fileIn").click(), "Importar ZIP"]]);
   DB.all().then((ps) => {
-    ps.sort((a, c) => c.updated - a.updated);
+    ps = ps.filter((p) => !p.scratch); ps.sort((a, c) => c.updated - a.updated);
+    const rec = LS.get("lastScratch");
+    if (rec) b.append(h("div", { class: "row", onclick: async () => { if (!(await confirmBox("¿Abrir el último borrador sin guardar? Reemplaza el borrador actual."))) return; await DB.put(emptyScratch(rec)); await openProject(SCRATCH); localStorage.removeItem("stanley.lastScratch"); if (isNarrow()) closeSide(); } }, h("span", {}, "♻"), h("span", { class: "nm" }, "Recuperar último borrador sin guardar")));
+    if (!ps.length) b.append(h("div", { class: "empty" }, "Aún no hay proyectos guardados. Usa 💾 Guardar en el editor."));
     for (const p of ps) {
       const n = Object.keys(p.files).filter((f) => !f.endsWith(".keep")).length;
       b.append(h("div", { class: "row" + (p.id === S.proj?.id ? " on" : ""), onclick: () => { openProject(p.id); if (isNarrow()) closeSide(); } },
@@ -1030,10 +1045,10 @@ async function boot() {
   Py.start();
   await DB.open();
   const all = await DB.all();
-  const last = LS.get("lastProject");
-  if (all.find((p) => p.id === last)) await openProject(last);
-  else if (all.length) await openProject(all.sort((a, b) => b.updated - a.updated)[0].id);
-  else await createProject("Mi primer proyecto", "welcome");
+  // Siempre se entra a un borrador limpio; lo anterior sin guardar queda recuperable en 🗂 Proyectos.
+  const old = all.find((p) => p.id === SCRATCH);
+  if (old && Object.entries(old.files).some(([k, v]) => !k.endsWith(".keep") && v.trim())) LS.set("lastScratch", old.files);
+  await DB.put(emptyScratch()); await openProject(SCRATCH);
   // eventos de la interfaz
   document.querySelectorAll("#activity button").forEach((b) => b.onclick = () => openView(b.dataset.view));
   $("#btnSide").onclick = () => openView(S.view || "files");
@@ -1047,6 +1062,7 @@ async function boot() {
   for (const ev of ["focus", "blur"]) $("#inp").addEventListener(ev, () => setTimeout(ghost, 0));
   $("#inp").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); submitInput(); } else if (e.key === "ArrowUp") { e.preventDefault(); histNav(-1); } else if (e.key === "ArrowDown") { e.preventDefault(); histNav(1); } };
   $("#btnSend").onclick = submitInput; $("#hUp").onclick = () => histNav(-1); $("#hDn").onclick = () => histNav(1);
+  $("#btnSave").onclick = saveProject;
   $("#btnFind").onclick = () => { openSearchPanel(view); }; $("#btnFontUp").onclick = () => setFont(S.settings.fs + 1); $("#btnFontDn").onclick = () => setFont(S.settings.fs - 1);
   $("#btnCheck").onclick = checkExercise; $("#btnHint").onclick = () => { const l = lessonFor(S.active); if (l?.ex.hint) infoBox("💡 Pista", esc(l.ex.hint)); };
   $("#fileIn").onchange = (e) => { const f = e.target.files[0]; if (f) importZip(f); e.target.value = ""; };
