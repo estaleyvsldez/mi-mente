@@ -79,7 +79,16 @@ const saveSettings = () => LS.set("settings", S.settings);
 if (!S.settings.v4) { S.settings.sig = !TOUCH; S.settings.v4 = 1; saveSettings(); }
 if (!S.settings.v3) { S.settings.keys = false; S.settings.keysAlways = false; S.settings.v3 = 1; saveSettings(); }
 if (!S.settings.v2) { S.settings.wrap = true; if (TOUCH && S.settings.fs < 16) S.settings.fs = 16; S.settings.v2 = 1; saveSettings(); }
-const saveStats = () => LS.set("stats", S.stats);
+// El progreso se guarda también en IndexedDB (localStorage puede borrarse dentro de la app de Claude)
+const saveStats = () => { LS.set("stats", S.stats); if (S.dbReady) DB.put({ id: "__stats__", meta: true, stats: S.stats }).catch(() => {}); };
+async function loadStats() {
+  try {
+    const a = (await DB.get("__stats__"))?.stats; if (!a) return;
+    const t = S.stats;
+    for (const k of ["done", "lessons", "days"]) t[k] = { ...(a[k] || {}), ...t[k] };
+    t.runs = Math.max(t.runs || 0, a.runs || 0); t.errors = Math.max(t.errors || 0, a.errors || 0);
+  } catch {}
+}
 function bumpDay() { const d = new Date().toISOString().slice(0, 10); S.stats.days[d] = (S.stats.days[d] || 0) + 1; saveStats(); }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -418,7 +427,7 @@ async function saveProject() {
   syncActive();
   const p = { id: uid(), name, files: structuredClone(S.proj.files), bps: structuredClone(S.proj.bps || {}), entry: S.proj.entry, open: [...S.states.keys()], active: S.active, created: Date.now(), updated: Date.now() };
   await DB.put(p); await openProject(p.id); await DB.put(emptyScratch());
-  toast("✔ Guardado: " + name + " (está en 🗂 Proyectos)");
+  toast("✔ Guardado: " + name + " (carpeta 📁 en el Explorador)");
 }
 async function createProject(name, tpl = "basic") {
   const T = TEMPLATES[tpl] || TEMPLATES.basic;
@@ -697,6 +706,14 @@ function renderFiles(b) {
     }
   };
   walk(tree, "", 0);
+  // Proyectos guardados como carpetas: un toque y se abren
+  DB.all().then((ps) => {
+    ps = ps.filter((p) => !p.scratch && !p.meta && p.id !== S.proj?.id).sort((a, c) => c.updated - a.updated);
+    if (!ps.length || S.view !== "files") return;
+    const box = h("div"); box.append(h("div", { class: "sec" }, "Mis proyectos guardados"));
+    for (const p of ps) box.append(h("div", { class: "row", onclick: async () => { await openProject(p.id); if (isNarrow()) closeSide(); } }, h("span", {}, "📁"), h("span", { class: "nm" }, p.name), h("span", { class: "mt" }, `${Object.keys(p.files).filter((f) => !f.endsWith(".keep")).length} arch.`)));
+    const anchor = b.querySelector(".sec"); anchor ? b.insertBefore(box, anchor) : b.append(box);
+  }).catch(() => {});
   const outl = S.active?.endsWith(".py") && S.ready && !S.running;
   if (outl) Py.call("outline", { src: view.state.doc.toString() }).then((items) => {
     if (!items.length || S.view !== "files") return;
@@ -734,7 +751,7 @@ function renderSearch(b) {
 function renderProjects(b) {
   sideHead("Proyectos", [["＋", newProjectDialog, "Nuevo proyecto"], ["⇪", () => $("#fileIn").click(), "Importar ZIP"]]);
   DB.all().then((ps) => {
-    ps = ps.filter((p) => !p.scratch); ps.sort((a, c) => c.updated - a.updated);
+    ps = ps.filter((p) => !p.scratch && !p.meta); ps.sort((a, c) => c.updated - a.updated);
     const rec = LS.get("lastScratch");
     if (rec) b.append(h("div", { class: "row", onclick: async () => { if (!(await confirmBox("¿Abrir el último borrador sin guardar? Reemplaza el borrador actual."))) return; await DB.put(emptyScratch(rec)); await openProject(SCRATCH); localStorage.removeItem("stanley.lastScratch"); if (isNarrow()) closeSide(); } }, h("span", {}, "♻"), h("span", { class: "nm" }, "Recuperar último borrador sin guardar")));
     if (!ps.length) b.append(h("div", { class: "empty" }, "Aún no hay proyectos guardados. Usa 💾 Guardar en el editor."));
@@ -1043,8 +1060,8 @@ async function boot() {
   document.body.classList.toggle("keysAlways", !!S.settings.keysAlways);
   view = new EditorView({ parent: $("#editor") });
   Py.start();
-  await DB.open();
-  const all = await DB.all();
+  await DB.open(); S.dbReady = true; await loadStats(); saveStats();
+  const all = (await DB.all()).filter((p) => !p.meta);
   // Siempre se entra a un borrador limpio; lo anterior sin guardar queda recuperable en 🗂 Proyectos.
   const old = all.find((p) => p.id === SCRATCH);
   if (old && Object.entries(old.files).some(([k, v]) => !k.endsWith(".keep") && v.trim())) LS.set("lastScratch", old.files);
