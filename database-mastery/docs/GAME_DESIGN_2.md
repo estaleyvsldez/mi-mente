@@ -267,5 +267,6 @@ database-mastery/
 | G-18 | Corrección por estado (dos copias nuevas por base, misma consulta de comprobación) para INSERT/UPDATE/DELETE, más requisitos de procedimiento por expresión regular | Los cambios de datos no devuelven filas; comparar el estado final en 3 bases evita respuestas escritas a mano. Exigir BEGIN … COMMIT evalúa el procedimiento, no solo el resultado |
 | G-19 | En el examen NOVA no da pistas: solo «correcta/incorrecta en las 3 bases» | Debe medir lo que el jugador sabe sin ayuda; las respuestas del examen cuentan como evidencia de peso 1, también las falladas o no entregadas |
 | G-20 | El rango 1 no exige SQL.TABLE ni SQL.PK | Solo se practican en la lección 1; el examen no los mide y no hay evidencia sin ayuda para ellos |
+| G-21 | En la demo, el progreso se copia al almacenamiento privado por persona del visor de Claude (`db`, `data/users/<id>/progreso`); al arrancar gana la copia con `updated_at` más reciente y nunca se sobrescribe la nube con una lectura de caché | El visor puede borrar el almacenamiento del navegador entre visitas; así el jugador no pierde su carrera. En la app real el progreso ya vive en el servidor |
 | G-15 | La demo compila un único *bundle* (`asyncRoutes: false`) y fija la ruta a `/` al arrancar | La página se sirve desde una subruta desconocida; Expo Router debe ver `/` para abrir la bienvenida |
 

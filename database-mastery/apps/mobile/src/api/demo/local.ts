@@ -189,6 +189,7 @@ type State = {
   attempts: Record<string, Json>;
   exams: Record<string, Json>;
   lastVariant: Json | null;
+  updated_at?: number;
 };
 const KEY = 'dm.demo.v1';
 const fresh = (): State => ({
@@ -214,12 +215,78 @@ function load(): State {
 }
 let S: State = load();
 const save = () => {
+  S.updated_at = Date.now();
   try {
     globalThis.localStorage?.setItem(KEY, JSON.stringify(S));
   } catch {
     /* private mode: progress lasts for this visit */
   }
+  cloudPush();
 };
+
+// ------------------------------------------------------------------------------------- cloud save (Claude viewer) ---
+// Inside the Claude artifact viewer the browser's storage can be wiped between visits, so progress is also kept in the
+// page's own private store (the `db` capability): one document per person under data/users/<id>/, which only that person
+// can read, not even the page's owner. Outside the viewer (window.claude absent) only localStorage is used.
+type Doc = { get: () => Promise<any>; set: (v: Json) => Promise<void> };
+let cloud: Doc | null = null;
+let writing = false;
+let dirty = false;
+let pushTimer: ReturnType<typeof setTimeout> | null = null;
+const withTimeout = <T>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+
+function cloudPush() {
+  if (!cloud) return;
+  if (pushTimer) clearTimeout(pushTimer);
+  pushTimer = setTimeout(flush, 800);
+}
+async function flush() {
+  if (!cloud) return;
+  if (writing) return void (dirty = true);
+  writing = true;
+  dirty = false;
+  try {
+    await cloud.set({ v: 1, updated_at: S.updated_at ?? Date.now(), state: JSON.stringify(S) });
+  } catch {
+    /* offline or refused: localStorage still has it; the next change retries */
+  } finally {
+    writing = false;
+    if (dirty) cloudPush();
+  }
+}
+
+let restoring: Promise<boolean> | null = null;
+/** Bring back saved progress before the app decides between the login and the HQ. Resolves true if there is a player. */
+export function restore(): Promise<boolean> {
+  return (restoring ??= (async () => {
+    const use = (globalThis as any).claude?.use as ((n: string) => Promise<any>) | undefined;
+    if (!DEMO || !use) return !!S.user;
+    try {
+      const [db, user] = (await withTimeout(Promise.all([use('db'), use('user')]), 8000)) ?? [null, null];
+      const uidv = db && user ? await withTimeout<string>(user.id(), 5000) : null;
+      if (!db || !uidv) return !!S.user;
+      const doc: Doc = db.collection(`data/users/${uidv}`).doc('progreso');
+      const snap = await withTimeout(doc.get(), 8000);
+      if (!snap || snap.metadata?.fromCache) {
+        // Unknown cloud state: never overwrite it from here; keep playing on the local copy.
+        return !!S.user;
+      }
+      cloud = doc;
+      const remote = snap.exists ? (snap.data() as Json) : null;
+      if (remote && (remote.updated_at ?? 0) > (S.updated_at ?? 0)) {
+        S = { ...fresh(), ...JSON.parse(remote.state) };
+        try {
+          globalThis.localStorage?.setItem(KEY, JSON.stringify(S));
+        } catch {
+          /* ignore */
+        }
+      } else if (S.user && (!remote || (S.updated_at ?? 0) > (remote.updated_at ?? 0))) void flush();
+    } catch {
+      /* the viewer could not serve the store: local progress only */
+    }
+    return !!S.user;
+  })());
+}
 const need = () => {
   if (!S.user) throw new ApiError(401, 'not_authenticated');
   return S.user;

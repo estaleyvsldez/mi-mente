@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { api, loadTokens, setLogoutHandler, setTokens } from '../api/client';
+import { DEMO, restore } from '../api/demo/local';
 import type { Profile } from '../api/types';
 
 type Session = {
@@ -41,6 +42,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setProfile(null);
     });
     (async () => {
+      // Demo build: progress saved in the viewer's store brings the player straight back, even if the browser forgot the session.
+      if (DEMO && (await restore()) && !(await loadTokens())) await setTokens({ access_token: 'demo', refresh_token: 'demo' });
       if (await loadTokens()) {
         const p = await reload();
         setSignedIn(p != null);
