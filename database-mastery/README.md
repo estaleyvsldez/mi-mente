@@ -2,8 +2,29 @@
 
 Simulador profesional de ingeniería de bases de datos, diseñado primero para iPhone.
 
-> **Estado:** Fase 0 — Planificación técnica. **No existe código de aplicación todavía.**
-> El desarrollo comenzará cuando se apruebe esta planificación y se cierren las decisiones abiertas de `docs/DECISIONS.md`.
+> **Estado:** DATABASE MASTERY 2.0 — **Etapa 1 del MVP entregada** (app Expo + API FastAPI + laboratorios PostgreSQL reales).
+> Diseño del juego: [docs/GAME_DESIGN_2.md](docs/GAME_DESIGN_2.md). Estado detallado: [docs/PROGRESS.md](docs/PROGRESS.md).
+
+## Cómo ejecutarlo en local
+
+Estructura: `apps/mobile` (Expo / React Native, iPhone primero) · `services/api` (FastAPI) · `infra/docker-compose.yml`.
+
+1. **Bases de datos** (dos clústeres PostgreSQL: plataforma y laboratorios), con Docker:
+   `docker compose -f infra/docker-compose.yml up platform-db lab-db`
+   o sin Docker: `services/api/scripts/dev-db.sh` (requiere PostgreSQL instalado).
+2. **API:**
+   ```bash
+   cd services/api && python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+   .venv/bin/uvicorn app.main:app --port 8000      # pruebas: .venv/bin/pytest -q
+   ```
+3. **App:**
+   ```bash
+   cd apps/mobile && npm install
+   EXPO_PUBLIC_API_URL=http://<IP-de-tu-ordenador>:8000 npx expo start   # escanea el QR con Expo Go en el iPhone
+   npm run typecheck && npm test
+   ```
+   En el iPhone usa la IP de tu ordenador en la red local, no `localhost`. Para la vista web: `npx expo start --web`.
+
 
 ## Índice de la planificación
 

@@ -1,0 +1,25 @@
+# Local development stack. Two PostgreSQL clusters on purpose: platform data and player labs never share a server.
+services:
+  platform-db:
+    image: postgres:17
+    environment: { POSTGRES_USER: dm, POSTGRES_PASSWORD: dm, POSTGRES_DB: dm }
+    ports: ["54321:5432"]
+    volumes: [platform-data:/var/lib/postgresql/data]
+  lab-db:
+    image: postgres:17
+    environment: { POSTGRES_USER: labadmin, POSTGRES_PASSWORD: labadmin }
+    command: ["postgres", "-c", "max_connections=200", "-c", "temp_file_limit=64MB", "-c", "statement_timeout=8000"]
+    ports: ["54322:5432"]
+  api:
+    build: ../services/api
+    environment:
+      DM_PLATFORM_DSN: postgresql://dm:dm@platform-db:5432/dm
+      DM_LAB_ADMIN_DSN: postgresql://labadmin:labadmin@lab-db:5432/postgres
+      DM_JWT_SECRET: ${DM_JWT_SECRET:-dev-only-change-me-dev-only-change-me}
+      DM_LAB_SECRET: ${DM_LAB_SECRET:-dev-only-lab-secret-change-me}
+      DM_CORS_ORIGINS: http://localhost:8081
+    ports: ["8000:8000"]
+    depends_on: [platform-db, lab-db]
+    restart: on-failure
+volumes:
+  platform-data: {}
