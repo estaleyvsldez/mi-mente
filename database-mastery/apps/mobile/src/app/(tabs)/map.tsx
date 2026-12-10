@@ -114,7 +114,6 @@ export default function MapScreen() {
   const onNode = (t: Territory) => (n: MapNode) => {
     haptic.tap();
     if (n.state === 'available' || n.state === 'completed' || n.state === 'mastered') {
-      if (n.kind === 'exam') return setSel({ n, t });
       return openNode(router, n);
     }
     setSel({ n, t });
@@ -188,9 +187,7 @@ export default function MapScreen() {
                       </View>
                     ))}
                   </>
-                ) : (
-                  <NovaSays expression="explain" text="El examen aún no está disponible en esta versión." size={56} />
-                )}
+                ) : null}
                 <GlowButton label="Entendido" variant="secondary" onPress={() => setSel(null)} />
               </Glass>
             </Animated.View>

@@ -1,9 +1,9 @@
 {
  "datasets": {
   "retail": {
-   "1": "CREATE TABLE clientes (\n  id          integer PRIMARY KEY,\n  nombre      text NOT NULL,\n  ciudad      text NOT NULL,\n  email       text NOT NULL UNIQUE,\n  gasto_total numeric(10,2) NOT NULL CHECK (gasto_total >= 0),\n  fecha_alta  date NOT NULL\n);\nCREATE TABLE productos (\n  id        integer PRIMARY KEY,\n  nombre    text NOT NULL,\n  categoria text NOT NULL,\n  precio    numeric(8,2) NOT NULL CHECK (precio > 0),\n  stock     integer NOT NULL CHECK (stock >= 0)\n);\nCREATE TABLE pedidos (\n  id          integer PRIMARY KEY,\n  cliente_id  integer NOT NULL REFERENCES clientes(id),\n  producto_id integer NOT NULL REFERENCES productos(id),\n  fecha       date NOT NULL,\n  cantidad    integer NOT NULL CHECK (cantidad > 0)\n);\nINSERT INTO clientes VALUES\n(1,'Adrián Gómez','Madrid','adrian.gomez1@correo.test',153.25,'2025-08-14'),\n(2,'Hugo García','Barcelona','hugo.garcia2@correo.test',143.15,'2025-07-22'),\n(3,'Diego Serrano','Valencia','diego.serrano3@correo.test',280.66,'2025-10-08'),\n(4,'Diego Sánchez','Sevilla','diego.sanchez4@correo.test',164.83,'2025-06-17'),\n(5,'Sara López','Bilbao','sara.lopez5@correo.test',127.78,'2025-09-02'),\n(6,'Pablo Serrano','Málaga','pablo.serrano6@correo.test',280.55,'2025-01-17'),\n(7,'Javier Romero','Madrid','javier.romero7@correo.test',318.93,'2025-12-23'),\n(8,'Paula Pérez','Barcelona','paula.perez8@correo.test',356.72,'2025-09-17'),\n(9,'Sara Domínguez','Valencia','sara.dominguez9@correo.test',446.74,'2025-08-27'),\n(10,'Sofía Sánchez','Sevilla','sofia.sanchez10@correo.test',464.94,'2025-07-06'),\n(11,'Sara Sánchez','Bilbao','sara.sanchez11@correo.test',463.37,'2025-07-21'),\n(12,'Leo Moreno','Málaga','leo.moreno12@correo.test',336.84,'2025-11-10'),\n(13,'Álvaro Vázquez','Madrid','alvaro.vazquez13@correo.test',564.76,'2025-04-04'),\n(14,'Elena Pérez','Barcelona','elena.perez14@correo.test',679.67,'2025-08-18'),\n(15,'Mateo Castro','Valencia','mateo.castro15@correo.test',589.01,'2025-01-11'),\n(16,'Julia Serrano','Sevilla','julia.serrano16@correo.test',636.31,'2025-01-17'),\n(17,'Adrián Moreno','Bilbao','adrian.moreno17@correo.test',750.84,'2025-05-20'),\n(18,'Mario Vázquez','Málaga','mario.vazquez18@correo.test',736.82,'2025-07-05'),\n(19,'Valeria García','Madrid','valeria.garcia19@correo.test',2126.64,'2025-03-03'),\n(20,'Sara Romero','Barcelona','sara.romero20@correo.test',1097.26,'2025-04-08'),\n(21,'Diego López','Valencia','diego.lopez21@correo.test',1874.33,'2025-11-26'),\n(22,'Valeria Álvarez','Sevilla','valeria.alvarez22@correo.test',2221.14,'2025-03-03'),\n(23,'Daniel Vázquez','Bilbao','daniel.vazquez23@correo.test',1167.88,'2025-01-14'),\n(24,'Lucía Martín','Málaga','lucia.martin24@correo.test',972.69,'2025-01-02'),\n(25,'Hugo López','Málaga','hugo.lopez25@correo.test',1798.95,'2025-02-19'),\n(26,'Adrián Domínguez','Valencia','adrian.dominguez26@correo.test',436.82,'2025-11-17'),\n(27,'Martina Castro','Málaga','martina.castro27@correo.test',593.6,'2025-05-11'),\n(28,'Irene García','Bilbao','irene.garcia28@correo.test',524.34,'2025-08-16'),\n(29,'Julia Martín','Bilbao','julia.martin29@correo.test',310.15,'2025-11-04'),\n(30,'Sofía Castro','Bilbao','sofia.castro30@correo.test',192.3,'2025-11-10'),\n(31,'Carla Torres','Sevilla','carla.torres31@correo.test',261.71,'2025-10-17'),\n(32,'Irene Ramos','Madrid','irene.ramos32@correo.test',656.59,'2025-12-13'),\n(33,'Irene Vázquez','Barcelona','irene.vazquez33@correo.test',365.59,'2025-10-05'),\n(34,'Alba Ruiz','Málaga','alba.ruiz34@correo.test',662.32,'2025-09-15'),\n(35,'Leo Pérez','Madrid','leo.perez35@correo.test',903.79,'2025-12-11'),\n(36,'Carla Martín','Bilbao','carla.martin36@correo.test',2083.76,'2025-08-13'),\n(37,'Javier Pérez','Barcelona','javier.perez37@correo.test',894.2,'2025-11-19'),\n(38,'Hugo Romero','Sevilla','hugo.romero38@correo.test',461.58,'2025-05-09'),\n(39,'Martina Martín','Sevilla','martina.martin39@correo.test',372.9,'2025-04-05'),\n(40,'Sofía Ruiz','Málaga','sofia.ruiz40@correo.test',328.53,'2025-06-24'),\n(41,'Noa Serrano','Barcelona','noa.serrano41@correo.test',234.53,'2025-11-10'),\n(42,'Pablo Torres','Bilbao','pablo.torres42@correo.test',1296.36,'2025-05-13'),\n(43,'Carla Navarro','Sevilla','carla.navarro43@correo.test',734.41,'2025-11-15'),\n(44,'Noa Romero','Barcelona','noa.romero44@correo.test',139.21,'2025-03-03'),\n(45,'Leo Gil','Sevilla','leo.gil45@correo.test',2060.82,'2025-05-27'),\n(46,'Noa Moreno','Madrid','noa.moreno46@correo.test',112.59,'2025-09-08'),\n(47,'Manuel Navarro','Barcelona','manuel.navarro47@correo.test',373.49,'2025-09-02'),\n(48,'Lucía Ruiz','Bilbao','lucia.ruiz48@correo.test',2377.04,'2025-01-16'),\n(49,'Hugo Vázquez','Bilbao','hugo.vazquez49@correo.test',637.51,'2025-10-23'),\n(50,'Daniel Romero','Málaga','daniel.romero50@correo.test',44.75,'2025-03-05'),\n(51,'Mario Gómez','Bilbao','mario.gomez51@correo.test',631.69,'2025-09-20'),\n(52,'Diego Álvarez','Sevilla','diego.alvarez52@correo.test',740.49,'2025-08-05');\nINSERT INTO productos VALUES\n(1,'Auriculares Pulse','electrónica',59.9,42),\n(2,'Teclado Nova','electrónica',89.0,0),\n(3,'Lámpara Halo','hogar',34.5,54),\n(4,'Mochila Orbit','accesorios',45.0,38),\n(5,'Cafetera Brew','hogar',129.0,118),\n(6,'Reloj Vector','accesorios',149.9,100),\n(7,'Altavoz Echo','electrónica',75.0,104),\n(8,'Botella Flux','deporte',19.9,12),\n(9,'Esterilla Core','deporte',29.0,79),\n(10,'Monitor Prism 27','electrónica',249.0,10),\n(11,'Silla Axis','hogar',189.0,112),\n(12,'Zapatillas Drift','deporte',99.9,17);\nINSERT INTO pedidos VALUES\n(1,1,5,'2026-07-03',2),\n(2,34,6,'2026-08-13',2),\n(3,26,3,'2026-11-03',2),\n(4,37,9,'2026-02-19',1),\n(5,44,12,'2026-11-12',1),\n(6,49,12,'2026-09-07',1),\n(7,35,1,'2026-07-06',3),\n(8,29,2,'2026-02-25',2),\n(9,48,5,'2026-08-23',2),\n(10,31,10,'2026-09-18',3),\n(11,49,9,'2026-04-22',1),\n(12,46,11,'2026-04-21',1),\n(13,43,3,'2026-06-26',2),\n(14,24,9,'2026-10-25',1),\n(15,16,3,'2026-04-18',3),\n(16,21,5,'2026-03-07',4),\n(17,33,10,'2026-11-08',3),\n(18,15,10,'2026-02-13',3),\n(19,48,8,'2026-11-20',4),\n(20,39,7,'2026-06-04',1),\n(21,17,3,'2026-01-20',2),\n(22,6,4,'2026-06-07',4),\n(23,26,7,'2026-07-10',1),\n(24,41,4,'2026-09-24',2),\n(25,38,12,'2026-01-26',2),\n(26,52,9,'2026-05-12',4),\n(27,50,4,'2026-08-08',4),\n(28,29,7,'2026-09-02',2),\n(29,22,12,'2026-06-24',3),\n(30,22,10,'2026-07-27',1),\n(31,24,10,'2026-06-05',2),\n(32,38,8,'2026-10-01',2),\n(33,50,5,'2026-11-13',1),\n(34,36,11,'2026-08-06',3),\n(35,46,4,'2026-08-26',4),\n(36,33,5,'2026-07-06',3),\n(37,27,11,'2026-02-02',3),\n(38,45,6,'2026-02-04',1),\n(39,26,1,'2026-01-04',4),\n(40,2,1,'2026-11-11',4),\n(41,45,3,'2026-01-25',2),\n(42,33,8,'2026-05-15',1),\n(43,6,11,'2026-09-03',1),\n(44,46,7,'2026-08-22',1),\n(45,14,12,'2026-09-13',4),\n(46,52,10,'2026-09-28',3),\n(47,29,12,'2026-02-24',2),\n(48,20,10,'2026-08-25',2),\n(49,26,4,'2026-01-11',2),\n(50,43,7,'2026-08-12',1),\n(51,12,2,'2026-02-21',3),\n(52,40,2,'2026-03-12',2),\n(53,49,3,'2026-02-09',3),\n(54,14,5,'2026-03-23',4),\n(55,50,4,'2026-04-22',2),\n(56,46,4,'2026-02-15',1),\n(57,20,9,'2026-02-06',4),\n(58,30,12,'2026-04-24',3),\n(59,29,9,'2026-01-25',2),\n(60,24,3,'2026-06-17',1),\n(61,37,11,'2026-08-22',4),\n(62,29,1,'2026-05-24',1),\n(63,44,9,'2026-04-26',4),\n(64,19,1,'2026-09-01',3),\n(65,52,1,'2026-09-10',3),\n(66,17,5,'2026-09-15',1),\n(67,52,3,'2026-02-10',2),\n(68,37,4,'2026-05-20',2),\n(69,47,3,'2026-03-20',2),\n(70,47,5,'2026-10-07',2),\n(71,22,7,'2026-02-04',2),\n(72,36,5,'2026-07-27',1),\n(73,25,8,'2026-08-22',1),\n(74,33,3,'2026-07-20',1),\n(75,15,4,'2026-04-15',1),\n(76,35,9,'2026-11-04',1),\n(77,16,9,'2026-10-15',3),\n(78,16,6,'2026-10-26',3),\n(79,27,1,'2026-09-28',2),\n(80,31,2,'2026-08-12',2),\n(81,29,7,'2026-11-19',2),\n(82,32,3,'2026-11-15',1),\n(83,37,12,'2026-08-20',4),\n(84,2,11,'2026-09-21',3),\n(85,42,3,'2026-03-04',2),\n(86,28,7,'2026-02-27',2),\n(87,50,8,'2026-08-24',4),\n(88,29,11,'2026-03-27',2),\n(89,25,3,'2026-09-26',3),\n(90,4,8,'2026-08-05',4),\n(91,3,2,'2026-05-05',4),\n(92,52,7,'2026-06-28',3),\n(93,43,2,'2026-06-08',3),\n(94,11,8,'2026-07-04',2),\n(95,39,6,'2026-01-22',3),\n(96,44,8,'2026-10-06',2),\n(97,17,12,'2026-09-02',4),\n(98,21,9,'2026-05-23',4),\n(99,23,3,'2026-07-10',4),\n(100,3,11,'2026-07-13',2),\n(101,24,2,'2026-01-07',4),\n(102,41,11,'2026-09-25',1),\n(103,38,2,'2026-01-08',1),\n(104,49,3,'2026-02-23',4),\n(105,31,4,'2026-03-01',3),\n(106,23,3,'2026-07-20',4),\n(107,9,8,'2026-03-25',3),\n(108,47,12,'2026-03-22',1),\n(109,44,8,'2026-10-08',4),\n(110,13,11,'2026-01-11',3),\n(111,16,10,'2026-02-02',2),\n(112,1,8,'2026-06-12',4),\n(113,38,4,'2026-07-07',4),\n(114,26,6,'2026-11-05',1),\n(115,7,5,'2026-08-20',4),\n(116,19,7,'2026-05-21',2),\n(117,47,7,'2026-02-16',4),\n(118,38,8,'2026-10-01',2),\n(119,19,4,'2026-02-05',2),\n(120,36,5,'2026-07-22',2),\n(121,8,12,'2026-06-19',2),\n(122,39,11,'2026-04-11',1),\n(123,29,9,'2026-01-27',2),\n(124,20,7,'2026-03-21',1),\n(125,4,12,'2026-10-11',1),\n(126,10,6,'2026-01-13',3),\n(127,29,5,'2026-02-24',1),\n(128,16,6,'2026-05-27',2),\n(129,48,8,'2026-05-15',3),\n(130,29,9,'2026-07-24',3),\n(131,44,11,'2026-09-20',3),\n(132,38,1,'2026-08-24',2),\n(133,3,7,'2026-01-12',3),\n(134,37,1,'2026-08-15',4),\n(135,36,2,'2026-09-10',2),\n(136,1,8,'2026-11-07',3),\n(137,38,3,'2026-04-07',4),\n(138,40,7,'2026-06-14',2),\n(139,50,8,'2026-09-16',2),\n(140,10,12,'2026-05-18',4),\n(141,50,1,'2026-08-19',3),\n(142,50,9,'2026-02-14',4),\n(143,51,1,'2026-04-26',2),\n(144,38,10,'2026-08-09',2),\n(145,52,9,'2026-11-05',3),\n(146,1,6,'2026-04-22',1),\n(147,40,6,'2026-06-26',1),\n(148,48,10,'2026-11-04',1),\n(149,20,8,'2026-10-12',2),\n(150,20,6,'2026-09-08',3),\n(151,40,11,'2026-01-19',4),\n(152,49,1,'2026-10-25',3),\n(153,34,4,'2026-04-16',2),\n(154,29,1,'2026-10-26',2),\n(155,38,9,'2026-08-27',3),\n(156,19,9,'2026-03-27',4),\n(157,50,11,'2026-08-19',2),\n(158,26,9,'2026-08-28',3),\n(159,19,2,'2026-04-24',4),\n(160,42,8,'2026-09-04',1),\n(161,50,6,'2026-10-18',4),\n(162,4,3,'2026-08-20',4),\n(163,25,6,'2026-01-25',3),\n(164,46,12,'2026-10-25',1),\n(165,48,6,'2026-06-16',4),\n(166,14,8,'2026-04-23',4),\n(167,37,9,'2026-11-17',3),\n(168,25,1,'2026-09-04',2),\n(169,49,11,'2026-07-04',3),\n(170,28,6,'2026-10-23',1),\n(171,16,3,'2026-03-13',4),\n(172,1,10,'2026-08-13',1),\n(173,30,8,'2026-01-21',1),\n(174,12,8,'2026-10-09',3);\nANALYZE;",
-   "2": "CREATE TABLE clientes (\n  id          integer PRIMARY KEY,\n  nombre      text NOT NULL,\n  ciudad      text NOT NULL,\n  email       text NOT NULL UNIQUE,\n  gasto_total numeric(10,2) NOT NULL CHECK (gasto_total >= 0),\n  fecha_alta  date NOT NULL\n);\nCREATE TABLE productos (\n  id        integer PRIMARY KEY,\n  nombre    text NOT NULL,\n  categoria text NOT NULL,\n  precio    numeric(8,2) NOT NULL CHECK (precio > 0),\n  stock     integer NOT NULL CHECK (stock >= 0)\n);\nCREATE TABLE pedidos (\n  id          integer PRIMARY KEY,\n  cliente_id  integer NOT NULL REFERENCES clientes(id),\n  producto_id integer NOT NULL REFERENCES productos(id),\n  fecha       date NOT NULL,\n  cantidad    integer NOT NULL CHECK (cantidad > 0)\n);\nINSERT INTO clientes VALUES\n(1,'Diego Castro','Madrid','diego.castro1@correo.test',224.27,'2025-04-06'),\n(2,'Mateo Romero','Barcelona','mateo.romero2@correo.test',145.92,'2025-08-07'),\n(3,'Carla Molina','Valencia','carla.molina3@correo.test',73.27,'2025-02-27'),\n(4,'Hugo Álvarez','Sevilla','hugo.alvarez4@correo.test',42.44,'2025-10-10'),\n(5,'Valeria Serrano','Bilbao','valeria.serrano5@correo.test',229.18,'2025-02-28'),\n(6,'Mateo López','Málaga','mateo.lopez6@correo.test',133.22,'2025-04-13'),\n(7,'Julia Torres','Madrid','julia.torres7@correo.test',375.95,'2025-07-22'),\n(8,'Pablo Gil','Barcelona','pablo.gil8@correo.test',423.47,'2025-04-08'),\n(9,'Valeria Torres','Valencia','valeria.torres9@correo.test',426.68,'2025-10-12'),\n(10,'Martina Martín','Sevilla','martina.martin10@correo.test',444.48,'2025-10-01'),\n(11,'Hugo Romero','Bilbao','hugo.romero11@correo.test',325.52,'2025-02-22'),\n(12,'Sara García','Málaga','sara.garcia12@correo.test',363.35,'2025-12-01'),\n(13,'Martina Navarro','Madrid','martina.navarro13@correo.test',680.5,'2025-08-07'),\n(14,'Julia Pérez','Barcelona','julia.perez14@correo.test',541.04,'2025-05-05'),\n(15,'Mateo Molina','Valencia','mateo.molina15@correo.test',644.55,'2025-12-23'),\n(16,'Valeria Molina','Sevilla','valeria.molina16@correo.test',737.94,'2025-04-27'),\n(17,'Noa Ramos','Bilbao','noa.ramos17@correo.test',748.68,'2025-02-05'),\n(18,'Pablo López','Málaga','pablo.lopez18@correo.test',767.65,'2025-07-05'),\n(19,'Pablo Pérez','Madrid','pablo.perez19@correo.test',1325.01,'2025-08-24'),\n(20,'Leo Romero','Barcelona','leo.romero20@correo.test',1004.97,'2025-11-04'),\n(21,'Mateo Pérez','Valencia','mateo.perez21@correo.test',1067.27,'2025-09-23'),\n(22,'Elena Díaz','Sevilla','elena.diaz22@correo.test',1991.36,'2025-04-11'),\n(23,'Marcos Álvarez','Bilbao','marcos.alvarez23@correo.test',1439.62,'2025-08-25'),\n(24,'Valeria Pérez','Málaga','valeria.perez24@correo.test',1425.92,'2025-02-15'),\n(25,'Sofía Domínguez','Málaga','sofia.dominguez25@correo.test',379.77,'2025-12-14'),\n(26,'Sofía Moreno','Barcelona','sofia.moreno26@correo.test',769.42,'2025-03-28'),\n(27,'Carla Navarro','Sevilla','carla.navarro27@correo.test',391.8,'2025-09-04'),\n(28,'Javier Sánchez','Bilbao','javier.sanchez28@correo.test',647.54,'2025-08-09'),\n(29,'Hugo Gómez','Bilbao','hugo.gomez29@correo.test',2381.96,'2025-07-10'),\n(30,'Marcos Castro','Valencia','marcos.castro30@correo.test',192.42,'2025-11-04'),\n(31,'Sara Ruiz','Barcelona','sara.ruiz31@correo.test',1872.38,'2025-11-23'),\n(32,'Valeria Navarro','Valencia','valeria.navarro32@correo.test',913.97,'2025-05-07'),\n(33,'Pablo Domínguez','Bilbao','pablo.dominguez33@correo.test',2354.9,'2025-11-18'),\n(34,'Noa Gil','Madrid','noa.gil34@correo.test',62.53,'2025-02-05'),\n(35,'Irene García','Sevilla','irene.garcia35@correo.test',646.29,'2025-06-22'),\n(36,'Álvaro López','Madrid','alvaro.lopez36@correo.test',1855.49,'2025-04-14'),\n(37,'Marcos Navarro','Valencia','marcos.navarro37@correo.test',92.81,'2025-07-02'),\n(38,'Hugo Serrano','Sevilla','hugo.serrano38@correo.test',121.51,'2025-07-03'),\n(39,'Adrián Vázquez','Madrid','adrian.vazquez39@correo.test',408.23,'2025-11-03'),\n(40,'Paula Torres','Madrid','paula.torres40@correo.test',315.55,'2025-11-22'),\n(41,'Diego García','Madrid','diego.garcia41@correo.test',634.18,'2025-09-21'),\n(42,'Lucía Pérez','Sevilla','lucia.perez42@correo.test',577.4,'2025-04-19'),\n(43,'Sara Álvarez','Madrid','sara.alvarez43@correo.test',466.42,'2025-07-16'),\n(44,'Javier Ruiz','Bilbao','javier.ruiz44@correo.test',722.33,'2025-06-06');\nINSERT INTO productos VALUES\n(1,'Auriculares Pulse','electrónica',59.9,77),\n(2,'Teclado Nova','electrónica',89.0,48),\n(3,'Lámpara Halo','hogar',34.5,44),\n(4,'Mochila Orbit','accesorios',45.0,73),\n(5,'Cafetera Brew','hogar',129.0,77),\n(6,'Reloj Vector','accesorios',149.9,11),\n(7,'Altavoz Echo','electrónica',75.0,94),\n(8,'Botella Flux','deporte',19.9,100),\n(9,'Esterilla Core','deporte',29.0,117),\n(10,'Monitor Prism 27','electrónica',249.0,82),\n(11,'Silla Axis','hogar',189.0,50),\n(12,'Zapatillas Drift','deporte',99.9,120);\nINSERT INTO pedidos VALUES\n(1,26,4,'2026-07-09',1),\n(2,20,7,'2026-05-10',2),\n(3,43,3,'2026-04-02',3),\n(4,3,3,'2026-06-26',3),\n(5,28,2,'2026-01-22',1),\n(6,4,3,'2026-08-15',2),\n(7,26,11,'2026-02-23',2),\n(8,43,1,'2026-01-17',4),\n(9,4,2,'2026-06-20',3),\n(10,13,5,'2026-07-12',3),\n(11,30,1,'2026-04-21',3),\n(12,23,1,'2026-04-11',3),\n(13,5,3,'2026-05-25',2),\n(14,44,7,'2026-02-18',3),\n(15,12,1,'2026-08-14',1),\n(16,27,1,'2026-01-26',2),\n(17,27,7,'2026-08-17',1),\n(18,7,12,'2026-11-19',4),\n(19,23,11,'2026-04-12',3),\n(20,2,1,'2026-11-07',3),\n(21,26,3,'2026-05-13',2),\n(22,18,6,'2026-11-11',4),\n(23,28,1,'2026-10-15',1),\n(24,37,8,'2026-08-19',2),\n(25,2,1,'2026-01-25',1),\n(26,32,3,'2026-06-01',1),\n(27,19,10,'2026-05-05',2),\n(28,27,1,'2026-11-12',1),\n(29,7,9,'2026-01-26',2),\n(30,30,2,'2026-05-19',4),\n(31,31,12,'2026-01-20',2),\n(32,7,11,'2026-05-24',2),\n(33,32,3,'2026-04-16',4),\n(34,40,12,'2026-06-19',3),\n(35,10,3,'2026-01-18',2),\n(36,40,6,'2026-07-18',1),\n(37,8,5,'2026-01-12',3),\n(38,33,6,'2026-02-25',2),\n(39,11,9,'2026-10-20',3),\n(40,9,2,'2026-05-14',4),\n(41,32,5,'2026-05-17',2),\n(42,28,10,'2026-07-05',4),\n(43,21,3,'2026-11-22',2),\n(44,18,12,'2026-10-02',4),\n(45,30,1,'2026-10-21',1),\n(46,15,8,'2026-09-04',2),\n(47,39,2,'2026-02-15',2),\n(48,13,4,'2026-07-24',4),\n(49,7,3,'2026-09-11',2),\n(50,12,9,'2026-06-02',3),\n(51,35,11,'2026-09-02',1),\n(52,2,6,'2026-09-14',4),\n(53,14,2,'2026-08-26',4),\n(54,44,12,'2026-02-13',4),\n(55,17,2,'2026-10-05',1),\n(56,17,11,'2026-04-02',4),\n(57,23,6,'2026-04-28',4),\n(58,44,1,'2026-02-25',1),\n(59,34,3,'2026-10-17',3),\n(60,15,9,'2026-05-21',2),\n(61,23,8,'2026-02-08',1),\n(62,12,3,'2026-04-16',2),\n(63,23,4,'2026-08-22',4),\n(64,30,4,'2026-06-21',4),\n(65,29,5,'2026-09-02',2),\n(66,16,3,'2026-01-14',4),\n(67,16,12,'2026-05-11',1),\n(68,33,3,'2026-10-04',2),\n(69,37,2,'2026-03-10',1),\n(70,41,7,'2026-04-01',2),\n(71,30,6,'2026-02-01',2),\n(72,25,1,'2026-03-13',4),\n(73,37,12,'2026-10-03',1),\n(74,42,5,'2026-08-17',4),\n(75,10,8,'2026-07-17',3),\n(76,28,12,'2026-11-20',2),\n(77,18,5,'2026-06-23',2),\n(78,11,10,'2026-08-13',1),\n(79,39,5,'2026-03-17',3),\n(80,17,3,'2026-07-03',2),\n(81,29,9,'2026-09-19',1),\n(82,25,4,'2026-07-27',3),\n(83,29,8,'2026-05-07',1),\n(84,17,1,'2026-10-24',3),\n(85,32,8,'2026-04-11',3),\n(86,11,9,'2026-05-20',1),\n(87,18,5,'2026-03-19',2),\n(88,12,7,'2026-09-08',1),\n(89,21,9,'2026-01-22',4),\n(90,14,6,'2026-08-19',3),\n(91,42,3,'2026-10-10',4),\n(92,8,8,'2026-05-01',3),\n(93,32,10,'2026-09-01',2),\n(94,16,4,'2026-05-27',3),\n(95,40,9,'2026-07-24',4),\n(96,2,12,'2026-09-14',4),\n(97,4,3,'2026-04-22',3),\n(98,4,9,'2026-09-02',2),\n(99,9,6,'2026-10-04',1),\n(100,20,8,'2026-07-17',4),\n(101,44,2,'2026-10-08',2),\n(102,38,10,'2026-09-01',4),\n(103,24,6,'2026-05-06',2),\n(104,5,2,'2026-08-20',3),\n(105,19,9,'2026-10-04',2),\n(106,20,12,'2026-09-11',1),\n(107,3,12,'2026-06-10',2),\n(108,28,5,'2026-01-03',3),\n(109,18,5,'2026-07-23',2),\n(110,32,2,'2026-10-17',1),\n(111,37,8,'2026-08-22',3),\n(112,41,1,'2026-01-28',1),\n(113,14,9,'2026-03-14',3),\n(114,20,3,'2026-01-04',3),\n(115,10,2,'2026-05-19',3),\n(116,26,2,'2026-02-05',1),\n(117,38,6,'2026-11-21',3),\n(118,3,9,'2026-10-11',3),\n(119,15,7,'2026-07-09',1),\n(120,39,9,'2026-08-14',1),\n(121,12,1,'2026-08-14',4),\n(122,32,12,'2026-07-22',3),\n(123,20,4,'2026-07-19',3),\n(124,43,2,'2026-11-14',1),\n(125,12,11,'2026-04-22',2),\n(126,24,10,'2026-01-04',1),\n(127,5,7,'2026-04-26',1),\n(128,9,11,'2026-09-14',4),\n(129,22,12,'2026-06-16',4),\n(130,39,12,'2026-05-03',4),\n(131,31,7,'2026-11-03',4),\n(132,1,4,'2026-04-19',1),\n(133,26,2,'2026-10-23',1),\n(134,14,9,'2026-08-25',1),\n(135,4,9,'2026-07-18',2),\n(136,38,8,'2026-04-04',1),\n(137,16,6,'2026-08-21',3),\n(138,33,10,'2026-04-05',4),\n(139,31,6,'2026-10-04',3),\n(140,26,5,'2026-01-26',2),\n(141,37,8,'2026-10-07',2),\n(142,30,3,'2026-11-16',4),\n(143,39,1,'2026-01-15',3),\n(144,16,10,'2026-06-09',4),\n(145,31,4,'2026-04-15',4),\n(146,41,6,'2026-06-06',1),\n(147,8,6,'2026-06-07',1),\n(148,17,3,'2026-10-22',3),\n(149,30,3,'2026-05-02',3),\n(150,3,3,'2026-03-02',1),\n(151,20,1,'2026-04-10',3),\n(152,29,11,'2026-07-12',2),\n(153,41,2,'2026-08-21',2),\n(154,2,4,'2026-09-02',1),\n(155,27,9,'2026-07-27',2),\n(156,29,5,'2026-04-12',1),\n(157,2,12,'2026-09-11',4),\n(158,28,10,'2026-04-07',4),\n(159,26,8,'2026-06-06',1),\n(160,13,4,'2026-10-12',1),\n(161,21,2,'2026-08-07',3),\n(162,15,12,'2026-08-24',1),\n(163,18,2,'2026-11-04',4),\n(164,26,6,'2026-09-22',2),\n(165,13,12,'2026-06-28',3),\n(166,6,5,'2026-10-07',1),\n(167,31,6,'2026-10-02',4),\n(168,30,12,'2026-07-12',1),\n(169,23,3,'2026-07-25',2),\n(170,29,12,'2026-11-04',3),\n(171,24,3,'2026-01-13',3),\n(172,22,2,'2026-04-11',2),\n(173,2,3,'2026-06-10',3),\n(174,34,12,'2026-10-08',3),\n(175,32,11,'2026-07-21',4),\n(176,6,1,'2026-03-14',4),\n(177,2,4,'2026-06-19',2),\n(178,32,11,'2026-03-15',2),\n(179,44,9,'2026-11-26',3),\n(180,10,5,'2026-02-11',1),\n(181,9,6,'2026-08-12',4),\n(182,12,4,'2026-05-15',4),\n(183,21,7,'2026-09-16',2),\n(184,38,12,'2026-05-18',4),\n(185,21,4,'2026-05-16',1),\n(186,1,8,'2026-06-05',3),\n(187,24,3,'2026-07-16',2),\n(188,19,8,'2026-08-06',4),\n(189,43,2,'2026-07-15',2),\n(190,43,4,'2026-07-12',1),\n(191,31,10,'2026-02-02',4),\n(192,38,4,'2026-08-17',3);\nANALYZE;",
-   "3": "CREATE TABLE clientes (\n  id          integer PRIMARY KEY,\n  nombre      text NOT NULL,\n  ciudad      text NOT NULL,\n  email       text NOT NULL UNIQUE,\n  gasto_total numeric(10,2) NOT NULL CHECK (gasto_total >= 0),\n  fecha_alta  date NOT NULL\n);\nCREATE TABLE productos (\n  id        integer PRIMARY KEY,\n  nombre    text NOT NULL,\n  categoria text NOT NULL,\n  precio    numeric(8,2) NOT NULL CHECK (precio > 0),\n  stock     integer NOT NULL CHECK (stock >= 0)\n);\nCREATE TABLE pedidos (\n  id          integer PRIMARY KEY,\n  cliente_id  integer NOT NULL REFERENCES clientes(id),\n  producto_id integer NOT NULL REFERENCES productos(id),\n  fecha       date NOT NULL,\n  cantidad    integer NOT NULL CHECK (cantidad > 0)\n);\nINSERT INTO clientes VALUES\n(1,'Sofía Gil','Madrid','sofia.gil1@correo.test',101.12,'2025-02-07'),\n(2,'Martina Castro','Barcelona','martina.castro2@correo.test',65.94,'2025-03-08'),\n(3,'Marcos Romero','Valencia','marcos.romero3@correo.test',157.38,'2025-12-07'),\n(4,'Martina Álvarez','Sevilla','martina.alvarez4@correo.test',257.51,'2025-12-22'),\n(5,'Paula Domínguez','Bilbao','paula.dominguez5@correo.test',109.63,'2025-05-26'),\n(6,'Sofía Serrano','Málaga','sofia.serrano6@correo.test',281.54,'2025-04-22'),\n(7,'Paula Molina','Madrid','paula.molina7@correo.test',464.85,'2025-02-10'),\n(8,'Álvaro Castro','Barcelona','alvaro.castro8@correo.test',369.16,'2025-01-12'),\n(9,'Diego Castro','Valencia','diego.castro9@correo.test',410.1,'2025-06-19'),\n(10,'Irene Castro','Sevilla','irene.castro10@correo.test',374.02,'2025-09-18'),\n(11,'Carla Domínguez','Bilbao','carla.dominguez11@correo.test',423.72,'2025-06-13'),\n(12,'Álvaro Pérez','Málaga','alvaro.perez12@correo.test',384.48,'2025-06-04'),\n(13,'Irene Moreno','Madrid','irene.moreno13@correo.test',606.54,'2025-08-01'),\n(14,'Sara Molina','Barcelona','sara.molina14@correo.test',523.04,'2025-03-11'),\n(15,'Marcos Domínguez','Valencia','marcos.dominguez15@correo.test',617.56,'2025-07-08'),\n(16,'Manuel Molina','Sevilla','manuel.molina16@correo.test',675.07,'2025-07-17'),\n(17,'Lucía Pérez','Bilbao','lucia.perez17@correo.test',745.87,'2025-11-02'),\n(18,'Daniel Navarro','Málaga','daniel.navarro18@correo.test',615.1,'2025-02-04'),\n(19,'Mateo Romero','Madrid','mateo.romero19@correo.test',1259.86,'2025-03-28'),\n(20,'Daniel Pérez','Barcelona','daniel.perez20@correo.test',1284.41,'2025-12-19'),\n(21,'Irene Torres','Valencia','irene.torres21@correo.test',1399.71,'2025-11-04'),\n(22,'Sara Ramos','Sevilla','sara.ramos22@correo.test',1959.12,'2025-02-20'),\n(23,'Marcos Castro','Bilbao','marcos.castro23@correo.test',2156.91,'2025-11-25'),\n(24,'Álvaro Torres','Málaga','alvaro.torres24@correo.test',1503.72,'2025-08-16'),\n(25,'Leo Pérez','Barcelona','leo.perez25@correo.test',657.4,'2025-05-03'),\n(26,'Irene López','Bilbao','irene.lopez26@correo.test',2064.12,'2025-02-22'),\n(27,'Elena Ramos','Barcelona','elena.ramos27@correo.test',2130.13,'2025-04-18'),\n(28,'Adrián Pérez','Valencia','adrian.perez28@correo.test',545.21,'2025-07-05'),\n(29,'Carla Díaz','Barcelona','carla.diaz29@correo.test',1615.03,'2025-02-05'),\n(30,'Valeria López','Valencia','valeria.lopez30@correo.test',565.27,'2025-02-19'),\n(31,'Elena Romero','Bilbao','elena.romero31@correo.test',408.25,'2025-04-04'),\n(32,'Leo Romero','Málaga','leo.romero32@correo.test',1525.8,'2025-09-06'),\n(33,'Pablo Ruiz','Sevilla','pablo.ruiz33@correo.test',2217.55,'2025-05-07'),\n(34,'Alba Martín','Valencia','alba.martin34@correo.test',1354.65,'2025-03-02'),\n(35,'Irene Serrano','Barcelona','irene.serrano35@correo.test',254.04,'2025-10-11'),\n(36,'Noa Gómez','Madrid','noa.gomez36@correo.test',263.08,'2025-02-09'),\n(37,'Javier Díaz','Sevilla','javier.diaz37@correo.test',337.47,'2025-01-20'),\n(38,'Alba Domínguez','Madrid','alba.dominguez38@correo.test',404.8,'2025-08-05'),\n(39,'Paula Navarro','Madrid','paula.navarro39@correo.test',721.93,'2025-12-19'),\n(40,'Sofía Álvarez','Madrid','sofia.alvarez40@correo.test',137.94,'2025-01-13'),\n(41,'Paula Martín','Bilbao','paula.martin41@correo.test',814.24,'2025-03-14'),\n(42,'Daniel Ruiz','Valencia','daniel.ruiz42@correo.test',270.24,'2025-11-10'),\n(43,'Lucía Serrano','Sevilla','lucia.serrano43@correo.test',960.92,'2025-02-01'),\n(44,'Paula López','Málaga','paula.lopez44@correo.test',569.42,'2025-06-10'),\n(45,'Mario Ruiz','Málaga','mario.ruiz45@correo.test',138.63,'2025-01-22'),\n(46,'Julia Gómez','Barcelona','julia.gomez46@correo.test',536.12,'2025-02-27'),\n(47,'Irene Martín','Barcelona','irene.martin47@correo.test',194.03,'2025-08-18'),\n(48,'Javier Ruiz','Málaga','javier.ruiz48@correo.test',2332.3,'2025-08-25'),\n(49,'Julia Moreno','Sevilla','julia.moreno49@correo.test',1391.91,'2025-09-07');\nINSERT INTO productos VALUES\n(1,'Auriculares Pulse','electrónica',59.9,17),\n(2,'Teclado Nova','electrónica',89.0,49),\n(3,'Lámpara Halo','hogar',34.5,95),\n(4,'Mochila Orbit','accesorios',45.0,64),\n(5,'Cafetera Brew','hogar',129.0,39),\n(6,'Reloj Vector','accesorios',149.9,34),\n(7,'Altavoz Echo','electrónica',75.0,41),\n(8,'Botella Flux','deporte',19.9,42),\n(9,'Esterilla Core','deporte',29.0,110),\n(10,'Monitor Prism 27','electrónica',249.0,50),\n(11,'Silla Axis','hogar',189.0,62),\n(12,'Zapatillas Drift','deporte',99.9,112);\nINSERT INTO pedidos VALUES\n(1,29,11,'2026-04-13',3),\n(2,32,12,'2026-06-14',2),\n(3,22,3,'2026-03-10',2),\n(4,33,10,'2026-06-27',3),\n(5,8,6,'2026-01-06',1),\n(6,8,8,'2026-04-14',2),\n(7,30,12,'2026-10-07',4),\n(8,41,12,'2026-09-13',3),\n(9,35,3,'2026-02-02',1),\n(10,22,10,'2026-11-20',3),\n(11,19,7,'2026-03-23',4),\n(12,39,2,'2026-11-04',2),\n(13,28,9,'2026-04-21',2),\n(14,30,7,'2026-11-20',3),\n(15,16,5,'2026-07-08',1),\n(16,42,7,'2026-08-26',3),\n(17,46,3,'2026-11-09',4),\n(18,8,2,'2026-05-12',1),\n(19,44,6,'2026-03-15',4),\n(20,42,3,'2026-08-27',2),\n(21,41,10,'2026-05-02',4),\n(22,10,8,'2026-02-03',3),\n(23,19,4,'2026-03-22',2),\n(24,17,1,'2026-10-16',4),\n(25,3,4,'2026-06-23',1),\n(26,9,5,'2026-04-10',4),\n(27,8,5,'2026-01-13',2),\n(28,30,11,'2026-05-11',3),\n(29,33,9,'2026-07-16',1),\n(30,5,11,'2026-07-27',4),\n(31,10,8,'2026-05-25',2),\n(32,34,12,'2026-07-05',4),\n(33,19,7,'2026-07-07',4),\n(34,29,11,'2026-02-12',4),\n(35,13,1,'2026-06-15',1),\n(36,28,8,'2026-04-24',2),\n(37,16,10,'2026-06-21',3),\n(38,5,11,'2026-02-18',3),\n(39,11,4,'2026-02-13',3),\n(40,38,1,'2026-05-26',4),\n(41,24,8,'2026-10-27',3),\n(42,38,1,'2026-05-28',4),\n(43,8,3,'2026-05-09',1),\n(44,16,11,'2026-10-20',4),\n(45,16,12,'2026-04-25',3),\n(46,12,5,'2026-10-17',1),\n(47,47,11,'2026-08-09',1),\n(48,49,8,'2026-02-28',3),\n(49,29,10,'2026-02-25',3),\n(50,6,10,'2026-01-22',1),\n(51,15,10,'2026-07-03',3),\n(52,29,9,'2026-03-20',3),\n(53,17,5,'2026-06-23',4),\n(54,12,1,'2026-06-25',3),\n(55,34,10,'2026-04-09',2),\n(56,33,12,'2026-03-07',3),\n(57,6,11,'2026-06-14',3),\n(58,24,3,'2026-09-17',3),\n(59,8,5,'2026-02-27',1),\n(60,29,6,'2026-08-17',4),\n(61,39,7,'2026-04-19',1),\n(62,33,11,'2026-05-28',4),\n(63,14,12,'2026-11-09',3),\n(64,6,12,'2026-11-13',2),\n(65,7,3,'2026-06-16',2),\n(66,17,1,'2026-05-19',2),\n(67,41,8,'2026-11-07',3),\n(68,37,2,'2026-06-22',4),\n(69,4,10,'2026-03-17',2),\n(70,36,7,'2026-02-07',2),\n(71,3,9,'2026-05-01',3),\n(72,22,6,'2026-05-18',3),\n(73,43,11,'2026-07-07',3),\n(74,33,7,'2026-06-07',1),\n(75,36,11,'2026-04-17',3),\n(76,24,4,'2026-06-13',2),\n(77,45,9,'2026-11-06',1),\n(78,16,7,'2026-03-08',1),\n(79,37,10,'2026-07-09',3),\n(80,4,8,'2026-06-09',2),\n(81,26,10,'2026-11-20',3),\n(82,33,9,'2026-04-11',1),\n(83,47,12,'2026-03-02',1),\n(84,15,12,'2026-03-27',3),\n(85,32,11,'2026-05-15',2),\n(86,3,10,'2026-05-22',4),\n(87,38,1,'2026-10-04',4),\n(88,20,12,'2026-04-19',1),\n(89,24,8,'2026-03-24',3),\n(90,4,9,'2026-07-16',1),\n(91,31,12,'2026-09-01',4),\n(92,38,11,'2026-01-13',1),\n(93,46,7,'2026-10-03',2),\n(94,4,11,'2026-01-12',1),\n(95,26,3,'2026-03-28',4),\n(96,31,12,'2026-02-24',4),\n(97,7,10,'2026-09-23',1),\n(98,1,10,'2026-08-10',2),\n(99,14,4,'2026-06-15',3),\n(100,42,1,'2026-04-07',1),\n(101,32,7,'2026-09-01',2),\n(102,41,5,'2026-07-11',4),\n(103,40,8,'2026-06-21',1),\n(104,21,2,'2026-06-28',1),\n(105,42,3,'2026-06-20',4),\n(106,17,8,'2026-11-12',3),\n(107,34,2,'2026-04-07',3),\n(108,47,2,'2026-08-04',3),\n(109,30,9,'2026-09-28',4),\n(110,25,12,'2026-03-23',2),\n(111,33,5,'2026-07-08',1),\n(112,7,8,'2026-01-09',1),\n(113,24,3,'2026-06-27',1),\n(114,11,11,'2026-06-10',1),\n(115,46,7,'2026-05-14',2),\n(116,46,11,'2026-08-10',2),\n(117,7,9,'2026-05-07',1),\n(118,5,6,'2026-03-13',1),\n(119,37,1,'2026-03-11',2),\n(120,26,8,'2026-11-15',4),\n(121,38,6,'2026-03-03',3),\n(122,48,8,'2026-07-04',1),\n(123,33,5,'2026-08-12',4),\n(124,10,12,'2026-11-25',2),\n(125,38,2,'2026-04-09',2),\n(126,1,11,'2026-08-28',1),\n(127,10,2,'2026-04-08',4),\n(128,5,11,'2026-03-11',4),\n(129,29,2,'2026-08-26',1),\n(130,46,11,'2026-01-20',2),\n(131,1,7,'2026-02-12',2),\n(132,36,12,'2026-06-10',1),\n(133,45,5,'2026-04-17',2),\n(134,39,8,'2026-11-03',1),\n(135,11,11,'2026-02-14',4),\n(136,11,9,'2026-09-27',4),\n(137,39,9,'2026-06-26',2),\n(138,31,8,'2026-09-08',1),\n(139,5,11,'2026-08-10',4),\n(140,24,4,'2026-05-07',3),\n(141,49,2,'2026-09-12',4),\n(142,3,1,'2026-02-25',3),\n(143,5,6,'2026-03-23',2),\n(144,36,2,'2026-09-13',2),\n(145,1,10,'2026-11-13',1),\n(146,32,7,'2026-03-27',1),\n(147,27,3,'2026-03-03',2),\n(148,35,9,'2026-05-05',1),\n(149,44,7,'2026-05-13',3),\n(150,32,2,'2026-11-01',1),\n(151,48,3,'2026-04-09',4),\n(152,39,3,'2026-08-08',3),\n(153,42,11,'2026-11-16',2),\n(154,49,1,'2026-03-13',4),\n(155,48,8,'2026-09-24',1),\n(156,13,11,'2026-11-09',3),\n(157,42,7,'2026-02-27',2),\n(158,29,8,'2026-05-17',3),\n(159,47,7,'2026-03-12',4),\n(160,22,12,'2026-11-05',2),\n(161,19,5,'2026-06-26',3),\n(162,44,5,'2026-03-01',1),\n(163,6,10,'2026-02-23',4),\n(164,32,5,'2026-03-12',1),\n(165,42,4,'2026-11-27',3),\n(166,25,10,'2026-05-20',3),\n(167,10,7,'2026-05-02',3),\n(168,9,3,'2026-03-08',3),\n(169,39,4,'2026-05-20',1),\n(170,8,12,'2026-06-26',1),\n(171,45,10,'2026-09-20',1),\n(172,7,8,'2026-06-15',1),\n(173,10,12,'2026-07-19',3),\n(174,36,11,'2026-03-09',4),\n(175,4,7,'2026-06-06',4),\n(176,41,10,'2026-11-04',4),\n(177,45,3,'2026-11-21',4),\n(178,48,3,'2026-10-13',3),\n(179,43,6,'2026-08-09',1),\n(180,45,12,'2026-02-03',2),\n(181,10,4,'2026-02-19',3),\n(182,16,9,'2026-07-04',1),\n(183,12,10,'2026-04-12',4),\n(184,32,10,'2026-01-11',4),\n(185,30,7,'2026-10-28',4),\n(186,42,7,'2026-10-01',4),\n(187,7,2,'2026-08-18',4),\n(188,41,1,'2026-02-03',2),\n(189,33,6,'2026-06-12',4),\n(190,28,9,'2026-07-26',3),\n(191,45,4,'2026-02-25',1),\n(192,25,9,'2026-09-20',4),\n(193,32,7,'2026-06-05',4),\n(194,27,12,'2026-01-09',4),\n(195,48,10,'2026-05-14',2);\nANALYZE;"
+   "1": "CREATE TABLE clientes (\n  id          integer PRIMARY KEY,\n  nombre      text NOT NULL,\n  ciudad      text NOT NULL,\n  email       text NOT NULL UNIQUE,\n  gasto_total numeric(10,2) NOT NULL CHECK (gasto_total >= 0),\n  fecha_alta  date NOT NULL,\n  telefono    text\n);\nCREATE TABLE productos (\n  id        integer PRIMARY KEY,\n  nombre    text NOT NULL,\n  categoria text NOT NULL,\n  precio    numeric(8,2) NOT NULL CHECK (precio > 0),\n  stock     integer NOT NULL CHECK (stock >= 0)\n);\nCREATE TABLE pedidos (\n  id          integer PRIMARY KEY,\n  cliente_id  integer NOT NULL REFERENCES clientes(id),\n  producto_id integer NOT NULL REFERENCES productos(id),\n  fecha       date NOT NULL,\n  cantidad    integer NOT NULL CHECK (cantidad > 0)\n);\nINSERT INTO clientes VALUES\n(1,'Adrián Gómez','Madrid','adrian.gomez1@correo.test',153.25,'2025-08-14','610137622'),\n(2,'Hugo García','Barcelona','hugo.garcia2@correo.test',143.15,'2025-07-22',NULL),\n(3,'Diego Serrano','Valencia','diego.serrano3@correo.test',280.66,'2025-10-08',NULL),\n(4,'Diego Sánchez','Sevilla','diego.sanchez4@correo.test',164.83,'2025-06-17','618951813'),\n(5,'Sara López','Bilbao','sara.lopez5@correo.test',127.78,'2025-09-02','655660930'),\n(6,'Pablo Serrano','Málaga','pablo.serrano6@correo.test',280.55,'2025-01-17','698106005'),\n(7,'Javier Romero','Madrid','javier.romero7@correo.test',318.93,'2025-12-23','613421209'),\n(8,'Paula Pérez','Barcelona','paula.perez8@correo.test',356.72,'2025-09-17',NULL),\n(9,'Sara Domínguez','Valencia','sara.dominguez9@correo.test',446.74,'2025-08-27','626846383'),\n(10,'Sofía Sánchez','Sevilla','sofia.sanchez10@correo.test',464.94,'2025-07-06','624270188'),\n(11,'Sara Sánchez','Bilbao','sara.sanchez11@correo.test',463.37,'2025-07-21','696207283'),\n(12,'Leo Moreno','Málaga','leo.moreno12@correo.test',336.84,'2025-11-10',NULL),\n(13,'Álvaro Vázquez','Madrid','alvaro.vazquez13@correo.test',564.76,'2025-04-04','672240674'),\n(14,'Elena Pérez','Barcelona','elena.perez14@correo.test',679.67,'2025-08-18','677871943'),\n(15,'Mateo Castro','Valencia','mateo.castro15@correo.test',589.01,'2025-01-11','651739738'),\n(16,'Julia Serrano','Sevilla','julia.serrano16@correo.test',636.31,'2025-01-17',NULL),\n(17,'Adrián Moreno','Bilbao','adrian.moreno17@correo.test',750.84,'2025-05-20','613581260'),\n(18,'Mario Vázquez','Málaga','mario.vazquez18@correo.test',736.82,'2025-07-05','612270334'),\n(19,'Valeria García','Madrid','valeria.garcia19@correo.test',2126.64,'2025-03-03','697904957'),\n(20,'Sara Romero','Barcelona','sara.romero20@correo.test',1097.26,'2025-04-08','670900206'),\n(21,'Diego López','Valencia','diego.lopez21@correo.test',1874.33,'2025-11-26','694891023'),\n(22,'Valeria Álvarez','Sevilla','valeria.alvarez22@correo.test',2221.14,'2025-03-03','631392712'),\n(23,'Daniel Vázquez','Bilbao','daniel.vazquez23@correo.test',1167.88,'2025-01-14',NULL),\n(24,'Lucía Martín','Málaga','lucia.martin24@correo.test',972.69,'2025-01-02',NULL),\n(25,'Hugo López','Málaga','hugo.lopez25@correo.test',1798.95,'2025-02-19','694954178'),\n(26,'Adrián Domínguez','Valencia','adrian.dominguez26@correo.test',436.82,'2025-11-17',NULL),\n(27,'Martina Castro','Málaga','martina.castro27@correo.test',593.6,'2025-05-11',NULL),\n(28,'Irene García','Bilbao','irene.garcia28@correo.test',524.34,'2025-08-16','627295781'),\n(29,'Julia Martín','Bilbao','julia.martin29@correo.test',310.15,'2025-11-04',NULL),\n(30,'Sofía Castro','Bilbao','sofia.castro30@correo.test',192.3,'2025-11-10',NULL),\n(31,'Carla Torres','Sevilla','carla.torres31@correo.test',261.71,'2025-10-17','653104452'),\n(32,'Irene Ramos','Madrid','irene.ramos32@correo.test',656.59,'2025-12-13','611439539'),\n(33,'Irene Vázquez','Barcelona','irene.vazquez33@correo.test',365.59,'2025-10-05',NULL),\n(34,'Alba Ruiz','Málaga','alba.ruiz34@correo.test',662.32,'2025-09-15',NULL),\n(35,'Leo Pérez','Madrid','leo.perez35@correo.test',903.79,'2025-12-11','612145450'),\n(36,'Carla Martín','Bilbao','carla.martin36@correo.test',2083.76,'2025-08-13',NULL),\n(37,'Javier Pérez','Barcelona','javier.perez37@correo.test',894.2,'2025-11-19','677102895'),\n(38,'Hugo Romero','Sevilla','hugo.romero38@correo.test',461.58,'2025-05-09','663029968'),\n(39,'Martina Martín','Sevilla','martina.martin39@correo.test',372.9,'2025-04-05','671680814'),\n(40,'Sofía Ruiz','Málaga','sofia.ruiz40@correo.test',328.53,'2025-06-24',NULL),\n(41,'Noa Serrano','Barcelona','noa.serrano41@correo.test',234.53,'2025-11-10','685933984'),\n(42,'Pablo Torres','Bilbao','pablo.torres42@correo.test',1296.36,'2025-05-13','651672288'),\n(43,'Carla Navarro','Sevilla','carla.navarro43@correo.test',734.41,'2025-11-15',NULL),\n(44,'Noa Romero','Barcelona','noa.romero44@correo.test',139.21,'2025-03-03','673704384'),\n(45,'Leo Gil','Sevilla','leo.gil45@correo.test',2060.82,'2025-05-27','611194319'),\n(46,'Noa Moreno','Madrid','noa.moreno46@correo.test',112.59,'2025-09-08','613805775'),\n(47,'Manuel Navarro','Barcelona','manuel.navarro47@correo.test',373.49,'2025-09-02',NULL),\n(48,'Lucía Ruiz','Bilbao','lucia.ruiz48@correo.test',2377.04,'2025-01-16','630400800'),\n(49,'Hugo Vázquez','Bilbao','hugo.vazquez49@correo.test',637.51,'2025-10-23',NULL),\n(50,'Daniel Romero','Málaga','daniel.romero50@correo.test',44.75,'2025-03-05','699913299'),\n(51,'Mario Gómez','Bilbao','mario.gomez51@correo.test',631.69,'2025-09-20','671271740'),\n(52,'Diego Álvarez','Sevilla','diego.alvarez52@correo.test',740.49,'2025-08-05','626158641');\nINSERT INTO productos VALUES\n(1,'Auriculares Pulse','electrónica',59.9,42),\n(2,'Teclado Nova','electrónica',89.0,0),\n(3,'Lámpara Halo','hogar',34.5,54),\n(4,'Mochila Orbit','accesorios',45.0,38),\n(5,'Cafetera Brew','hogar',129.0,118),\n(6,'Reloj Vector','accesorios',149.9,100),\n(7,'Altavoz Echo','electrónica',75.0,104),\n(8,'Botella Flux','deporte',19.9,12),\n(9,'Esterilla Core','deporte',29.0,79),\n(10,'Monitor Prism 27','electrónica',249.0,10),\n(11,'Silla Axis','hogar',189.0,112),\n(12,'Zapatillas Drift','deporte',99.9,17);\nINSERT INTO pedidos VALUES\n(1,1,5,'2026-07-03',2),\n(2,34,6,'2026-08-13',2),\n(3,26,3,'2026-11-03',2),\n(4,37,9,'2026-02-19',1),\n(5,44,12,'2026-11-12',1),\n(6,49,12,'2026-09-07',1),\n(7,35,1,'2026-07-06',3),\n(8,29,2,'2026-02-25',2),\n(9,48,5,'2026-08-23',2),\n(10,31,10,'2026-09-18',3),\n(11,49,9,'2026-04-22',1),\n(12,46,11,'2026-04-21',1),\n(13,43,3,'2026-06-26',2),\n(14,24,9,'2026-10-25',1),\n(15,16,3,'2026-04-18',3),\n(16,21,5,'2026-03-07',4),\n(17,33,10,'2026-11-08',3),\n(18,15,10,'2026-02-13',3),\n(19,48,8,'2026-11-20',4),\n(20,39,7,'2026-06-04',1),\n(21,17,3,'2026-01-20',2),\n(22,6,4,'2026-06-07',4),\n(23,26,7,'2026-07-10',1),\n(24,41,4,'2026-09-24',2),\n(25,38,12,'2026-01-26',2),\n(26,52,9,'2026-05-12',4),\n(27,50,4,'2026-08-08',4),\n(28,29,7,'2026-09-02',2),\n(29,22,12,'2026-06-24',3),\n(30,22,10,'2026-07-27',1),\n(31,24,10,'2026-06-05',2),\n(32,38,8,'2026-10-01',2),\n(33,50,5,'2026-11-13',1),\n(34,36,11,'2026-08-06',3),\n(35,46,4,'2026-08-26',4),\n(36,33,5,'2026-07-06',3),\n(37,27,11,'2026-02-02',3),\n(38,45,6,'2026-02-04',1),\n(39,26,1,'2026-01-04',4),\n(40,2,1,'2026-11-11',4),\n(41,45,3,'2026-01-25',2),\n(42,33,8,'2026-05-15',1),\n(43,6,11,'2026-09-03',1),\n(44,46,7,'2026-08-22',1),\n(45,14,12,'2026-09-13',4),\n(46,52,10,'2026-09-28',3),\n(47,29,12,'2026-02-24',2),\n(48,20,10,'2026-08-25',2),\n(49,26,4,'2026-01-11',2),\n(50,43,7,'2026-08-12',1),\n(51,12,2,'2026-02-21',3),\n(52,40,2,'2026-03-12',2),\n(53,49,3,'2026-02-09',3),\n(54,14,5,'2026-03-23',4),\n(55,50,4,'2026-04-22',2),\n(56,46,4,'2026-02-15',1),\n(57,20,9,'2026-02-06',4),\n(58,30,12,'2026-04-24',3),\n(59,29,9,'2026-01-25',2),\n(60,24,3,'2026-06-17',1),\n(61,37,11,'2026-08-22',4),\n(62,29,1,'2026-05-24',1),\n(63,44,9,'2026-04-26',4),\n(64,19,1,'2026-09-01',3),\n(65,52,1,'2026-09-10',3),\n(66,17,5,'2026-09-15',1),\n(67,52,3,'2026-02-10',2),\n(68,37,4,'2026-05-20',2),\n(69,47,3,'2026-03-20',2),\n(70,47,5,'2026-10-07',2),\n(71,22,7,'2026-02-04',2),\n(72,36,5,'2026-07-27',1),\n(73,25,8,'2026-08-22',1),\n(74,33,3,'2026-07-20',1),\n(75,15,4,'2026-04-15',1),\n(76,35,9,'2026-11-04',1),\n(77,16,9,'2026-10-15',3),\n(78,16,6,'2026-10-26',3),\n(79,27,1,'2026-09-28',2),\n(80,31,2,'2026-08-12',2),\n(81,29,7,'2026-11-19',2),\n(82,32,3,'2026-11-15',1),\n(83,37,12,'2026-08-20',4),\n(84,2,11,'2026-09-21',3),\n(85,42,3,'2026-03-04',2),\n(86,28,7,'2026-02-27',2),\n(87,50,8,'2026-08-24',4),\n(88,29,11,'2026-03-27',2),\n(89,25,3,'2026-09-26',3),\n(90,4,8,'2026-08-05',4),\n(91,3,2,'2026-05-05',4),\n(92,52,7,'2026-06-28',3),\n(93,43,2,'2026-06-08',3),\n(94,11,8,'2026-07-04',2),\n(95,39,6,'2026-01-22',3),\n(96,44,8,'2026-10-06',2),\n(97,17,12,'2026-09-02',4),\n(98,21,9,'2026-05-23',4),\n(99,23,3,'2026-07-10',4),\n(100,3,11,'2026-07-13',2),\n(101,24,2,'2026-01-07',4),\n(102,41,11,'2026-09-25',1),\n(103,38,2,'2026-01-08',1),\n(104,49,3,'2026-02-23',4),\n(105,31,4,'2026-03-01',3),\n(106,23,3,'2026-07-20',4),\n(107,9,8,'2026-03-25',3),\n(108,47,12,'2026-03-22',1),\n(109,44,8,'2026-10-08',4),\n(110,13,11,'2026-01-11',3),\n(111,16,10,'2026-02-02',2),\n(112,1,8,'2026-06-12',4),\n(113,38,4,'2026-07-07',4),\n(114,26,6,'2026-11-05',1),\n(115,7,5,'2026-08-20',4),\n(116,19,7,'2026-05-21',2),\n(117,47,7,'2026-02-16',4),\n(118,38,8,'2026-10-01',2),\n(119,19,4,'2026-02-05',2),\n(120,36,5,'2026-07-22',2),\n(121,8,12,'2026-06-19',2),\n(122,39,11,'2026-04-11',1),\n(123,29,9,'2026-01-27',2),\n(124,20,7,'2026-03-21',1),\n(125,4,12,'2026-10-11',1),\n(126,10,6,'2026-01-13',3),\n(127,29,5,'2026-02-24',1),\n(128,16,6,'2026-05-27',2),\n(129,48,8,'2026-05-15',3),\n(130,29,9,'2026-07-24',3),\n(131,44,11,'2026-09-20',3),\n(132,38,1,'2026-08-24',2),\n(133,3,7,'2026-01-12',3),\n(134,37,1,'2026-08-15',4),\n(135,36,2,'2026-09-10',2),\n(136,1,8,'2026-11-07',3),\n(137,38,3,'2026-04-07',4),\n(138,40,7,'2026-06-14',2),\n(139,50,8,'2026-09-16',2),\n(140,10,12,'2026-05-18',4),\n(141,50,1,'2026-08-19',3),\n(142,50,9,'2026-02-14',4),\n(143,51,1,'2026-04-26',2),\n(144,38,10,'2026-08-09',2),\n(145,52,9,'2026-11-05',3),\n(146,1,6,'2026-04-22',1),\n(147,40,6,'2026-06-26',1),\n(148,48,10,'2026-11-04',1),\n(149,20,8,'2026-10-12',2),\n(150,20,6,'2026-09-08',3),\n(151,40,11,'2026-01-19',4),\n(152,49,1,'2026-10-25',3),\n(153,34,4,'2026-04-16',2),\n(154,29,1,'2026-10-26',2),\n(155,38,9,'2026-08-27',3),\n(156,19,9,'2026-03-27',4),\n(157,50,11,'2026-08-19',2),\n(158,26,9,'2026-08-28',3),\n(159,19,2,'2026-04-24',4),\n(160,42,8,'2026-09-04',1),\n(161,50,6,'2026-10-18',4),\n(162,4,3,'2026-08-20',4),\n(163,25,6,'2026-01-25',3),\n(164,46,12,'2026-10-25',1),\n(165,48,6,'2026-06-16',4),\n(166,14,8,'2026-04-23',4),\n(167,37,9,'2026-11-17',3),\n(168,25,1,'2026-09-04',2),\n(169,49,11,'2026-07-04',3),\n(170,28,6,'2026-10-23',1),\n(171,16,3,'2026-03-13',4),\n(172,1,10,'2026-08-13',1),\n(173,30,8,'2026-01-21',1),\n(174,12,8,'2026-10-09',3);\nANALYZE;",
+   "2": "CREATE TABLE clientes (\n  id          integer PRIMARY KEY,\n  nombre      text NOT NULL,\n  ciudad      text NOT NULL,\n  email       text NOT NULL UNIQUE,\n  gasto_total numeric(10,2) NOT NULL CHECK (gasto_total >= 0),\n  fecha_alta  date NOT NULL,\n  telefono    text\n);\nCREATE TABLE productos (\n  id        integer PRIMARY KEY,\n  nombre    text NOT NULL,\n  categoria text NOT NULL,\n  precio    numeric(8,2) NOT NULL CHECK (precio > 0),\n  stock     integer NOT NULL CHECK (stock >= 0)\n);\nCREATE TABLE pedidos (\n  id          integer PRIMARY KEY,\n  cliente_id  integer NOT NULL REFERENCES clientes(id),\n  producto_id integer NOT NULL REFERENCES productos(id),\n  fecha       date NOT NULL,\n  cantidad    integer NOT NULL CHECK (cantidad > 0)\n);\nINSERT INTO clientes VALUES\n(1,'Diego Castro','Madrid','diego.castro1@correo.test',224.27,'2025-04-06','672980338'),\n(2,'Mateo Romero','Barcelona','mateo.romero2@correo.test',145.92,'2025-08-07',NULL),\n(3,'Carla Molina','Valencia','carla.molina3@correo.test',73.27,'2025-02-27','663846248'),\n(4,'Hugo Álvarez','Sevilla','hugo.alvarez4@correo.test',42.44,'2025-10-10',NULL),\n(5,'Valeria Serrano','Bilbao','valeria.serrano5@correo.test',229.18,'2025-02-28','660560823'),\n(6,'Mateo López','Málaga','mateo.lopez6@correo.test',133.22,'2025-04-13','676548024'),\n(7,'Julia Torres','Madrid','julia.torres7@correo.test',375.95,'2025-07-22','698731056'),\n(8,'Pablo Gil','Barcelona','pablo.gil8@correo.test',423.47,'2025-04-08','696568305'),\n(9,'Valeria Torres','Valencia','valeria.torres9@correo.test',426.68,'2025-10-12',NULL),\n(10,'Martina Martín','Sevilla','martina.martin10@correo.test',444.48,'2025-10-01','699294698'),\n(11,'Hugo Romero','Bilbao','hugo.romero11@correo.test',325.52,'2025-02-22','631267159'),\n(12,'Sara García','Málaga','sara.garcia12@correo.test',363.35,'2025-12-01',NULL),\n(13,'Martina Navarro','Madrid','martina.navarro13@correo.test',680.5,'2025-08-07','670508986'),\n(14,'Julia Pérez','Barcelona','julia.perez14@correo.test',541.04,'2025-05-05',NULL),\n(15,'Mateo Molina','Valencia','mateo.molina15@correo.test',644.55,'2025-12-23','624347668'),\n(16,'Valeria Molina','Sevilla','valeria.molina16@correo.test',737.94,'2025-04-27','687227894'),\n(17,'Noa Ramos','Bilbao','noa.ramos17@correo.test',748.68,'2025-02-05','619654111'),\n(18,'Pablo López','Málaga','pablo.lopez18@correo.test',767.65,'2025-07-05','672713763'),\n(19,'Pablo Pérez','Madrid','pablo.perez19@correo.test',1325.01,'2025-08-24',NULL),\n(20,'Leo Romero','Barcelona','leo.romero20@correo.test',1004.97,'2025-11-04','665668563'),\n(21,'Mateo Pérez','Valencia','mateo.perez21@correo.test',1067.27,'2025-09-23','663518013'),\n(22,'Elena Díaz','Sevilla','elena.diaz22@correo.test',1991.36,'2025-04-11','682456131'),\n(23,'Marcos Álvarez','Bilbao','marcos.alvarez23@correo.test',1439.62,'2025-08-25',NULL),\n(24,'Valeria Pérez','Málaga','valeria.perez24@correo.test',1425.92,'2025-02-15',NULL),\n(25,'Sofía Domínguez','Málaga','sofia.dominguez25@correo.test',379.77,'2025-12-14',NULL),\n(26,'Sofía Moreno','Barcelona','sofia.moreno26@correo.test',769.42,'2025-03-28','688958590'),\n(27,'Carla Navarro','Sevilla','carla.navarro27@correo.test',391.8,'2025-09-04','618150421'),\n(28,'Javier Sánchez','Bilbao','javier.sanchez28@correo.test',647.54,'2025-08-09',NULL),\n(29,'Hugo Gómez','Bilbao','hugo.gomez29@correo.test',2381.96,'2025-07-10','655199664'),\n(30,'Marcos Castro','Valencia','marcos.castro30@correo.test',192.42,'2025-11-04','683870690'),\n(31,'Sara Ruiz','Barcelona','sara.ruiz31@correo.test',1872.38,'2025-11-23',NULL),\n(32,'Valeria Navarro','Valencia','valeria.navarro32@correo.test',913.97,'2025-05-07','685474676'),\n(33,'Pablo Domínguez','Bilbao','pablo.dominguez33@correo.test',2354.9,'2025-11-18','641659871'),\n(34,'Noa Gil','Madrid','noa.gil34@correo.test',62.53,'2025-02-05','667335983'),\n(35,'Irene García','Sevilla','irene.garcia35@correo.test',646.29,'2025-06-22','666029277'),\n(36,'Álvaro López','Madrid','alvaro.lopez36@correo.test',1855.49,'2025-04-14','687609409'),\n(37,'Marcos Navarro','Valencia','marcos.navarro37@correo.test',92.81,'2025-07-02','671644198'),\n(38,'Hugo Serrano','Sevilla','hugo.serrano38@correo.test',121.51,'2025-07-03','661380963'),\n(39,'Adrián Vázquez','Madrid','adrian.vazquez39@correo.test',408.23,'2025-11-03','632780684'),\n(40,'Paula Torres','Madrid','paula.torres40@correo.test',315.55,'2025-11-22',NULL),\n(41,'Diego García','Madrid','diego.garcia41@correo.test',634.18,'2025-09-21','658766123'),\n(42,'Lucía Pérez','Sevilla','lucia.perez42@correo.test',577.4,'2025-04-19','689853408'),\n(43,'Sara Álvarez','Madrid','sara.alvarez43@correo.test',466.42,'2025-07-16','681062591'),\n(44,'Javier Ruiz','Bilbao','javier.ruiz44@correo.test',722.33,'2025-06-06','613962468');\nINSERT INTO productos VALUES\n(1,'Auriculares Pulse','electrónica',59.9,77),\n(2,'Teclado Nova','electrónica',89.0,48),\n(3,'Lámpara Halo','hogar',34.5,44),\n(4,'Mochila Orbit','accesorios',45.0,73),\n(5,'Cafetera Brew','hogar',129.0,77),\n(6,'Reloj Vector','accesorios',149.9,11),\n(7,'Altavoz Echo','electrónica',75.0,94),\n(8,'Botella Flux','deporte',19.9,100),\n(9,'Esterilla Core','deporte',29.0,117),\n(10,'Monitor Prism 27','electrónica',249.0,82),\n(11,'Silla Axis','hogar',189.0,50),\n(12,'Zapatillas Drift','deporte',99.9,120);\nINSERT INTO pedidos VALUES\n(1,26,4,'2026-07-09',1),\n(2,20,7,'2026-05-10',2),\n(3,43,3,'2026-04-02',3),\n(4,3,3,'2026-06-26',3),\n(5,28,2,'2026-01-22',1),\n(6,4,3,'2026-08-15',2),\n(7,26,11,'2026-02-23',2),\n(8,43,1,'2026-01-17',4),\n(9,4,2,'2026-06-20',3),\n(10,13,5,'2026-07-12',3),\n(11,30,1,'2026-04-21',3),\n(12,23,1,'2026-04-11',3),\n(13,5,3,'2026-05-25',2),\n(14,44,7,'2026-02-18',3),\n(15,12,1,'2026-08-14',1),\n(16,27,1,'2026-01-26',2),\n(17,27,7,'2026-08-17',1),\n(18,7,12,'2026-11-19',4),\n(19,23,11,'2026-04-12',3),\n(20,2,1,'2026-11-07',3),\n(21,26,3,'2026-05-13',2),\n(22,18,6,'2026-11-11',4),\n(23,28,1,'2026-10-15',1),\n(24,37,8,'2026-08-19',2),\n(25,2,1,'2026-01-25',1),\n(26,32,3,'2026-06-01',1),\n(27,19,10,'2026-05-05',2),\n(28,27,1,'2026-11-12',1),\n(29,7,9,'2026-01-26',2),\n(30,30,2,'2026-05-19',4),\n(31,31,12,'2026-01-20',2),\n(32,7,11,'2026-05-24',2),\n(33,32,3,'2026-04-16',4),\n(34,40,12,'2026-06-19',3),\n(35,10,3,'2026-01-18',2),\n(36,40,6,'2026-07-18',1),\n(37,8,5,'2026-01-12',3),\n(38,33,6,'2026-02-25',2),\n(39,11,9,'2026-10-20',3),\n(40,9,2,'2026-05-14',4),\n(41,32,5,'2026-05-17',2),\n(42,28,10,'2026-07-05',4),\n(43,21,3,'2026-11-22',2),\n(44,18,12,'2026-10-02',4),\n(45,30,1,'2026-10-21',1),\n(46,15,8,'2026-09-04',2),\n(47,39,2,'2026-02-15',2),\n(48,13,4,'2026-07-24',4),\n(49,7,3,'2026-09-11',2),\n(50,12,9,'2026-06-02',3),\n(51,35,11,'2026-09-02',1),\n(52,2,6,'2026-09-14',4),\n(53,14,2,'2026-08-26',4),\n(54,44,12,'2026-02-13',4),\n(55,17,2,'2026-10-05',1),\n(56,17,11,'2026-04-02',4),\n(57,23,6,'2026-04-28',4),\n(58,44,1,'2026-02-25',1),\n(59,34,3,'2026-10-17',3),\n(60,15,9,'2026-05-21',2),\n(61,23,8,'2026-02-08',1),\n(62,12,3,'2026-04-16',2),\n(63,23,4,'2026-08-22',4),\n(64,30,4,'2026-06-21',4),\n(65,29,5,'2026-09-02',2),\n(66,16,3,'2026-01-14',4),\n(67,16,12,'2026-05-11',1),\n(68,33,3,'2026-10-04',2),\n(69,37,2,'2026-03-10',1),\n(70,41,7,'2026-04-01',2),\n(71,30,6,'2026-02-01',2),\n(72,25,1,'2026-03-13',4),\n(73,37,12,'2026-10-03',1),\n(74,42,5,'2026-08-17',4),\n(75,10,8,'2026-07-17',3),\n(76,28,12,'2026-11-20',2),\n(77,18,5,'2026-06-23',2),\n(78,11,10,'2026-08-13',1),\n(79,39,5,'2026-03-17',3),\n(80,17,3,'2026-07-03',2),\n(81,29,9,'2026-09-19',1),\n(82,25,4,'2026-07-27',3),\n(83,29,8,'2026-05-07',1),\n(84,17,1,'2026-10-24',3),\n(85,32,8,'2026-04-11',3),\n(86,11,9,'2026-05-20',1),\n(87,18,5,'2026-03-19',2),\n(88,12,7,'2026-09-08',1),\n(89,21,9,'2026-01-22',4),\n(90,14,6,'2026-08-19',3),\n(91,42,3,'2026-10-10',4),\n(92,8,8,'2026-05-01',3),\n(93,32,10,'2026-09-01',2),\n(94,16,4,'2026-05-27',3),\n(95,40,9,'2026-07-24',4),\n(96,2,12,'2026-09-14',4),\n(97,4,3,'2026-04-22',3),\n(98,4,9,'2026-09-02',2),\n(99,9,6,'2026-10-04',1),\n(100,20,8,'2026-07-17',4),\n(101,44,2,'2026-10-08',2),\n(102,38,10,'2026-09-01',4),\n(103,24,6,'2026-05-06',2),\n(104,5,2,'2026-08-20',3),\n(105,19,9,'2026-10-04',2),\n(106,20,12,'2026-09-11',1),\n(107,3,12,'2026-06-10',2),\n(108,28,5,'2026-01-03',3),\n(109,18,5,'2026-07-23',2),\n(110,32,2,'2026-10-17',1),\n(111,37,8,'2026-08-22',3),\n(112,41,1,'2026-01-28',1),\n(113,14,9,'2026-03-14',3),\n(114,20,3,'2026-01-04',3),\n(115,10,2,'2026-05-19',3),\n(116,26,2,'2026-02-05',1),\n(117,38,6,'2026-11-21',3),\n(118,3,9,'2026-10-11',3),\n(119,15,7,'2026-07-09',1),\n(120,39,9,'2026-08-14',1),\n(121,12,1,'2026-08-14',4),\n(122,32,12,'2026-07-22',3),\n(123,20,4,'2026-07-19',3),\n(124,43,2,'2026-11-14',1),\n(125,12,11,'2026-04-22',2),\n(126,24,10,'2026-01-04',1),\n(127,5,7,'2026-04-26',1),\n(128,9,11,'2026-09-14',4),\n(129,22,12,'2026-06-16',4),\n(130,39,12,'2026-05-03',4),\n(131,31,7,'2026-11-03',4),\n(132,1,4,'2026-04-19',1),\n(133,26,2,'2026-10-23',1),\n(134,14,9,'2026-08-25',1),\n(135,4,9,'2026-07-18',2),\n(136,38,8,'2026-04-04',1),\n(137,16,6,'2026-08-21',3),\n(138,33,10,'2026-04-05',4),\n(139,31,6,'2026-10-04',3),\n(140,26,5,'2026-01-26',2),\n(141,37,8,'2026-10-07',2),\n(142,30,3,'2026-11-16',4),\n(143,39,1,'2026-01-15',3),\n(144,16,10,'2026-06-09',4),\n(145,31,4,'2026-04-15',4),\n(146,41,6,'2026-06-06',1),\n(147,8,6,'2026-06-07',1),\n(148,17,3,'2026-10-22',3),\n(149,30,3,'2026-05-02',3),\n(150,3,3,'2026-03-02',1),\n(151,20,1,'2026-04-10',3),\n(152,29,11,'2026-07-12',2),\n(153,41,2,'2026-08-21',2),\n(154,2,4,'2026-09-02',1),\n(155,27,9,'2026-07-27',2),\n(156,29,5,'2026-04-12',1),\n(157,2,12,'2026-09-11',4),\n(158,28,10,'2026-04-07',4),\n(159,26,8,'2026-06-06',1),\n(160,13,4,'2026-10-12',1),\n(161,21,2,'2026-08-07',3),\n(162,15,12,'2026-08-24',1),\n(163,18,2,'2026-11-04',4),\n(164,26,6,'2026-09-22',2),\n(165,13,12,'2026-06-28',3),\n(166,6,5,'2026-10-07',1),\n(167,31,6,'2026-10-02',4),\n(168,30,12,'2026-07-12',1),\n(169,23,3,'2026-07-25',2),\n(170,29,12,'2026-11-04',3),\n(171,24,3,'2026-01-13',3),\n(172,22,2,'2026-04-11',2),\n(173,2,3,'2026-06-10',3),\n(174,34,12,'2026-10-08',3),\n(175,32,11,'2026-07-21',4),\n(176,6,1,'2026-03-14',4),\n(177,2,4,'2026-06-19',2),\n(178,32,11,'2026-03-15',2),\n(179,44,9,'2026-11-26',3),\n(180,10,5,'2026-02-11',1),\n(181,9,6,'2026-08-12',4),\n(182,12,4,'2026-05-15',4),\n(183,21,7,'2026-09-16',2),\n(184,38,12,'2026-05-18',4),\n(185,21,4,'2026-05-16',1),\n(186,1,8,'2026-06-05',3),\n(187,24,3,'2026-07-16',2),\n(188,19,8,'2026-08-06',4),\n(189,43,2,'2026-07-15',2),\n(190,43,4,'2026-07-12',1),\n(191,31,10,'2026-02-02',4),\n(192,38,4,'2026-08-17',3);\nANALYZE;",
+   "3": "CREATE TABLE clientes (\n  id          integer PRIMARY KEY,\n  nombre      text NOT NULL,\n  ciudad      text NOT NULL,\n  email       text NOT NULL UNIQUE,\n  gasto_total numeric(10,2) NOT NULL CHECK (gasto_total >= 0),\n  fecha_alta  date NOT NULL,\n  telefono    text\n);\nCREATE TABLE productos (\n  id        integer PRIMARY KEY,\n  nombre    text NOT NULL,\n  categoria text NOT NULL,\n  precio    numeric(8,2) NOT NULL CHECK (precio > 0),\n  stock     integer NOT NULL CHECK (stock >= 0)\n);\nCREATE TABLE pedidos (\n  id          integer PRIMARY KEY,\n  cliente_id  integer NOT NULL REFERENCES clientes(id),\n  producto_id integer NOT NULL REFERENCES productos(id),\n  fecha       date NOT NULL,\n  cantidad    integer NOT NULL CHECK (cantidad > 0)\n);\nINSERT INTO clientes VALUES\n(1,'Sofía Gil','Madrid','sofia.gil1@correo.test',101.12,'2025-02-07','692698635'),\n(2,'Martina Castro','Barcelona','martina.castro2@correo.test',65.94,'2025-03-08','638077129'),\n(3,'Marcos Romero','Valencia','marcos.romero3@correo.test',157.38,'2025-12-07','698748474'),\n(4,'Martina Álvarez','Sevilla','martina.alvarez4@correo.test',257.51,'2025-12-22','658424805'),\n(5,'Paula Domínguez','Bilbao','paula.dominguez5@correo.test',109.63,'2025-05-26',NULL),\n(6,'Sofía Serrano','Málaga','sofia.serrano6@correo.test',281.54,'2025-04-22',NULL),\n(7,'Paula Molina','Madrid','paula.molina7@correo.test',464.85,'2025-02-10','650333748'),\n(8,'Álvaro Castro','Barcelona','alvaro.castro8@correo.test',369.16,'2025-01-12','628572749'),\n(9,'Diego Castro','Valencia','diego.castro9@correo.test',410.1,'2025-06-19',NULL),\n(10,'Irene Castro','Sevilla','irene.castro10@correo.test',374.02,'2025-09-18','626446938'),\n(11,'Carla Domínguez','Bilbao','carla.dominguez11@correo.test',423.72,'2025-06-13','620659302'),\n(12,'Álvaro Pérez','Málaga','alvaro.perez12@correo.test',384.48,'2025-06-04',NULL),\n(13,'Irene Moreno','Madrid','irene.moreno13@correo.test',606.54,'2025-08-01','696295054'),\n(14,'Sara Molina','Barcelona','sara.molina14@correo.test',523.04,'2025-03-11',NULL),\n(15,'Marcos Domínguez','Valencia','marcos.dominguez15@correo.test',617.56,'2025-07-08','683345382'),\n(16,'Manuel Molina','Sevilla','manuel.molina16@correo.test',675.07,'2025-07-17',NULL),\n(17,'Lucía Pérez','Bilbao','lucia.perez17@correo.test',745.87,'2025-11-02','673485876'),\n(18,'Daniel Navarro','Málaga','daniel.navarro18@correo.test',615.1,'2025-02-04','654803641'),\n(19,'Mateo Romero','Madrid','mateo.romero19@correo.test',1259.86,'2025-03-28','634559469'),\n(20,'Daniel Pérez','Barcelona','daniel.perez20@correo.test',1284.41,'2025-12-19','671602041'),\n(21,'Irene Torres','Valencia','irene.torres21@correo.test',1399.71,'2025-11-04','638417153'),\n(22,'Sara Ramos','Sevilla','sara.ramos22@correo.test',1959.12,'2025-02-20','641921749'),\n(23,'Marcos Castro','Bilbao','marcos.castro23@correo.test',2156.91,'2025-11-25','694744084'),\n(24,'Álvaro Torres','Málaga','alvaro.torres24@correo.test',1503.72,'2025-08-16',NULL),\n(25,'Leo Pérez','Barcelona','leo.perez25@correo.test',657.4,'2025-05-03','636276693'),\n(26,'Irene López','Bilbao','irene.lopez26@correo.test',2064.12,'2025-02-22',NULL),\n(27,'Elena Ramos','Barcelona','elena.ramos27@correo.test',2130.13,'2025-04-18','648676731'),\n(28,'Adrián Pérez','Valencia','adrian.perez28@correo.test',545.21,'2025-07-05',NULL),\n(29,'Carla Díaz','Barcelona','carla.diaz29@correo.test',1615.03,'2025-02-05',NULL),\n(30,'Valeria López','Valencia','valeria.lopez30@correo.test',565.27,'2025-02-19','621449330'),\n(31,'Elena Romero','Bilbao','elena.romero31@correo.test',408.25,'2025-04-04','611073899'),\n(32,'Leo Romero','Málaga','leo.romero32@correo.test',1525.8,'2025-09-06','685303053'),\n(33,'Pablo Ruiz','Sevilla','pablo.ruiz33@correo.test',2217.55,'2025-05-07','615472628'),\n(34,'Alba Martín','Valencia','alba.martin34@correo.test',1354.65,'2025-03-02',NULL),\n(35,'Irene Serrano','Barcelona','irene.serrano35@correo.test',254.04,'2025-10-11','616965580'),\n(36,'Noa Gómez','Madrid','noa.gomez36@correo.test',263.08,'2025-02-09','665252634'),\n(37,'Javier Díaz','Sevilla','javier.diaz37@correo.test',337.47,'2025-01-20',NULL),\n(38,'Alba Domínguez','Madrid','alba.dominguez38@correo.test',404.8,'2025-08-05','676841699'),\n(39,'Paula Navarro','Madrid','paula.navarro39@correo.test',721.93,'2025-12-19','698250166'),\n(40,'Sofía Álvarez','Madrid','sofia.alvarez40@correo.test',137.94,'2025-01-13','625460756'),\n(41,'Paula Martín','Bilbao','paula.martin41@correo.test',814.24,'2025-03-14','672956581'),\n(42,'Daniel Ruiz','Valencia','daniel.ruiz42@correo.test',270.24,'2025-11-10','646344193'),\n(43,'Lucía Serrano','Sevilla','lucia.serrano43@correo.test',960.92,'2025-02-01','669082001'),\n(44,'Paula López','Málaga','paula.lopez44@correo.test',569.42,'2025-06-10','629067699'),\n(45,'Mario Ruiz','Málaga','mario.ruiz45@correo.test',138.63,'2025-01-22',NULL),\n(46,'Julia Gómez','Barcelona','julia.gomez46@correo.test',536.12,'2025-02-27','667902957'),\n(47,'Irene Martín','Barcelona','irene.martin47@correo.test',194.03,'2025-08-18','648341743'),\n(48,'Javier Ruiz','Málaga','javier.ruiz48@correo.test',2332.3,'2025-08-25','652224321'),\n(49,'Julia Moreno','Sevilla','julia.moreno49@correo.test',1391.91,'2025-09-07',NULL);\nINSERT INTO productos VALUES\n(1,'Auriculares Pulse','electrónica',59.9,17),\n(2,'Teclado Nova','electrónica',89.0,49),\n(3,'Lámpara Halo','hogar',34.5,95),\n(4,'Mochila Orbit','accesorios',45.0,64),\n(5,'Cafetera Brew','hogar',129.0,39),\n(6,'Reloj Vector','accesorios',149.9,34),\n(7,'Altavoz Echo','electrónica',75.0,41),\n(8,'Botella Flux','deporte',19.9,42),\n(9,'Esterilla Core','deporte',29.0,110),\n(10,'Monitor Prism 27','electrónica',249.0,50),\n(11,'Silla Axis','hogar',189.0,62),\n(12,'Zapatillas Drift','deporte',99.9,112);\nINSERT INTO pedidos VALUES\n(1,29,11,'2026-04-13',3),\n(2,32,12,'2026-06-14',2),\n(3,22,3,'2026-03-10',2),\n(4,33,10,'2026-06-27',3),\n(5,8,6,'2026-01-06',1),\n(6,8,8,'2026-04-14',2),\n(7,30,12,'2026-10-07',4),\n(8,41,12,'2026-09-13',3),\n(9,35,3,'2026-02-02',1),\n(10,22,10,'2026-11-20',3),\n(11,19,7,'2026-03-23',4),\n(12,39,2,'2026-11-04',2),\n(13,28,9,'2026-04-21',2),\n(14,30,7,'2026-11-20',3),\n(15,16,5,'2026-07-08',1),\n(16,42,7,'2026-08-26',3),\n(17,46,3,'2026-11-09',4),\n(18,8,2,'2026-05-12',1),\n(19,44,6,'2026-03-15',4),\n(20,42,3,'2026-08-27',2),\n(21,41,10,'2026-05-02',4),\n(22,10,8,'2026-02-03',3),\n(23,19,4,'2026-03-22',2),\n(24,17,1,'2026-10-16',4),\n(25,3,4,'2026-06-23',1),\n(26,9,5,'2026-04-10',4),\n(27,8,5,'2026-01-13',2),\n(28,30,11,'2026-05-11',3),\n(29,33,9,'2026-07-16',1),\n(30,5,11,'2026-07-27',4),\n(31,10,8,'2026-05-25',2),\n(32,34,12,'2026-07-05',4),\n(33,19,7,'2026-07-07',4),\n(34,29,11,'2026-02-12',4),\n(35,13,1,'2026-06-15',1),\n(36,28,8,'2026-04-24',2),\n(37,16,10,'2026-06-21',3),\n(38,5,11,'2026-02-18',3),\n(39,11,4,'2026-02-13',3),\n(40,38,1,'2026-05-26',4),\n(41,24,8,'2026-10-27',3),\n(42,38,1,'2026-05-28',4),\n(43,8,3,'2026-05-09',1),\n(44,16,11,'2026-10-20',4),\n(45,16,12,'2026-04-25',3),\n(46,12,5,'2026-10-17',1),\n(47,47,11,'2026-08-09',1),\n(48,49,8,'2026-02-28',3),\n(49,29,10,'2026-02-25',3),\n(50,6,10,'2026-01-22',1),\n(51,15,10,'2026-07-03',3),\n(52,29,9,'2026-03-20',3),\n(53,17,5,'2026-06-23',4),\n(54,12,1,'2026-06-25',3),\n(55,34,10,'2026-04-09',2),\n(56,33,12,'2026-03-07',3),\n(57,6,11,'2026-06-14',3),\n(58,24,3,'2026-09-17',3),\n(59,8,5,'2026-02-27',1),\n(60,29,6,'2026-08-17',4),\n(61,39,7,'2026-04-19',1),\n(62,33,11,'2026-05-28',4),\n(63,14,12,'2026-11-09',3),\n(64,6,12,'2026-11-13',2),\n(65,7,3,'2026-06-16',2),\n(66,17,1,'2026-05-19',2),\n(67,41,8,'2026-11-07',3),\n(68,37,2,'2026-06-22',4),\n(69,4,10,'2026-03-17',2),\n(70,36,7,'2026-02-07',2),\n(71,3,9,'2026-05-01',3),\n(72,22,6,'2026-05-18',3),\n(73,43,11,'2026-07-07',3),\n(74,33,7,'2026-06-07',1),\n(75,36,11,'2026-04-17',3),\n(76,24,4,'2026-06-13',2),\n(77,45,9,'2026-11-06',1),\n(78,16,7,'2026-03-08',1),\n(79,37,10,'2026-07-09',3),\n(80,4,8,'2026-06-09',2),\n(81,26,10,'2026-11-20',3),\n(82,33,9,'2026-04-11',1),\n(83,47,12,'2026-03-02',1),\n(84,15,12,'2026-03-27',3),\n(85,32,11,'2026-05-15',2),\n(86,3,10,'2026-05-22',4),\n(87,38,1,'2026-10-04',4),\n(88,20,12,'2026-04-19',1),\n(89,24,8,'2026-03-24',3),\n(90,4,9,'2026-07-16',1),\n(91,31,12,'2026-09-01',4),\n(92,38,11,'2026-01-13',1),\n(93,46,7,'2026-10-03',2),\n(94,4,11,'2026-01-12',1),\n(95,26,3,'2026-03-28',4),\n(96,31,12,'2026-02-24',4),\n(97,7,10,'2026-09-23',1),\n(98,1,10,'2026-08-10',2),\n(99,14,4,'2026-06-15',3),\n(100,42,1,'2026-04-07',1),\n(101,32,7,'2026-09-01',2),\n(102,41,5,'2026-07-11',4),\n(103,40,8,'2026-06-21',1),\n(104,21,2,'2026-06-28',1),\n(105,42,3,'2026-06-20',4),\n(106,17,8,'2026-11-12',3),\n(107,34,2,'2026-04-07',3),\n(108,47,2,'2026-08-04',3),\n(109,30,9,'2026-09-28',4),\n(110,25,12,'2026-03-23',2),\n(111,33,5,'2026-07-08',1),\n(112,7,8,'2026-01-09',1),\n(113,24,3,'2026-06-27',1),\n(114,11,11,'2026-06-10',1),\n(115,46,7,'2026-05-14',2),\n(116,46,11,'2026-08-10',2),\n(117,7,9,'2026-05-07',1),\n(118,5,6,'2026-03-13',1),\n(119,37,1,'2026-03-11',2),\n(120,26,8,'2026-11-15',4),\n(121,38,6,'2026-03-03',3),\n(122,48,8,'2026-07-04',1),\n(123,33,5,'2026-08-12',4),\n(124,10,12,'2026-11-25',2),\n(125,38,2,'2026-04-09',2),\n(126,1,11,'2026-08-28',1),\n(127,10,2,'2026-04-08',4),\n(128,5,11,'2026-03-11',4),\n(129,29,2,'2026-08-26',1),\n(130,46,11,'2026-01-20',2),\n(131,1,7,'2026-02-12',2),\n(132,36,12,'2026-06-10',1),\n(133,45,5,'2026-04-17',2),\n(134,39,8,'2026-11-03',1),\n(135,11,11,'2026-02-14',4),\n(136,11,9,'2026-09-27',4),\n(137,39,9,'2026-06-26',2),\n(138,31,8,'2026-09-08',1),\n(139,5,11,'2026-08-10',4),\n(140,24,4,'2026-05-07',3),\n(141,49,2,'2026-09-12',4),\n(142,3,1,'2026-02-25',3),\n(143,5,6,'2026-03-23',2),\n(144,36,2,'2026-09-13',2),\n(145,1,10,'2026-11-13',1),\n(146,32,7,'2026-03-27',1),\n(147,27,3,'2026-03-03',2),\n(148,35,9,'2026-05-05',1),\n(149,44,7,'2026-05-13',3),\n(150,32,2,'2026-11-01',1),\n(151,48,3,'2026-04-09',4),\n(152,39,3,'2026-08-08',3),\n(153,42,11,'2026-11-16',2),\n(154,49,1,'2026-03-13',4),\n(155,48,8,'2026-09-24',1),\n(156,13,11,'2026-11-09',3),\n(157,42,7,'2026-02-27',2),\n(158,29,8,'2026-05-17',3),\n(159,47,7,'2026-03-12',4),\n(160,22,12,'2026-11-05',2),\n(161,19,5,'2026-06-26',3),\n(162,44,5,'2026-03-01',1),\n(163,6,10,'2026-02-23',4),\n(164,32,5,'2026-03-12',1),\n(165,42,4,'2026-11-27',3),\n(166,25,10,'2026-05-20',3),\n(167,10,7,'2026-05-02',3),\n(168,9,3,'2026-03-08',3),\n(169,39,4,'2026-05-20',1),\n(170,8,12,'2026-06-26',1),\n(171,45,10,'2026-09-20',1),\n(172,7,8,'2026-06-15',1),\n(173,10,12,'2026-07-19',3),\n(174,36,11,'2026-03-09',4),\n(175,4,7,'2026-06-06',4),\n(176,41,10,'2026-11-04',4),\n(177,45,3,'2026-11-21',4),\n(178,48,3,'2026-10-13',3),\n(179,43,6,'2026-08-09',1),\n(180,45,12,'2026-02-03',2),\n(181,10,4,'2026-02-19',3),\n(182,16,9,'2026-07-04',1),\n(183,12,10,'2026-04-12',4),\n(184,32,10,'2026-01-11',4),\n(185,30,7,'2026-10-28',4),\n(186,42,7,'2026-10-01',4),\n(187,7,2,'2026-08-18',4),\n(188,41,1,'2026-02-03',2),\n(189,33,6,'2026-06-12',4),\n(190,28,9,'2026-07-26',3),\n(191,45,4,'2026-02-25',1),\n(192,25,9,'2026-09-20',4),\n(193,32,7,'2026-06-05',4),\n(194,27,12,'2026-01-09',4),\n(195,48,10,'2026-05-14',2);\nANALYZE;"
   }
  },
  "visible_seed": 1,
@@ -24,7 +24,15 @@
   "SQL.PK": "Clave primaria",
   "SQL.SELECT": "SELECT: elegir columnas",
   "SQL.WHERE": "WHERE: filtrar filas",
-  "SQL.ORDER": "ORDER BY: ordenar resultados"
+  "SQL.ORDER": "ORDER BY: ordenar resultados",
+  "SQL.LOGIC": "AND, OR y paréntesis",
+  "SQL.NULL": "NULL: datos desconocidos",
+  "SQL.AGG": "Funciones de agregado",
+  "SQL.GROUP": "GROUP BY y HAVING",
+  "SQL.FK": "Claves foráneas",
+  "SQL.JOIN": "JOIN: unir tablas",
+  "SQL.DML": "INSERT, UPDATE y DELETE",
+  "SQL.TX": "Transacciones"
  },
  "threshold": 0.9,
  "ranks": [
@@ -117,15 +125,14 @@
      "id": "sql-l2",
      "kind": "lesson",
      "title": "Filtros profesionales: AND, OR y NULL",
-     "implemented": false,
+     "implemented": true,
      "requires_nodes": [
       "sql-m1"
      ],
-     "requires_mastery": [
-      "SQL.SELECT",
-      "SQL.WHERE"
-     ],
+     "requires_mastery": [],
      "competencies": [
+      "SQL.LOGIC",
+      "SQL.NULL",
       "SQL.WHERE"
      ],
      "minutes": 8
@@ -134,39 +141,69 @@
      "id": "sql-l3",
      "kind": "lesson",
      "title": "Contar y agrupar",
-     "implemented": false,
+     "implemented": true,
      "requires_nodes": [
       "sql-l2"
      ],
-     "requires_mastery": [
-      "SQL.WHERE",
-      "SQL.ORDER"
+     "requires_mastery": [],
+     "competencies": [
+      "SQL.AGG",
+      "SQL.GROUP"
      ],
-     "competencies": [],
      "minutes": 8
     },
     {
      "id": "sql-l4",
      "kind": "lesson",
      "title": "Conectar tablas con JOIN",
-     "implemented": false,
+     "implemented": true,
      "requires_nodes": [
       "sql-l3"
      ],
      "requires_mastery": [],
-     "competencies": [],
+     "competencies": [
+      "SQL.FK",
+      "SQL.JOIN"
+     ],
      "minutes": 10
+    },
+    {
+     "id": "sql-l5",
+     "kind": "lesson",
+     "title": "Modificar datos sin romper nada",
+     "implemented": true,
+     "requires_nodes": [
+      "sql-l4"
+     ],
+     "requires_mastery": [],
+     "competencies": [
+      "SQL.DML",
+      "SQL.TX"
+     ],
+     "minutes": 9
     },
     {
      "id": "sql-exam",
      "kind": "exam",
      "title": "Examen de SQL City",
-     "implemented": false,
+     "implemented": true,
      "requires_nodes": [
-      "sql-l4"
+      "sql-l5"
      ],
      "requires_mastery": [],
-     "competencies": [],
+     "competencies": [
+      "SQL.SELECT",
+      "SQL.WHERE",
+      "SQL.ORDER",
+      "SQL.LOGIC",
+      "SQL.NULL",
+      "SQL.AGG",
+      "SQL.GROUP",
+      "SQL.FK",
+      "SQL.JOIN",
+      "SQL.DML",
+      "SQL.TX"
+     ],
      "minutes": 15
     }
    ]
@@ -368,6 +405,482 @@
      "next": "Global Retail te espera con tu primera misión."
     }
    ]
+  },
+  "sql-l2": {
+   "id": "sql-l2",
+   "title": "Filtros profesionales: AND, OR y NULL",
+   "dataset": "retail",
+   "steps": [
+    {
+     "id": "intro",
+     "type": "say",
+     "expression": "explain",
+     "visual": "filters",
+     "text": "En el trabajo real casi nunca basta una sola condición. Hoy aprenderás a combinarlas, y a tratar los datos que faltan."
+    },
+    {
+     "id": "andor",
+     "type": "experiment",
+     "expression": "thinking",
+     "text": "Laura busca clientes de Madrid con gasto alto. Ejecuta las tres consultas y compara cuántas filas devuelve cada una.",
+     "variants": [
+      {
+       "id": "one",
+       "label": "Solo la ciudad",
+       "sql": "SELECT nombre, ciudad, gasto_total FROM clientes WHERE ciudad = 'Madrid'",
+       "explain": "Una condición: todos los clientes de Madrid, gasten lo que gasten."
+      },
+      {
+       "id": "and",
+       "label": "Ciudad AND gasto",
+       "sql": "SELECT nombre, ciudad, gasto_total FROM clientes WHERE ciudad = 'Madrid' AND gasto_total > 500",
+       "explain": "AND exige que se cumplan las dos a la vez: salen menos filas que con una sola condición."
+      },
+      {
+       "id": "or",
+       "label": "Ciudad OR gasto",
+       "sql": "SELECT nombre, ciudad, gasto_total FROM clientes WHERE ciudad = 'Madrid' OR gasto_total > 500",
+       "explain": "OR se conforma con que se cumpla una: salen los de Madrid y además todos los que gastan más de 500 €, vivan donde vivan."
+      }
+     ]
+    },
+    {
+     "id": "and_or",
+     "type": "choice",
+     "expression": "thinking",
+     "text": "Laura quiere los clientes de Bilbao y también los de Málaga. ¿Qué condición escribes?",
+     "options": [
+      {
+       "id": "and",
+       "label": "ciudad = 'Bilbao' AND ciudad = 'Málaga'"
+      },
+      {
+       "id": "or",
+       "label": "ciudad = 'Bilbao' OR ciudad = 'Málaga'"
+      },
+      {
+       "id": "comma",
+       "label": "ciudad = 'Bilbao, Málaga'"
+      }
+     ]
+    },
+    {
+     "id": "in",
+     "type": "say",
+     "expression": "explain",
+     "visual": "precedence",
+     "text": "Cuidado: AND se evalúa antes que OR, igual que multiplicar va antes que sumar. Usa paréntesis para decir qué va junto. Y si hay muchas opciones, IN es más corto: ciudad IN ('Bilbao', 'Málaga')."
+    },
+    {
+     "id": "write_or",
+     "type": "sql",
+     "expression": "thinking",
+     "text": "Pide nombre y ciudad de los clientes de Bilbao o de Málaga que hayan gastado al menos 1000 €.",
+     "starter": "SELECT nombre, ciudad\nFROM clientes\nWHERE "
+    },
+    {
+     "id": "null",
+     "type": "say",
+     "expression": "explain",
+     "visual": "null",
+     "text": "Algunos clientes no nos dieron su teléfono. En SQL, un dato que falta es NULL. No es 0 ni un texto vacío: significa «no lo sé»."
+    },
+    {
+     "id": "nulls",
+     "type": "experiment",
+     "expression": "thinking",
+     "text": "¿Cuántos clientes no tienen teléfono? Prueba las dos formas de preguntarlo.",
+     "variants": [
+      {
+       "id": "eq",
+       "label": "telefono = NULL",
+       "sql": "SELECT count(*) AS sin_telefono FROM clientes WHERE telefono = NULL",
+       "explain": "Cero. Comparar algo con un valor desconocido da «desconocido», nunca «verdadero», así que ninguna fila pasa el filtro."
+      },
+      {
+       "id": "is",
+       "label": "telefono IS NULL",
+       "sql": "SELECT count(*) AS sin_telefono FROM clientes WHERE telefono IS NULL",
+       "explain": "Esta es la forma correcta: IS NULL pregunta precisamente si el dato falta."
+      }
+     ]
+    },
+    {
+     "id": "null_q",
+     "type": "choice",
+     "expression": "thinking",
+     "text": "¿Qué devuelve WHERE telefono = NULL?",
+     "options": [
+      {
+       "id": "rows",
+       "label": "Los clientes sin teléfono"
+      },
+      {
+       "id": "none",
+       "label": "Ninguna fila"
+      },
+      {
+       "id": "error",
+       "label": "Un error"
+      }
+     ]
+    },
+    {
+     "id": "write_null",
+     "type": "sql",
+     "expression": "thinking",
+     "text": "La tienda de Valencia quiere llamar a sus clientes. Pide nombre y teléfono, solo de los que sí tienen teléfono.",
+     "starter": "SELECT nombre, telefono\nFROM clientes\nWHERE "
+    },
+    {
+     "id": "done",
+     "type": "summary",
+     "expression": "celebrate",
+     "text": "¡Ya filtras como un profesional!",
+     "points": [
+      "AND exige todas las condiciones; OR, al menos una.",
+      "AND va antes que OR: usa paréntesis para agrupar.",
+      "IN ('a', 'b') abrevia varias opciones; BETWEEN incluye los dos extremos.",
+      "NULL es «desconocido»: se pregunta con IS NULL o IS NOT NULL, nunca con =."
+     ],
+     "next": "Siguiente: dejar de listar filas y empezar a contar."
+    }
+   ]
+  },
+  "sql-l3": {
+   "id": "sql-l3",
+   "title": "Contar y agrupar",
+   "dataset": "retail",
+   "steps": [
+    {
+     "id": "intro",
+     "type": "say",
+     "expression": "explain",
+     "visual": "funnel",
+     "text": "Laura ya no quiere listas: quiere números. ¿Cuántos clientes tenemos? ¿Cuánto gasta cada ciudad? Para eso se resumen muchas filas en pocas."
+    },
+    {
+     "id": "aggs",
+     "type": "experiment",
+     "expression": "thinking",
+     "text": "Las funciones de agregado convierten muchas filas en un solo valor. Pruébalas sobre la tabla clientes.",
+     "variants": [
+      {
+       "id": "count",
+       "label": "COUNT(*)",
+       "sql": "SELECT count(*) AS clientes FROM clientes",
+       "explain": "Cuenta las filas."
+      },
+      {
+       "id": "sum",
+       "label": "SUM",
+       "sql": "SELECT sum(gasto_total) AS gasto FROM clientes",
+       "explain": "Suma los valores de una columna."
+      },
+      {
+       "id": "avg",
+       "label": "AVG",
+       "sql": "SELECT round(avg(gasto_total), 2) AS media FROM clientes",
+       "explain": "Calcula la media. round(…, 2) la deja con dos decimales."
+      },
+      {
+       "id": "minmax",
+       "label": "MIN y MAX",
+       "sql": "SELECT min(gasto_total) AS minimo, max(gasto_total) AS maximo FROM clientes",
+       "explain": "El valor más pequeño y el más grande."
+      }
+     ]
+    },
+    {
+     "id": "write_count",
+     "type": "sql",
+     "expression": "thinking",
+     "text": "¿Cuántos clientes hay en Sevilla? Devuelve un único número.",
+     "starter": "SELECT "
+    },
+    {
+     "id": "group",
+     "type": "group",
+     "expression": "explain",
+     "text": "GROUP BY reparte las filas en grupos y resume cada grupo por separado. Mira cómo se agrupan los clientes por ciudad.",
+     "sql": "SELECT ciudad, gasto_total FROM clientes ORDER BY id",
+     "result_sql": "SELECT ciudad, count(*) AS clientes, sum(gasto_total) AS gasto FROM clientes GROUP BY ciudad ORDER BY ciudad"
+    },
+    {
+     "id": "ungrouped",
+     "type": "experiment",
+     "expression": "thinking",
+     "text": "¿Y si pides una columna que no está en GROUP BY? Ejecútalo y mira qué dice el motor.",
+     "variants": [
+      {
+       "id": "bad",
+       "label": "Con nombre sin agrupar",
+       "sql": "SELECT ciudad, nombre, count(*) FROM clientes GROUP BY ciudad",
+       "explain": "PostgreSQL lo rechaza: cada ciudad tiene muchos nombres y no sabe cuál poner. Toda columna del SELECT debe estar en GROUP BY o dentro de una función de agregado. (SQLite lo permite y elige un nombre cualquiera: así se esconden errores.)"
+      },
+      {
+       "id": "good",
+       "label": "Solo lo agrupado",
+       "sql": "SELECT ciudad, count(*) AS clientes FROM clientes GROUP BY ciudad ORDER BY ciudad",
+       "explain": "Correcto: la ciudad define el grupo y count(*) lo resume."
+      }
+     ]
+    },
+    {
+     "id": "write_group",
+     "type": "sql",
+     "expression": "thinking",
+     "text": "¿Cuántos pedidos hay de cada producto? Devuelve producto_id y el número de pedidos.",
+     "starter": "SELECT producto_id, "
+    },
+    {
+     "id": "having",
+     "type": "say",
+     "expression": "explain",
+     "visual": "having",
+     "text": "WHERE filtra filas antes de agrupar. HAVING filtra grupos después de agrupar, por ejemplo HAVING count(*) > 8."
+    },
+    {
+     "id": "write_having",
+     "type": "sql",
+     "expression": "thinking",
+     "text": "¿Qué ciudades tienen más de 8 clientes? Devuelve la ciudad y cuántos clientes tiene.",
+     "starter": "SELECT ciudad, count(*)\nFROM clientes\n"
+    },
+    {
+     "id": "done",
+     "type": "summary",
+     "expression": "celebrate",
+     "text": "¡Ya sabes resumir datos!",
+     "points": [
+      "count, sum, avg, min y max resumen muchas filas en un valor.",
+      "GROUP BY calcula esos resúmenes para cada grupo.",
+      "Toda columna del SELECT va en GROUP BY o dentro de una función de agregado.",
+      "WHERE filtra filas; HAVING filtra grupos."
+     ],
+     "next": "Siguiente: unir la información de varias tablas."
+    }
+   ]
+  },
+  "sql-l4": {
+   "id": "sql-l4",
+   "title": "Conectar tablas con JOIN",
+   "dataset": "retail",
+   "steps": [
+    {
+     "id": "intro",
+     "type": "say",
+     "expression": "explain",
+     "visual": "tables",
+     "text": "Global Retail guarda los pedidos en otra tabla. Repetir el nombre y el email del cliente en cada pedido sería un desastre al cambiarlos, así que cada pedido solo guarda un número."
+    },
+    {
+     "id": "orders",
+     "type": "table",
+     "expression": "neutral",
+     "sql": "SELECT id, cliente_id, producto_id, cantidad FROM pedidos ORDER BY id LIMIT 6",
+     "text": "Esta es la tabla pedidos. Fíjate en cliente_id: es el id de un cliente de la tabla clientes."
+    },
+    {
+     "id": "link",
+     "type": "link",
+     "expression": "thinking",
+     "text": "Conecta las tablas: toca la columna de pedidos que apunta a un cliente y después la columna de clientes a la que apunta.",
+     "left": {
+      "table": "pedidos",
+      "columns": [
+       "id",
+       "cliente_id",
+       "producto_id",
+       "fecha",
+       "cantidad"
+      ]
+     },
+     "right": {
+      "table": "clientes",
+      "columns": [
+       "id",
+       "nombre",
+       "ciudad",
+       "email"
+      ]
+     }
+    },
+    {
+     "id": "fk",
+     "type": "experiment",
+     "expression": "thinking",
+     "text": "Esa conexión es una clave foránea (FOREIGN KEY). La base de datos la vigila. Intenta crear dos pedidos: se deshacen al terminar, así que no rompes nada.",
+     "variants": [
+      {
+       "id": "ok",
+       "label": "Pedido del cliente 1",
+       "sql": "BEGIN;\nINSERT INTO pedidos VALUES (9001, 1, 1, '2026-12-01', 1);\nSELECT id, cliente_id FROM pedidos WHERE id = 9001;\nROLLBACK;",
+       "explain": "El cliente 1 existe, así que el pedido es válido."
+      },
+      {
+       "id": "bad",
+       "label": "Pedido del cliente 9999",
+       "sql": "BEGIN;\nINSERT INTO pedidos VALUES (9002, 9999, 1, '2026-12-01', 1);\nROLLBACK;",
+       "explain": "Rechazado: no existe ningún cliente 9999. La clave foránea impide pedidos huérfanos."
+      }
+     ]
+    },
+    {
+     "id": "join_try",
+     "type": "experiment",
+     "expression": "thinking",
+     "text": "Para juntar las dos tablas se usa JOIN … ON. Compara cuántas filas salen con ON y sin ON.",
+     "variants": [
+      {
+       "id": "cross",
+       "label": "Sin ON",
+       "sql": "SELECT count(*) AS filas FROM pedidos, clientes",
+       "explain": "¡Cada pedido combinado con todos los clientes! Sin condición de unión, el motor junta todo con todo (producto cartesiano)."
+      },
+      {
+       "id": "on",
+       "label": "Con JOIN … ON",
+       "sql": "SELECT count(*) AS filas FROM pedidos JOIN clientes ON pedidos.cliente_id = clientes.id",
+       "explain": "Una fila por pedido, cada una con su cliente: ON dice qué filas van juntas."
+      },
+      {
+       "id": "see",
+       "label": "Ver el resultado",
+       "sql": "SELECT pedidos.id, clientes.nombre, pedidos.cantidad FROM pedidos JOIN clientes ON pedidos.cliente_id = clientes.id ORDER BY pedidos.id LIMIT 8",
+       "explain": "Ahora cada pedido muestra el nombre de su cliente."
+      }
+     ]
+    },
+    {
+     "id": "write_join",
+     "type": "sql",
+     "expression": "thinking",
+     "text": "Para cada pedido, devuelve el id del pedido y el nombre del cliente.",
+     "starter": "SELECT pedidos.id, clientes.nombre\nFROM pedidos\nJOIN "
+    },
+    {
+     "id": "alias",
+     "type": "say",
+     "expression": "explain",
+     "visual": "alias",
+     "text": "Con alias escribes menos: FROM pedidos p JOIN productos pr ON p.producto_id = pr.id. Y puedes combinar JOIN con GROUP BY."
+    },
+    {
+     "id": "write_join2",
+     "type": "sql",
+     "expression": "thinking",
+     "text": "¿Cuántas unidades se han vendido de cada categoría de producto? Devuelve la categoría y la suma de cantidad.",
+     "starter": "SELECT pr.categoria, sum(p.cantidad)\nFROM pedidos p\n"
+    },
+    {
+     "id": "done",
+     "type": "summary",
+     "expression": "celebrate",
+     "text": "¡Ya conectas tablas!",
+     "points": [
+      "Una clave foránea guarda la clave primaria de otra tabla y evita datos huérfanos.",
+      "JOIN … ON une filas de dos tablas que cumplen la condición.",
+      "Sin ON, todo se combina con todo.",
+      "Los alias (p, pr) acortan las consultas."
+     ],
+     "next": "Siguiente: cambiar datos sin romper nada."
+    }
+   ]
+  },
+  "sql-l5": {
+   "id": "sql-l5",
+   "title": "Modificar datos sin romper nada",
+   "dataset": "retail",
+   "steps": [
+    {
+     "id": "intro",
+     "type": "say",
+     "expression": "concerned",
+     "visual": "dml",
+     "text": "Hasta ahora solo has leído. INSERT añade filas, UPDATE las cambia y DELETE las borra. Un error aquí afecta a clientes reales, así que los profesionales trabajan con red."
+    },
+    {
+     "id": "write_insert",
+     "type": "sql",
+     "expression": "thinking",
+     "text": "Nueva clienta: id 500, Ana Ruiz, de Madrid, email ana.ruiz@correo.test, gasto 0 y fecha de alta 2026-12-01. Añádela.",
+     "starter": "INSERT INTO clientes (id, nombre, ciudad, email, gasto_total, fecha_alta)\nVALUES ("
+    },
+    {
+     "id": "danger",
+     "type": "experiment",
+     "expression": "concerned",
+     "text": "Mira qué pasa con un UPDATE sin WHERE. Se ejecuta dentro de una transacción que se deshace al final: no rompes nada.",
+     "variants": [
+      {
+       "id": "where",
+       "label": "Con WHERE",
+       "sql": "BEGIN;\nUPDATE productos SET stock = 0 WHERE id = 3;\nSELECT count(*) AS productos_sin_stock FROM productos WHERE stock = 0;\nROLLBACK;",
+       "explain": "Solo cambia el producto 3."
+      },
+      {
+       "id": "nowhere",
+       "label": "Sin WHERE",
+       "sql": "BEGIN;\nUPDATE productos SET stock = 0;\nSELECT count(*) AS productos_sin_stock FROM productos WHERE stock = 0;\nROLLBACK;",
+       "explain": "¡Todos los productos sin stock! Un UPDATE o un DELETE sin WHERE cambia la tabla entera."
+      }
+     ]
+    },
+    {
+     "id": "tx",
+     "type": "say",
+     "expression": "explain",
+     "visual": "tx",
+     "text": "Una transacción agrupa cambios. BEGIN la empieza, COMMIT guarda todos los cambios y ROLLBACK los deshace todos. O todo o nada: así un banco nunca resta dinero de una cuenta sin sumarlo en la otra."
+    },
+    {
+     "id": "tx_q",
+     "type": "choice",
+     "expression": "thinking",
+     "text": "Has escrito BEGIN; DELETE FROM pedidos; y te das cuenta de que olvidaste el WHERE. ¿Qué haces?",
+     "options": [
+      {
+       "id": "commit",
+       "label": "COMMIT"
+      },
+      {
+       "id": "rollback",
+       "label": "ROLLBACK"
+      },
+      {
+       "id": "close",
+       "label": "Cerrar la app"
+      }
+     ]
+    },
+    {
+     "id": "write_update",
+     "type": "sql",
+     "expression": "thinking",
+     "text": "La Mochila Orbit (producto 4) sube a 49.90 €. Actualiza su precio sin tocar ningún otro producto.",
+     "starter": "UPDATE productos\nSET "
+    },
+    {
+     "id": "write_delete",
+     "type": "sql",
+     "expression": "thinking",
+     "text": "Borra los pedidos de 1 unidad hechos antes del 1 de febrero de 2026. Hazlo dentro de una transacción: empieza con BEGIN y termina con COMMIT.",
+     "starter": "BEGIN;\nDELETE FROM pedidos\nWHERE "
+    },
+    {
+     "id": "done",
+     "type": "summary",
+     "expression": "celebrate",
+     "text": "¡Ya cambias datos con red de seguridad!",
+     "points": [
+      "INSERT INTO tabla (columnas) VALUES (…) añade filas.",
+      "UPDATE … SET … WHERE y DELETE FROM … WHERE: sin WHERE afectan a toda la tabla.",
+      "BEGIN … COMMIT agrupa cambios; ROLLBACK los deshace todos."
+     ],
+     "next": "Ya puedes presentarte al examen de SQL City."
+    }
+   ]
   }
  },
  "lesson_keys": [
@@ -420,6 +933,206 @@
    "reference": "SELECT nombre FROM clientes WHERE ciudad = 'Bilbao'",
    "order_col": null,
    "dataset": "retail"
+  },
+  {
+   "lesson": "sql-l2",
+   "step": "and_or",
+   "answer": "or",
+   "competencies": [
+    "SQL.LOGIC"
+   ],
+   "feedback": {
+    "and": "Un cliente no puede vivir en dos ciudades a la vez: con AND no saldría nadie.",
+    "comma": "Eso busca una ciudad llamada literalmente «Bilbao, Málaga», que no existe."
+   },
+   "right": "Exacto: OR deja pasar a los que cumplen cualquiera de las dos."
+  },
+  {
+   "lesson": "sql-l2",
+   "step": "write_or",
+   "competencies": [
+    "SQL.WHERE",
+    "SQL.LOGIC"
+   ],
+   "dataset": "retail",
+   "order_col": null,
+   "tips": [
+    {
+     "when": "\\bOR\\b",
+     "unless": "\\(|\\bIN\\s*\\(",
+     "text": "AND se evalúa antes que OR, como la multiplicación antes que la suma. ¿Qué parte de tu condición debería ir entre paréntesis?"
+    }
+   ],
+   "reference": "SELECT nombre, ciudad FROM clientes WHERE ciudad IN ('Bilbao', 'Málaga') AND gasto_total >= 1000"
+  },
+  {
+   "lesson": "sql-l2",
+   "step": "null_q",
+   "answer": "none",
+   "competencies": [
+    "SQL.NULL"
+   ],
+   "feedback": {
+    "rows": "Eso parece lógico, pero = NULL nunca es verdadero: recuerda el experimento, devolvió 0.",
+    "error": "No da error: se ejecuta sin quejarse, y por eso es tan traicionero. Recuerda el experimento."
+   },
+   "right": "Exacto: ninguna fila. Por eso existe IS NULL."
+  },
+  {
+   "lesson": "sql-l2",
+   "step": "write_null",
+   "competencies": [
+    "SQL.NULL",
+    "SQL.WHERE"
+   ],
+   "dataset": "retail",
+   "order_col": null,
+   "tips": [
+    {
+     "when": "(=|<>|!=)\\s*NULL\\b",
+     "text": "Comparar con NULL usando =, <> o != nunca es verdadero. ¿Cuál es la forma especial de preguntar si un dato falta, o si no falta?"
+    }
+   ],
+   "reference": "SELECT nombre, telefono FROM clientes WHERE ciudad = 'Valencia' AND telefono IS NOT NULL"
+  },
+  {
+   "lesson": "sql-l3",
+   "step": "write_count",
+   "competencies": [
+    "SQL.AGG"
+   ],
+   "dataset": "retail",
+   "order_col": null,
+   "reference": "SELECT count(*) FROM clientes WHERE ciudad = 'Sevilla'"
+  },
+  {
+   "lesson": "sql-l3",
+   "step": "write_group",
+   "competencies": [
+    "SQL.AGG",
+    "SQL.GROUP"
+   ],
+   "dataset": "retail",
+   "order_col": null,
+   "reference": "SELECT producto_id, count(*) FROM pedidos GROUP BY producto_id"
+  },
+  {
+   "lesson": "sql-l3",
+   "step": "write_having",
+   "competencies": [
+    "SQL.GROUP",
+    "SQL.AGG"
+   ],
+   "dataset": "retail",
+   "order_col": null,
+   "tips": [
+    {
+     "when": "\\bWHERE\\b[^;]*\\b(count|sum|avg|min|max)\\s*\\(",
+     "text": "WHERE filtra filas antes de agrupar, así que no puede usar count(). ¿Qué cláusula filtra grupos?"
+    }
+   ],
+   "reference": "SELECT ciudad, count(*) FROM clientes GROUP BY ciudad HAVING count(*) > 8"
+  },
+  {
+   "lesson": "sql-l4",
+   "step": "link",
+   "answer": "cliente_id->id",
+   "competencies": [
+    "SQL.FK"
+   ],
+   "feedback": {
+    "producto_id->id": "producto_id apunta a la tabla productos, no a clientes.",
+    "id->id": "El id del pedido y el id del cliente son números distintos: el pedido 7 no tiene por qué ser del cliente 7."
+   },
+   "wrong": "Busca en pedidos la columna cuyo nombre dice a quién pertenece el pedido.",
+   "right": "¡Conectado! pedidos.cliente_id apunta a clientes.id."
+  },
+  {
+   "lesson": "sql-l4",
+   "step": "write_join",
+   "competencies": [
+    "SQL.JOIN",
+    "SQL.FK"
+   ],
+   "dataset": "retail",
+   "order_col": null,
+   "reference": "SELECT p.id, c.nombre FROM pedidos p JOIN clientes c ON p.cliente_id = c.id"
+  },
+  {
+   "lesson": "sql-l4",
+   "step": "write_join2",
+   "competencies": [
+    "SQL.JOIN",
+    "SQL.GROUP"
+   ],
+   "dataset": "retail",
+   "order_col": null,
+   "reference": "SELECT pr.categoria, sum(p.cantidad) FROM pedidos p JOIN productos pr ON p.producto_id = pr.id GROUP BY pr.categoria"
+  },
+  {
+   "lesson": "sql-l5",
+   "step": "write_insert",
+   "competencies": [
+    "SQL.DML"
+   ],
+   "dataset": "retail",
+   "mode": "state",
+   "check": "SELECT id, nombre, ciudad, email, gasto_total, fecha_alta, telefono FROM clientes ORDER BY id",
+   "reference": "INSERT INTO clientes (id, nombre, ciudad, email, gasto_total, fecha_alta) VALUES (500, 'Ana Ruiz', 'Madrid', 'ana.ruiz@correo.test', 0, '2026-12-01')"
+  },
+  {
+   "lesson": "sql-l5",
+   "step": "tx_q",
+   "answer": "rollback",
+   "competencies": [
+    "SQL.TX"
+   ],
+   "feedback": {
+    "commit": "¡COMMIT guardaría el borrado de todos los pedidos para siempre!",
+    "close": "Cerrar no es una estrategia: lo profesional es deshacer de forma explícita."
+   },
+   "right": "Exacto: ROLLBACK deshace todo lo hecho desde BEGIN."
+  },
+  {
+   "lesson": "sql-l5",
+   "step": "write_update",
+   "competencies": [
+    "SQL.DML"
+   ],
+   "dataset": "retail",
+   "mode": "state",
+   "tips": [
+    {
+     "when": "^\\s*(UPDATE|DELETE)\\b",
+     "unless": "\\bWHERE\\b",
+     "text": "¡Cuidado! Sin WHERE has cambiado la tabla entera. ¿Qué te falta para tocar solo las filas del ticket?"
+    }
+   ],
+   "check": "SELECT id, precio FROM productos ORDER BY id",
+   "reference": "UPDATE productos SET precio = 49.90 WHERE id = 4"
+  },
+  {
+   "lesson": "sql-l5",
+   "step": "write_delete",
+   "competencies": [
+    "SQL.DML",
+    "SQL.TX"
+   ],
+   "dataset": "retail",
+   "mode": "state",
+   "tips": [
+    {
+     "when": "^\\s*(UPDATE|DELETE)\\b",
+     "unless": "\\bWHERE\\b",
+     "text": "¡Cuidado! Sin WHERE has cambiado la tabla entera. ¿Qué te falta para tocar solo las filas del ticket?"
+    }
+   ],
+   "check": "SELECT id FROM pedidos ORDER BY id",
+   "require": {
+    "regex": "\\bBEGIN\\b[\\s\\S]*\\bCOMMIT\\b",
+    "text": "El resultado es correcto, pero el ticket pide hacerlo dentro de una transacción. ¿Con qué palabra empieza y con cuál termina?"
+   },
+   "reference": "DELETE FROM pedidos WHERE cantidad = 1 AND fecha < '2026-02-01'"
   }
  ],
  "mission": {
@@ -538,6 +1251,190 @@
   "careful": [
    "Mirar antes de tocar",
    "Exploraste la estructura antes de resolver"
+  ],
+  "city_lessons": [
+   "Ciudadano de SQL City",
+   "Completaste las cinco lecciones de SQL City"
+  ],
+  "city_exam": [
+   "Examen superado",
+   "Aprobaste el examen de SQL City"
+  ],
+  "perfect_exam": [
+   "Matrícula",
+   "Acertaste todas las tareas del examen"
+  ],
+  "rank_junior": [
+   "Junior SQL Developer",
+   "Ascendiste a tu primer puesto profesional"
+  ]
+ },
+ "rank_competencies": [
+  "SQL.SELECT",
+  "SQL.WHERE",
+  "SQL.ORDER",
+  "SQL.LOGIC",
+  "SQL.NULL",
+  "SQL.AGG",
+  "SQL.GROUP",
+  "SQL.FK",
+  "SQL.JOIN",
+  "SQL.DML",
+  "SQL.TX"
+ ],
+ "exam": {
+  "id": "sql-exam",
+  "title": "Examen de SQL City",
+  "dataset": "retail",
+  "time_limit_s": 900,
+  "pass_mark": 5,
+  "tasks": [
+   {
+    "id": "t1",
+    "title": "Rango y orden",
+    "competencies": [
+     "SQL.SELECT",
+     "SQL.WHERE",
+     "SQL.ORDER"
+    ],
+    "order_col": 1,
+    "text": "Nombre y gasto total de los clientes de {ciudad} cuyo gasto está entre {lo} y {hi} € (ambos incluidos), de menor a mayor gasto.",
+    "reference": "SELECT nombre, gasto_total FROM clientes WHERE ciudad = '{ciudad}' AND gasto_total BETWEEN {lo} AND {hi} ORDER BY gasto_total",
+    "variants": {
+     "ciudad": [
+      "Madrid",
+      "Barcelona",
+      "Valencia",
+      "Sevilla"
+     ],
+     "range": [
+      [
+       300,
+       800
+      ],
+      [
+       500,
+       1500
+      ],
+      [
+       100,
+       600
+      ]
+     ]
+    }
+   },
+   {
+    "id": "t2",
+    "title": "Datos que faltan",
+    "competencies": [
+     "SQL.NULL",
+     "SQL.LOGIC"
+    ],
+    "text": "¿Cuántos clientes de {a} o de {b} no tienen teléfono? Devuelve un único número.",
+    "reference": "SELECT count(*) FROM clientes WHERE (ciudad = '{a}' OR ciudad = '{b}') AND telefono IS NULL",
+    "variants": {
+     "pair": [
+      [
+       "Madrid",
+       "Bilbao"
+      ],
+      [
+       "Barcelona",
+       "Málaga"
+      ],
+      [
+       "Valencia",
+       "Sevilla"
+      ]
+     ]
+    }
+   },
+   {
+    "id": "t3",
+    "title": "Resumen por ciudad",
+    "competencies": [
+     "SQL.AGG",
+     "SQL.GROUP"
+    ],
+    "text": "Para cada ciudad con al menos {n} clientes: la ciudad, su número de clientes y su gasto medio.",
+    "reference": "SELECT ciudad, count(*), avg(gasto_total) FROM clientes GROUP BY ciudad HAVING count(*) >= {n}",
+    "variants": {
+     "n": [
+      7,
+      8
+     ]
+    }
+   },
+   {
+    "id": "t4",
+    "title": "Pedidos con cliente",
+    "competencies": [
+     "SQL.JOIN",
+     "SQL.FK"
+    ],
+    "order_col": 1,
+    "text": "Para cada pedido del producto {pid}: el nombre del cliente, la fecha y la cantidad, del pedido más reciente al más antiguo.",
+    "reference": "SELECT c.nombre, p.fecha, p.cantidad FROM pedidos p JOIN clientes c ON c.id = p.cliente_id WHERE p.producto_id = {pid} ORDER BY p.fecha DESC",
+    "variants": {
+     "pid": [
+      2,
+      5,
+      7,
+      9
+     ]
+    }
+   },
+   {
+    "id": "t5",
+    "title": "Producto agotado",
+    "competencies": [
+     "SQL.DML"
+    ],
+    "mode": "state",
+    "text": "El producto {pid} se ha agotado en el almacén: deja su stock a 0 sin tocar ningún otro producto.",
+    "check": "SELECT id, stock FROM productos ORDER BY id",
+    "reference": "UPDATE productos SET stock = 0 WHERE id = {pid}",
+    "variants": {
+     "pid": [
+      1,
+      6,
+      8,
+      11
+     ]
+    }
+   },
+   {
+    "id": "t6",
+    "title": "Cambio de precios atómico",
+    "competencies": [
+     "SQL.TX",
+     "SQL.DML"
+    ],
+    "mode": "state",
+    "text": "Sube un 10 % el precio de los productos de {up} y baja un 5 % los de {down}, todo dentro de una única transacción.",
+    "check": "SELECT id, round(precio, 2) FROM productos ORDER BY id",
+    "require": {
+     "regex": "\\bBEGIN\\b[\\s\\S]*\\bCOMMIT\\b",
+     "text": "Falta la transacción (BEGIN … COMMIT)."
+    },
+    "reference": "BEGIN; UPDATE productos SET precio = precio * 1.10 WHERE categoria = '{up}'; UPDATE productos SET precio = precio * 0.95 WHERE categoria = '{down}'; COMMIT;",
+    "variants": {
+     "pair": [
+      [
+       "hogar",
+       "deporte"
+      ],
+      [
+       "electrónica",
+       "accesorios"
+      ],
+      [
+       "deporte",
+       "hogar"
+      ]
+     ]
+    }
+   }
   ]
  }
 }

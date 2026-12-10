@@ -21,6 +21,9 @@ const TERR: Json[] = content.territories;
 const NODES: Record<string, Json> = Object.fromEntries(TERR.flatMap((t) => t.nodes.map((n: Json) => [n.id, n])));
 const KEYS: Record<string, Json> = Object.fromEntries(content.lesson_keys.map((k: Json) => [`${k.lesson}:${k.step}`, k]));
 const SEEDS: number[] = [content.visible_seed, ...content.hidden_seeds];
+const RANK_COMPS: string[] = content.rank_competencies;
+const EXAM: Json = content.exam;
+const EXAM_GRACE_S = 15;
 
 // ------------------------------------------------------------------------------------------ PostgreSQL worker ---
 const WATCHDOG_MS = 6000;
@@ -159,7 +162,7 @@ async function provision(dataset: string, seed = content.visible_seed as number,
   await admin(seedScript(schema, dataset, seed));
   return schema;
 }
-const drop = (schema: string) => admin(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`).catch(() => {});
+const drop = (schema: string) => admin(`DROP SCHEMA IF EXISTS "${schema}" CASCADE;`).catch(() => {});
 
 // ----------------------------------------------------------------------------------------------- local state ---
 type State = {
@@ -184,6 +187,7 @@ type State = {
   achievements: Record<string, string>;
   answers: Record<string, { tries: number; correct: boolean }>;
   attempts: Record<string, Json>;
+  exams: Record<string, Json>;
   lastVariant: Json | null;
 };
 const KEY = 'dm.demo.v1';
@@ -195,6 +199,7 @@ const fresh = (): State => ({
   achievements: {},
   answers: {},
   attempts: {},
+  exams: {},
   lastVariant: null,
 });
 function load(): State {
@@ -279,6 +284,9 @@ function nodeState(n: Json) {
     plays: d?.plays ?? 0,
   };
 }
+const isMastered = (c: string) => !!S.mastery[c] && S.mastery[c].p_known >= THRESHOLD && S.mastery[c].unassisted >= 1;
+/** 0 = Database Trainee. 1 = Junior SQL Developer: SQL City exam passed and every examined competency mastered. */
+const rankIndex = () => (S.done[EXAM.id]?.completed_at && RANK_COMPS.every(isMastered) ? 1 : 0);
 function nextStep(): A.Profile['next'] {
   for (const t of TERR)
     for (const n of t.nodes)
@@ -290,24 +298,32 @@ function nextStep(): A.Profile['next'] {
           company: n.company ?? null,
           why: 'Siguiente paso de tu ruta en SQL City.',
         };
-  const weakest = ['SQL.SELECT', 'SQL.WHERE', 'SQL.ORDER'].reduce((a, b) =>
-    (S.mastery[b]?.p_known ?? 0) < (S.mastery[a]?.p_known ?? 0) ? b : a,
-  );
+  // Everything is done: consolidate the weakest examined competency (the exam re-tests all of them with new tasks).
+  const weakest = RANK_COMPS.reduce((a, b) => ((S.mastery[b]?.p_known ?? 0) < (S.mastery[a]?.p_known ?? 0) ? b : a));
   const p = S.mastery[weakest]?.p_known ?? 0;
-  if (p < THRESHOLD)
+  if (!RANK_COMPS.every(isMastered)) {
+    if (['SQL.SELECT', 'SQL.WHERE', 'SQL.ORDER'].includes(weakest))
+      return {
+        node_id: 'sql-m1',
+        kind: 'mission',
+        title: 'Clientes VIP (nueva variante)',
+        company: 'Global Retail',
+        why: `Para ascender necesitas 90 % en ${COMP[weakest]} (tienes ${Math.round(p * 100)} %). Cada repetición trae otro encargo.`,
+      };
     return {
-      node_id: 'sql-m1',
-      kind: 'mission',
-      title: 'Clientes VIP (nueva variante)',
-      company: 'Global Retail',
-      why: `Para desbloquear lo siguiente necesitas 90 % en ${COMP[weakest]} (tienes ${Math.round(p * 100)} %). Cada repetición trae otro encargo.`,
+      node_id: EXAM.id,
+      kind: 'exam',
+      title: 'Examen de SQL City (nuevas tareas)',
+      company: null,
+      why: `Para ascender necesitas 90 % en ${COMP[weakest]} (tienes ${Math.round(p * 100)} %). Cada intento trae tareas nuevas.`,
     };
+  }
   return {
     node_id: null,
     kind: 'building',
-    title: 'Filtros profesionales',
+    title: 'Modeling Studio',
     company: null,
-    why: 'Has dominado lo disponible. Las siguientes lecciones de SQL City llegan en la etapa 2.',
+    why: 'Has dominado SQL City. Los siguientes distritos llegan en próximas etapas del desarrollo.',
   };
 }
 function profile(): A.Profile {
@@ -322,12 +338,15 @@ function profile(): A.Profile {
       is_guest: u.is_guest,
       onboarded: u.onboarded,
     },
-    rank: {
-      index: 0,
-      title: content.ranks[0][0],
-      next: content.ranks[1][0],
-      next_requirement: content.ranks[1][1],
-    },
+    rank: (() => {
+      const i = rankIndex();
+      return {
+        index: i,
+        title: content.ranks[i][0],
+        next: content.ranks[i + 1]?.[0] ?? null,
+        next_requirement: content.ranks[i + 1]?.[1] ?? null,
+      };
+    })(),
     ranks: content.ranks.map((r: string[]) => ({
       title: r[0],
       requirement: r[1],
@@ -399,7 +418,8 @@ function compare(user: A.ResultSet | null | undefined, ref: A.ResultSet | null |
     const u = ur.map((r) => r[orderCol]);
     const r = rr.map((x) => x[orderCol]);
     if (JSON.stringify(u) !== JSON.stringify(r)) {
-      const asc = [...r].sort((a, b) => Number(a) - Number(b));
+      const num = (x: string) => /^-?\d+(\.\d+)?$/.test(x);
+      const asc = [...r].sort((a, b) => (num(a) && num(b) ? Number(a) - Number(b) : a < b ? -1 : a > b ? 1 : 0));
       return {
         kind: 'order',
         reversed: JSON.stringify(u) === JSON.stringify(asc),
@@ -452,6 +472,36 @@ function coachError(err: NonNullable<Exec['error']>, query: string): A.Coach {
       expression: 'thinking',
       code: 'types',
       text: 'Estás mezclando tipos: números con números y textos (entre comillas) con textos. ¿Qué tipo tiene la columna que comparas?',
+    };
+  if (st === '42803')
+    return {
+      expression: 'thinking',
+      code: 'grouping',
+      text: 'Cada columna del SELECT tiene que estar en GROUP BY o dentro de una función de agregado (count, sum…). ¿Cuál se te ha escapado?',
+    };
+  if (st === '23503')
+    return {
+      expression: 'concerned',
+      code: 'foreign_key',
+      text: 'La clave foránea lo ha impedido: ese valor apunta a una fila que no existe en la otra tabla. ¿Existe de verdad ese id?',
+    };
+  if (st === '23505')
+    return {
+      expression: 'thinking',
+      code: 'unique',
+      text: 'Ese valor ya existe y la columna no admite repetidos (clave primaria o UNIQUE). ¿Has usado un id o email que ya estaba?',
+    };
+  if (st === '23502')
+    return {
+      expression: 'thinking',
+      code: 'not_null',
+      text: 'Una columna obligatoria (NOT NULL) se ha quedado sin valor. ¿Has incluido todas las columnas que pide la tabla?',
+    };
+  if (st === '23514')
+    return {
+      expression: 'thinking',
+      code: 'check',
+      text: 'Una regla de la tabla (CHECK) rechaza ese valor, por ejemplo una cantidad negativa. Revisa los números.',
     };
   if (st === '57014')
     return {
@@ -561,6 +611,93 @@ async function grade(dataset: string, query: string, reference: string, orderCol
 }
 
 // ------------------------------------------------------------------------------------------------ mission content ---
+function coachState(d: Json): A.Coach {
+  return {
+    expression: 'thinking',
+    code: 'state',
+    text:
+      d.kind === 'rows'
+        ? `La tabla no ha quedado como pide el ticket: ${d.missing} filas no tienen el valor esperado y ${d.extra} han quedado distintas. Revisa qué filas tocas y con qué valores.`
+        : 'La tabla no ha quedado como pide el ticket.',
+  };
+}
+/** Statements that change data: run the reference and the player's SQL on separate fresh copies of each dataset (visible and
+ * hidden) and compare the resulting state, read with the same check query. */
+async function gradeState(dataset: string, query: string, reference: string, check: string) {
+  const checks: { dataset: string; ok: boolean; coach: A.Coach | null }[] = [];
+  for (const [i, seed] of SEEDS.entries()) {
+    const label = i === 0 ? 'visible' : `oculto ${i}`;
+    const refS = await provision(dataset, seed, 'gref');
+    const userS = await provision(dataset, seed, 'gusr');
+    let ref: Exec;
+    let user: Exec;
+    let after: Exec | null = null;
+    try {
+      const ran = await run(refS, reference, 5000);
+      if (!ran.ok) throw new ApiError(500, `reference failed: ${ran.error?.message}`);
+      ref = await run(refS, check, 5000);
+      user = await run(userS, query, 5000);
+      if (user.ok) after = await run(userS, check, 5000);
+    } finally {
+      await drop(refS);
+      await drop(userS);
+    }
+    if (!user.ok) {
+      checks.push({ dataset: label, ok: false, coach: coachError(user.error!, query) });
+      break;
+    }
+    const diff = compare(after!.result, ref.result, null);
+    checks.push({ dataset: label, ok: !diff, coach: diff ? coachState(diff) : null });
+    if (diff) break;
+  }
+  const passed = checks.length === SEEDS.length && checks.every((c) => c.ok);
+  return { passed, checks, coach: checks.find((c) => !c.ok)?.coach ?? null };
+}
+/** Grade against an answer key: result or state, then the procedure the key requires, then targeted tips. */
+async function gradeKey(dataset: string, query: string, key: Json, ctx?: Json) {
+  let g =
+    key.mode === 'state'
+      ? await gradeState(dataset, query, key.reference, key.check)
+      : await grade(dataset, query, key.reference, key.order_col ?? null, ctx);
+  const req = key.require;
+  if (g.passed && req && !new RegExp(req.regex, 'i').test(query))
+    g = { ...g, passed: false, coach: { expression: 'thinking', code: 'procedure', text: req.text } };
+  if (!g.passed)
+    for (const tip of key.tips ?? [])
+      if (new RegExp(tip.when, 'im').test(query) && !(tip.unless && new RegExp(tip.unless, 'i').test(query))) {
+        g = { ...g, coach: { expression: 'thinking', code: 'tip', text: tip.text } };
+        break;
+      }
+  return g;
+}
+/** Python str.format-style placeholders ({name}) filled from a variant. */
+const fmt = (s: string, v: Json) => s.replace(/\{(\w+)\}/g, (m, k) => (k in v ? String(v[k]) : m));
+function examVariant(): Json {
+  const out: Json = {};
+  for (const t of EXAM.tasks) {
+    const v: Json = Object.fromEntries(Object.entries(t.variants as Json).map(([k, vals]) => [k, pick(vals as any[])]));
+    if (v.range) (([v.lo, v.hi] = v.range), delete v.range);
+    if (v.pair) {
+      const [a, b] = v.pair;
+      delete v.pair;
+      Object.assign(v, t.id === 't2' ? { a, b } : { up: a, down: b });
+    }
+    out[t.id] = v;
+  }
+  return out;
+}
+const examKey = (t: Json, v: Json) => ({
+  reference: fmt(t.reference, v),
+  order_col: t.order_col ?? null,
+  mode: t.mode ?? 'result',
+  check: t.check ?? null,
+  require: t.require ?? null,
+});
+const exam = (id: string) => {
+  const a = S.exams[id];
+  if (!a) throw new ApiError(404, 'attempt_not_found');
+  return a;
+};
 const fill = (s: string, v: Json) => s.replaceAll('{ciudad}', v.ciudad).replaceAll('{umbral}', String(v.umbral));
 const fillDeep = (o: any, v: Json): any =>
   typeof o === 'string'
@@ -689,7 +826,7 @@ export const demoApi = {
     if (!key) throw new ApiError(404, 'step_not_found');
     const step = content.lessons[lessonId].steps.find((s: Json) => s.id === stepId);
     let out: A.CheckResult;
-    if (['tap_column', 'tap_row', 'choice'].includes(step.type)) {
+    if (['tap_column', 'tap_row', 'choice', 'link'].includes(step.type)) {
       const ans = String(answer);
       const ok = ans === key.answer;
       out = {
@@ -711,10 +848,10 @@ export const demoApi = {
       out = { correct: ok, expression: ok ? 'happy' : 'thinking', text };
     } else {
       if (typeof answer !== 'string' || answer.length > 10000) throw new ApiError(422, 'invalid_answer');
-      const g = await grade(key.dataset, answer, key.reference, key.order_col);
+      const g = await gradeKey(key.dataset, answer, key);
       const coach = g.coach ?? {
         expression: 'happy' as const,
-        text: '¡Correcto! Lo he comprobado en PostgreSQL y en dos bases de datos ocultas con otros clientes.',
+        text: `¡Correcto! Lo he comprobado en ${engineKind} y en dos bases de datos ocultas con otros clientes.`,
       };
       out = {
         correct: g.passed,
@@ -742,7 +879,9 @@ export const demoApi = {
     };
     const xp = first ? 120 : 20;
     S.xp += xp;
-    const achievements = unlock('first_lesson') ? [{ code: 'first_lesson', title: content.achievements.first_lesson[0] }] : [];
+    const won = unlock('first_lesson') ? ['first_lesson'] : [];
+    if (Object.keys(content.lessons).every((l) => S.done[l]?.completed_at) && unlock('city_lessons')) won.push('city_lessons');
+    const achievements = won.map((code) => ({ code, title: content.achievements[code][0] }));
     save();
     return { xp, achievements };
   },
@@ -949,6 +1088,121 @@ export const demoApi = {
         expression: 'celebrate',
         text: `¡Misión cumplida! Laura ya tiene su lista. Lo comprobé en tu base de datos y en dos ocultas: nota ${gradeL}.`,
       },
+    };
+  },
+  startExam: async (id: string): Promise<A.ExamStart> => {
+    need();
+    if (id !== EXAM.id) throw new ApiError(404, 'exam_not_found');
+    const st = nodeState(NODES[id]);
+    if (st.state === 'locked') throw new ApiError(403, { code: 'locked', requirements: st.requirements });
+    const variant = examVariant();
+    const l = await openLab(EXAM.dataset);
+    const aid = uid();
+    S.exams[aid] = { id: aid, variant, lab_id: l.id, started_at: Date.now(), answers: {}, finished: false };
+    save();
+    return {
+      attempt_id: aid,
+      lab: l,
+      exam: { id: EXAM.id, title: EXAM.title, time_limit_s: EXAM.time_limit_s, pass_mark: EXAM.pass_mark, total: EXAM.tasks.length },
+      tasks: EXAM.tasks.map((t: Json) => ({ id: t.id, title: t.title, text: fmt(t.text, variant[t.id]), competencies: t.competencies })),
+    };
+  },
+  /** Grade one task. In an exam NOVA does not coach: the player only learns whether the answer holds on all datasets. */
+  examAnswer: async (attemptId: string, taskId: string, sql: string): Promise<A.ExamAnswerResult> => {
+    need();
+    const task = EXAM.tasks.find((t: Json) => t.id === taskId);
+    if (!task) throw new ApiError(404, 'task_not_found');
+    const a = exam(attemptId);
+    if (a.finished) throw new ApiError(409, 'attempt_finished');
+    if ((Date.now() - a.started_at) / 1000 > EXAM.time_limit_s + EXAM_GRACE_S) throw new ApiError(409, 'time_over');
+    if (typeof sql !== 'string' || sql.length > 10000) throw new ApiError(422, 'invalid_answer');
+    const g = await gradeKey(EXAM.dataset, sql, examKey(task, a.variant[task.id]));
+    a.answers[task.id] = { correct: g.passed, sql };
+    save();
+    return { task_id: task.id, correct: g.passed, checks: g.checks.map((c) => ({ dataset: c.dataset, ok: c.ok })) };
+  },
+  finishExam: async (attemptId: string): Promise<A.ExamResult> => {
+    need();
+    const a = exam(attemptId);
+    if (a.finished) throw new ApiError(409, 'attempt_finished');
+    const results = EXAM.tasks.map((t: Json) => ({
+      id: t.id as string,
+      title: t.title as string,
+      correct: !!a.answers[t.id]?.correct,
+      answered: t.id in a.answers,
+    }));
+    const right = results.filter((r: Json) => r.correct).length;
+    const total = results.length;
+    const passed = right >= EXAM.pass_mark;
+    const score = Math.round((100 * right) / total);
+    const elapsed = (Date.now() - a.started_at) / 1000;
+    const before = rankIndex();
+    // Exam answers are unassisted evidence: a wrong or missing answer counts against the competency too.
+    EXAM.tasks.forEach((t: Json, i: number) => evidence(t.competencies, results[i].correct, 1));
+    Object.assign(a, { finished: true, passed, score });
+    const prev = S.done[EXAM.id];
+    let xp = 0;
+    const won: string[] = [];
+    if (passed) {
+      const first = !prev?.completed_at;
+      const g = right === total ? 'A+' : right >= total - 1 ? 'A' : 'B';
+      const better = (prev?.best_score ?? 0) < score;
+      S.done[EXAM.id] = {
+        completed_at: prev?.completed_at ?? new Date().toISOString(),
+        plays: (prev?.plays ?? 0) + 1,
+        best_grade: better ? g : prev?.best_grade,
+        best_score: Math.max(prev?.best_score ?? 0, score),
+      };
+      xp = (first ? 300 : 60) + score;
+      S.xp += xp;
+      for (const [code, cond] of [
+        ['city_exam', true],
+        ['perfect_exam', right === total],
+      ] as [string, boolean][])
+        if (cond && unlock(code)) won.push(code);
+    } else
+      S.done[EXAM.id] = {
+        completed_at: prev?.completed_at ?? null,
+        plays: (prev?.plays ?? 0) + 1,
+        best_grade: prev?.best_grade,
+        best_score: prev?.best_score,
+      };
+    const after = rankIndex();
+    if (after > before && unlock('rank_junior')) won.push('rank_junior');
+    save();
+    const mastery = Object.fromEntries(
+      RANK_COMPS.filter((k) => S.mastery[k]).map((k) => [k, Math.round(S.mastery[k].p_known * 1000) / 1000]),
+    );
+    const weak = RANK_COMPS.filter((k) => (mastery[k] ?? 0) < THRESHOLD).map((k) => COMP[k]);
+    const coach: A.Coach = !passed
+      ? {
+          expression: 'concerned',
+          text: `Has acertado ${right} de ${total}; para aprobar hacen falta ${EXAM.pass_mark}. Repasa las tareas falladas y vuelve: cada intento trae tareas nuevas.`,
+        }
+      : after > before
+        ? {
+            expression: 'celebrate',
+            text: '¡Enhorabuena! Has aprobado y demostrado dominio en todo SQL City: asciendes a Junior SQL Developer.',
+          }
+        : {
+            expression: 'happy',
+            text: `¡Aprobado con ${right} de ${total}! Para ascender te falta llegar al 90 % de dominio en: ${weak.join(', ')}. Repite el examen o las lecciones de esos temas para demostrarlo.`,
+          };
+    return {
+      passed,
+      correct: right,
+      total,
+      pass_mark: EXAM.pass_mark,
+      score,
+      xp,
+      elapsed_s: Math.round(elapsed),
+      tasks: results,
+      mastery,
+      threshold: THRESHOLD,
+      rank_up: after > before,
+      rank: content.ranks[after][0],
+      achievements: won.map(achRef),
+      coach,
     };
   },
 };

@@ -3,13 +3,15 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeInLeft, FadeInRight, ZoomIn } from 'react-native-reanimated';
 
 import { C, S, T, MONO } from '../../theme';
+import { CityVisual, type CityVisualKind } from './CityVisuals';
 
 /**
  * Explanatory animations for "say" steps. They illustrate concepts (a shop, a sheet, the parts of a query); they never
  * pretend to be query results — real data always comes from the lab.
  */
-export function ConceptVisual({ kind }: { kind: 'store' | 'sheet' | 'select' }) {
+export function ConceptVisual({ kind }: { kind: 'store' | 'sheet' | 'select' | CityVisualKind }) {
   if (kind === 'store') return <StoreVisual />;
+  if (kind !== 'sheet' && kind !== 'select') return <CityVisual kind={kind} />;
   if (kind === 'sheet') return <SheetVisual />;
   return <SelectVisual />;
 }

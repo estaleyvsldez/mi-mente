@@ -6,7 +6,7 @@ import math
 
 import psycopg
 
-from .content import ACHIEVEMENTS, COMPETENCIES, LESSONS, MASTERY_THRESHOLD, NODES, RANKS, TERRITORIES
+from .content import ACHIEVEMENTS, COMPETENCIES, LESSONS, MASTERY_THRESHOLD, NODES, RANK_1_COMPETENCIES, RANKS, TERRITORIES
 
 # BKT parameters (to be calibrated with real data, see ASSESSMENT.md §4).
 P_INIT, P_TRANSIT, P_SLIP, P_GUESS = 0.10, 0.20, 0.10, 0.15
@@ -57,6 +57,17 @@ def _mastery(c, user_id) -> dict[str, dict]:
     return {r["competency"]: r for r in rows}
 
 
+def is_mastered(m: dict | None) -> bool:
+    return bool(m) and m["p_known"] >= MASTERY_THRESHOLD and m["unassisted"] >= 1
+
+
+def rank_index(c, user_id) -> int:
+    """0 = Database Trainee. 1 = Junior SQL Developer: SQL City exam passed and every examined competency mastered."""
+    done, mastery = _completed(c, user_id), _mastery(c, user_id)
+    exam_passed = bool((done.get("sql-exam") or {}).get("completed_at"))
+    return 1 if exam_passed and all(is_mastered(mastery.get(k)) for k in RANK_1_COMPETENCIES) else 0
+
+
 def _completed(c, user_id) -> dict[str, dict]:
     rows = c.execute("SELECT * FROM node_progress WHERE user_id=%s", (user_id,)).fetchall()
     return {r["node_id"]: r for r in rows}
@@ -64,8 +75,7 @@ def _completed(c, user_id) -> dict[str, dict]:
 
 def node_state(node: dict, done: dict, mastery: dict) -> dict:
     missing_nodes = [n for n in node["requires_nodes"] if not (done.get(n) or {}).get("completed_at")]
-    missing_mastery = [m for m in node["requires_mastery"]
-                       if not (m in mastery and mastery[m]["p_known"] >= MASTERY_THRESHOLD and mastery[m]["unassisted"] >= 1)]
+    missing_mastery = [m for m in node["requires_mastery"] if not is_mastered(mastery.get(m))]
     reqs = [f"Completar «{NODES[n]['title']}»" for n in missing_nodes]
     reqs += [f"Dominio ≥ 90 % en {COMPETENCIES[m]} (ahora {round(100 * mastery.get(m, {}).get('p_known', 0.1))} %)" for m in missing_mastery]
     d = done.get(node["id"]) or {}
@@ -110,10 +120,11 @@ def profile(c, user) -> dict:
                          FROM mission_attempts WHERE user_id=%s""", (uid,)).fetchone()
     lessons_done = sum(1 for k, v in done.items() if k in LESSONS and v["completed_at"])
     nxt = next_step(done, mastery)
+    rank = rank_index(c, uid)
     city = [n for t in TERRITORIES if t["id"] == "sql-city" for n in t["nodes"]]
     return {
         "user": {"id": str(uid), "display_name": user["display_name"], "is_guest": user["is_guest"], "onboarded": user["onboarded"]},
-        "rank": {"index": 0, "title": RANKS[0][0], "next": RANKS[1][0], "next_requirement": RANKS[1][1]},
+        "rank": {"index": rank, "title": RANKS[rank][0], "next": RANKS[rank + 1][0], "next_requirement": RANKS[rank + 1][1]},
         "ranks": [{"title": r[0], "requirement": r[1]} for r in RANKS],
         "xp": int(xp), "level": lvl, "level_floor": lo, "level_ceil": hi,
         "competencies": [{"id": k, "name": v, "p": round(mastery.get(k, {}).get("p_known", 0.0) if k in mastery else 0.0, 3),
@@ -136,11 +147,14 @@ def next_step(done: dict, mastery: dict) -> dict:
             if s["state"] == "available":
                 return {"node_id": n["id"], "kind": n["kind"], "title": n["title"], "company": n.get("company"),
                         "why": "Siguiente paso de tu ruta en SQL City."}
-    weakest = min((m for m in ("SQL.SELECT", "SQL.WHERE", "SQL.ORDER")),
-                  key=lambda m: mastery.get(m, {}).get("p_known", 0.0))
+    # Everything is done: consolidate the weakest examined competency (the exam re-tests all of them with new tasks).
+    weakest = min(RANK_1_COMPETENCIES, key=lambda m: mastery.get(m, {}).get("p_known", 0.0))
     p = mastery.get(weakest, {}).get("p_known", 0.0)
-    if p < MASTERY_THRESHOLD:
-        return {"node_id": "sql-m1", "kind": "mission", "title": "Clientes VIP (nueva variante)", "company": "Global Retail",
-                "why": f"Para desbloquear lo siguiente necesitas 90 % en {COMPETENCIES[weakest]} (tienes {round(p * 100)} %). Cada repetición trae otro encargo."}
-    return {"node_id": None, "kind": "building", "title": "Filtros profesionales", "company": None,
-            "why": "Has dominado lo disponible. Las siguientes lecciones de SQL City llegan en la etapa 2."}
+    if not all(is_mastered(mastery.get(k)) for k in RANK_1_COMPETENCIES):
+        if weakest in ("SQL.SELECT", "SQL.WHERE", "SQL.ORDER"):
+            return {"node_id": "sql-m1", "kind": "mission", "title": "Clientes VIP (nueva variante)", "company": "Global Retail",
+                    "why": f"Para ascender necesitas 90 % en {COMPETENCIES[weakest]} (tienes {round(p * 100)} %). Cada repetición trae otro encargo."}
+        return {"node_id": "sql-exam", "kind": "exam", "title": "Examen de SQL City (nuevas tareas)", "company": None,
+                "why": f"Para ascender necesitas 90 % en {COMPETENCIES[weakest]} (tienes {round(p * 100)} %). Cada intento trae tareas nuevas."}
+    return {"node_id": None, "kind": "building", "title": "Modeling Studio", "company": None,
+            "why": "Has dominado SQL City. Los siguientes distritos llegan en próximas etapas del desarrollo."}

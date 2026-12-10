@@ -128,6 +128,10 @@ const realApi = {
   meeting: (attempt: string, choice: string) => req<A.Coach>('POST', `/v1/missions/attempts/${attempt}/meeting`, { choice }),
   hint: (attempt: string) => req<A.Hint>('POST', `/v1/missions/attempts/${attempt}/hint`),
   submit: (attempt: string, sql: string) => req<A.SubmitResult>('POST', `/v1/missions/attempts/${attempt}/submit`, { sql }),
+  startExam: (id: string) => req<A.ExamStart>('POST', `/v1/exams/${id}/start`),
+  examAnswer: (attempt: string, task_id: string, sql: string) =>
+    req<A.ExamAnswerResult>('POST', `/v1/exams/attempts/${attempt}/answer`, { task_id, sql }),
+  finishExam: (attempt: string) => req<A.ExamResult>('POST', `/v1/exams/attempts/${attempt}/finish`),
 };
 
 /** In the demo build (EXPO_PUBLIC_DEMO=1) every call goes to real PostgreSQL running in the browser instead of the API. */

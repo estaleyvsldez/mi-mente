@@ -16,6 +16,7 @@ import { ResultPanel } from '../../features/lab/LabWorkspace';
 import { SqlEditor } from '../../features/lab/SqlEditor';
 import { ConceptVisual } from '../../features/lesson/Visuals';
 import { QueryBuilder } from '../../features/lesson/QueryBuilder';
+import { ExperimentStep, GroupStep, LinkStep } from '../../features/lesson/CitySteps';
 import { useSession } from '../../state/session';
 import { C, S, T } from '../../theme';
 
@@ -75,7 +76,7 @@ export default function LessonScreen() {
   }
 
   const step = lesson.steps[i];
-  const interactive = ['tap_column', 'tap_row', 'choice', 'builder', 'sql'].includes(step.type);
+  const interactive = ['tap_column', 'tap_row', 'choice', 'builder', 'sql', 'experiment', 'group', 'link'].includes(step.type);
   const canNext = !interactive || solved[step.id];
   const onChecked = (r: CheckResult) => {
     setFb(r);
@@ -84,6 +85,7 @@ export default function LessonScreen() {
       setSolved((s) => ({ ...s, [step.id]: true }));
     } else haptic.warn();
   };
+  const markSolved = () => setSolved((s) => ({ ...s, [step.id]: true }));
   const next = () => {
     setFb(null);
     setI((v) => Math.min(v + 1, lesson.steps.length - 1));
@@ -110,8 +112,8 @@ export default function LessonScreen() {
           {reward.achievements.map((a, k) => (
             <AchievementToast key={a.code} title={a.title} delay={600 + k * 300} />
           ))}
-          <NovaSays expression="happy" text="Laura Méndez, de Global Retail, tiene un encargo para ti. ¿Lo aceptas?" />
-          <GlowButton label="Ir a la misión" onPress={() => router.replace('/mission/sql-m1')} testID="to-mission" />
+          <NovaSays expression="happy" text={AFTER[lesson.id]?.say ?? '¡Buen trabajo!'} />
+          {AFTER[lesson.id] && <GlowButton label={AFTER[lesson.id].label} onPress={() => router.replace(AFTER[lesson.id].href)} testID="to-mission" />}
           <GlowButton label="Volver al HQ" variant="secondary" onPress={() => router.dismissTo('/hq')} />
         </View>
       </Shell>
@@ -123,7 +125,7 @@ export default function LessonScreen() {
     <Shell onClose={() => router.back()} progress={(i + (canNext ? 1 : 0.4)) / lesson.steps.length} label={`${i + 1} / ${lesson.steps.length}`}>
       <Animated.View key={step.id} entering={FadeInRight.duration(280)} style={{ gap: S.lg }}>
         <NovaSays text={step.text} expression={fb ? expression : step.expression} testID="nova-text" />
-        <StepBody lessonId={lesson.id} step={step} lab={lab} onChecked={onChecked} solved={!!solved[step.id]} />
+        <StepBody lessonId={lesson.id} step={step} lab={lab} onChecked={onChecked} onSolved={markSolved} solved={!!solved[step.id]} />
         {fb && (
           <Animated.View entering={FadeInDown.duration(220)}>
             <Glass accent={fb.correct ? C.success : C.warning} style={{ flexDirection: 'row', gap: S.md, alignItems: 'flex-start' }} testID={fb.correct ? 'fb-ok' : 'fb-bad'}>
@@ -181,7 +183,31 @@ function useRows(lab: string, sql: string | undefined) {
   return { rs, err };
 }
 
-function StepBody({ lessonId, step, lab, onChecked, solved }: { lessonId: string; step: Step; lab: string; onChecked: (r: CheckResult) => void; solved: boolean }) {
+// Where each lesson leads (the map unlocks the same order).
+const AFTER: Record<string, { say: string; label: string; href: '/mission/sql-m1' | '/lesson/sql-l3' | '/lesson/sql-l4' | '/lesson/sql-l5' | '/exam/sql-exam' }> = {
+  'sql-l1': { say: 'Laura Méndez, de Global Retail, tiene un encargo para ti. ¿Lo aceptas?', label: 'Ir a la misión', href: '/mission/sql-m1' },
+  'sql-l2': { say: 'Ya filtras como un profesional. Ahora toca resumir datos.', label: 'Siguiente lección', href: '/lesson/sql-l3' },
+  'sql-l3': { say: 'Ya cuentas y agrupas. Ahora, unir tablas.', label: 'Siguiente lección', href: '/lesson/sql-l4' },
+  'sql-l4': { say: 'Ya conectas tablas. Última lección: cambiar datos con seguridad.', label: 'Siguiente lección', href: '/lesson/sql-l5' },
+  'sql-l5': { say: 'Has terminado las lecciones de SQL City. Cuando quieras, preséntate al examen.', label: 'Ir al examen', href: '/exam/sql-exam' },
+};
+const RETAIL_IDS = ['clientes', 'pedidos', 'productos', 'id', 'nombre', 'ciudad', 'telefono', 'gasto_total', 'cliente_id', 'producto_id', 'fecha', 'cantidad', 'precio', 'stock', 'categoria', 'email', 'fecha_alta'];
+
+function StepBody({
+  lessonId,
+  step,
+  lab,
+  onChecked,
+  onSolved,
+  solved,
+}: {
+  lessonId: string;
+  step: Step;
+  lab: string;
+  onChecked: (r: CheckResult) => void;
+  onSolved: () => void;
+  solved: boolean;
+}) {
   const [pick, setPick] = useState<string | null>(null);
   const [bad, setBad] = useState<string | null>(null);
   const [sql, setSql] = useState(step.type === 'sql' ? step.starter : '');
@@ -195,8 +221,10 @@ function StepBody({ lessonId, step, lab, onChecked, solved }: { lessonId: string
       const r = await api.check(lessonId, step.id, answer);
       setBad(r.correct ? null : key);
       onChecked(r);
+      return r.correct;
     } catch (e) {
       onChecked({ correct: false, expression: 'concerned', text: errorText(e) });
+      return false;
     }
   };
 
@@ -252,7 +280,7 @@ function StepBody({ lessonId, step, lab, onChecked, solved }: { lessonId: string
     case 'sql':
       return (
         <View style={{ gap: S.md }}>
-          <SqlEditor value={sql} onChange={setSql} identifiers={['nombre', 'ciudad', 'clientes']} testID="lesson-sql" />
+          <SqlEditor value={sql} onChange={setSql} identifiers={RETAIL_IDS} testID="lesson-sql" />
           <View style={{ flexDirection: 'row', gap: S.sm }}>
             <GlowButton
               label="Probar"
@@ -287,6 +315,12 @@ function StepBody({ lessonId, step, lab, onChecked, solved }: { lessonId: string
           {run && <ResultPanel res={run} />}
         </View>
       );
+    case 'experiment':
+      return <ExperimentStep step={step} lab={lab} onDone={onSolved} />;
+    case 'group':
+      return <GroupStep step={step} lab={lab} onDone={onSolved} />;
+    case 'link':
+      return <LinkStep step={step} solved={solved} onPick={(a) => check(a, a)} />;
     case 'summary':
       return (
         <Glass style={{ gap: S.md }}>

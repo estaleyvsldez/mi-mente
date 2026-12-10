@@ -2,7 +2,7 @@
 
 > Borrador. La fuente de verdad será el esquema OpenAPI generado por FastAPI a partir de la Fase 1.
 
-## Implementado en el MVP 2.0, etapa 1 (`services/api`)
+## Implementado en el MVP 2.0, etapas 1 y 2 (`services/api`)
 Esquema OpenAPI vivo en `GET /openapi.json` y `/docs` al arrancar la API. Todas las rutas salvo `/health` y `/v1/auth/*` requieren `Authorization: Bearer <access_token>`.
 
 | Método y ruta | Descripción |
@@ -14,6 +14,9 @@ Esquema OpenAPI vivo en `GET /openapi.json` y `/docs` al arrancar la API. Todas 
 | `POST /v1/labs` · `GET /v1/labs/{id}/schema` · `POST /v1/labs/{id}/execute` · `POST /v1/labs/{id}/reset` · `DELETE /v1/labs/{id}` | Laboratorio PostgreSQL propio (máx. 3 abiertos; caduca a los 30 min sin uso) |
 | `GET /v1/lessons/{id}` · `POST /v1/lessons/{id}/check` · `POST /v1/lessons/{id}/complete` | Lección y comprobación de cada paso en el servidor |
 | `POST /v1/missions/{id}/start` · `POST /v1/missions/attempts/{id}/meeting` · `.../hint` · `.../submit` | Misión: variante, reunión, pistas con coste y entrega corregida con datos ocultos |
+| `POST /v1/exams/{id}/start` | Examen: sortea las tareas del intento y abre su laboratorio. 403 `locked` si faltan las lecciones |
+| `POST /v1/exams/attempts/{id}/answer` `{task_id, sql}` | Corrige una tarea (resultado o estado) sin pistas: `{task_id, correct, checks}`. 30/min; 409 `time_over` pasado el tiempo + 15 s; 409 `attempt_finished` |
+| `POST /v1/exams/attempts/{id}/finish` | Cierra el examen: nota, XP, dominio de las competencias del rango, ascenso y logros |
 
 El contrato de abajo sigue siendo el diseño objetivo de la plataforma completa.
 

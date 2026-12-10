@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from . import content, grading, labs, progress
+from . import city, content, grading, labs, progress
 from .config import settings
 from .db import close_pool, init_pool, migrate, tx
 from .security import current_user, hash_password, issue_tokens, rotate_refresh, verify_password
@@ -337,7 +337,7 @@ def check_lesson(lesson_id: str, body: LessonCheck, user=Depends(current_user)):
     rate_limit(f"check:{user['id']}", 30)
     step = next(s for s in content.LESSONS[lesson_id]["steps"] if s["id"] == body.step_id)
     out: dict
-    if step["type"] in ("tap_column", "tap_row", "choice"):
+    if step["type"] in ("tap_column", "tap_row", "choice", "link"):
         ans = str(body.answer)
         ok = ans == key["answer"]
         fb = key.get("right", "¡Exacto!") if ok else key.get("feedback", {}).get(ans, key.get("wrong", "No es esa. Vuelve a mirar con calma."))
@@ -358,9 +358,9 @@ def check_lesson(lesson_id: str, body: LessonCheck, user=Depends(current_user)):
     elif step["type"] == "sql":
         if not isinstance(body.answer, str) or len(body.answer) > settings.lab_max_sql:
             raise HTTPException(422, "invalid_answer")
-        g = grading.grade_query(key["dataset"], body.answer, key["reference"], key["order_col"])
+        g = grading.grade(key["dataset"], body.answer, key)
         ok = g["passed"]
-        coach = g["coach"] or {"expression": "happy", "text": "¡Correcto! Lo he comprobado en PostgreSQL y en dos bases de datos ocultas con otros clientes."}
+        coach = g["coach"] or {"expression": "happy", "text": "¡Correcto! Lo he comprobado en PostgreSQL y en dos bases de datos ocultas con otros datos."}
         out = {"correct": ok, "expression": coach["expression"], "text": coach["text"], "checks": [{k: c[k] for k in ("dataset", "ok")} for c in g["checks"]]}
     else:
         raise HTTPException(400, "not_checkable")
@@ -395,6 +395,9 @@ def complete_lesson(lesson_id: str, user=Depends(current_user)):
         xp = 120 if first else 20
         progress.add_xp(c, user["id"], xp, f"lesson:{lesson_id}")
         new = ["first_lesson"] if progress.unlock(c, user["id"], "first_lesson") else []
+        done = {r["node_id"] for r in c.execute("SELECT node_id FROM node_progress WHERE user_id=%s AND completed_at IS NOT NULL", (user["id"],))}
+        if all(l in done for l in content.LESSONS) and progress.unlock(c, user["id"], "city_lessons"):
+            new.append("city_lessons")
     return {"xp": xp, "achievements": [{"code": a, "title": content.ACHIEVEMENTS[a][0]} for a in new]}
 
 
@@ -517,3 +520,126 @@ def submit(attempt_id: str, body: SqlIn, user=Depends(current_user)):
             "threshold": content.MASTERY_THRESHOLD, "hints_used": hints, "lab_id": str(lab_id) if lab_id else None,
             "achievements": [{"code": x, "title": content.ACHIEVEMENTS[x][0], "description": content.ACHIEVEMENTS[x][1]} for x in new],
             "coach": {"expression": "celebrate", "text": f"¡Misión cumplida! Laura ya tiene su lista. Lo comprobé en tu base de datos y en dos ocultas: nota {grade}."}}
+
+
+# ---------------------------------------------------------------------- exams ---
+class ExamAnswer(BaseModel):
+    task_id: str = Field(max_length=10)
+    sql: str = Field(min_length=1, max_length=10_000)
+
+
+EXAM_GRACE_S = 15  # network latency allowance after the time limit
+
+
+def _exam_attempt(c, attempt_id: str, user) -> dict:
+    try:
+        uuid.UUID(attempt_id)
+    except ValueError:
+        raise HTTPException(404, "attempt_not_found")
+    a = c.execute("SELECT * FROM exam_attempts WHERE id=%s AND user_id=%s", (attempt_id, user["id"])).fetchone()
+    if a is None:
+        raise HTTPException(404, "attempt_not_found")
+    return a
+
+
+@app.post("/v1/exams/{exam_id}/start")
+def start_exam(exam_id: str, user=Depends(current_user)):
+    e = content.EXAM
+    if exam_id != e["id"]:
+        raise HTTPException(404, "exam_not_found")
+    with tx() as c:
+        st = progress.node_state(content.NODES[exam_id], progress._completed(c, user["id"]), progress._mastery(c, user["id"]))
+    if st["state"] == "locked":
+        raise HTTPException(403, {"code": "locked", "requirements": st["requirements"]})
+    variant = city.exam_variant(random.Random())
+    lab = _open_lab(user["id"], e["dataset"])
+    aid = uuid.uuid4()
+    with tx() as c:
+        c.execute("INSERT INTO exam_attempts(id,user_id,exam_id,variant,lab_session_id) VALUES (%s,%s,%s,%s,%s)",
+                  (aid, user["id"], exam_id, Jsonb(variant), lab["id"]))
+    return {"attempt_id": str(aid), "lab": lab,
+            "exam": {"id": e["id"], "title": e["title"], "time_limit_s": e["time_limit_s"], "pass_mark": e["pass_mark"],
+                     "total": len(e["tasks"])},
+            "tasks": [city.exam_task(t, variant[t["id"]]) for t in e["tasks"]]}
+
+
+@app.post("/v1/exams/attempts/{attempt_id}/answer")
+def exam_answer(attempt_id: str, body: ExamAnswer, user=Depends(current_user)):
+    """Grade one task. In an exam NOVA does not coach: the player only learns whether the answer holds on all datasets."""
+    rate_limit(f"exam:{user['id']}", 30)
+    e = content.EXAM
+    task = next((t for t in e["tasks"] if t["id"] == body.task_id), None)
+    if task is None:
+        raise HTTPException(404, "task_not_found")
+    with tx() as c:
+        a = _exam_attempt(c, attempt_id, user)
+    if a["finished_at"]:
+        raise HTTPException(409, "attempt_finished")
+    if (datetime.now(timezone.utc) - a["started_at"]).total_seconds() > e["time_limit_s"] + EXAM_GRACE_S:
+        raise HTTPException(409, "time_over")
+    g = grading.grade(e["dataset"], body.sql, city.exam_key(task, a["variant"][task["id"]]))
+    with tx() as c:
+        c.execute("UPDATE exam_attempts SET answers = answers || %s WHERE id=%s",
+                  (Jsonb({task["id"]: {"correct": g["passed"], "sql": body.sql}}), a["id"]))
+    return {"task_id": task["id"], "correct": g["passed"], "checks": [{k: x[k] for k in ("dataset", "ok")} for x in g["checks"]]}
+
+
+@app.post("/v1/exams/attempts/{attempt_id}/finish")
+def finish_exam(attempt_id: str, user=Depends(current_user)):
+    e = content.EXAM
+    with tx() as c:
+        a = _exam_attempt(c, attempt_id, user)
+        if a["finished_at"]:
+            raise HTTPException(409, "attempt_finished")
+        answers = a["answers"] or {}
+        results = [{"id": t["id"], "title": t["title"], "correct": bool((answers.get(t["id"]) or {}).get("correct")),
+                    "answered": t["id"] in answers} for t in e["tasks"]]
+        right = sum(r["correct"] for r in results)
+        passed = right >= e["pass_mark"]
+        score = round(100 * right / len(results))
+        elapsed = (datetime.now(timezone.utc) - a["started_at"]).total_seconds()
+        rank_before = progress.rank_index(c, user["id"])
+        # Exam answers are unassisted evidence: a wrong or missing answer counts against the competency too.
+        for t, r in zip(e["tasks"], results):
+            progress.add_evidence(c, user["id"], t["competencies"], r["correct"], 1.0)
+        c.execute("UPDATE exam_attempts SET finished_at=now(), passed=%s, score=%s WHERE id=%s", (passed, score, a["id"]))
+        xp = 0
+        new = []
+        if passed:
+            prev = c.execute("SELECT completed_at FROM node_progress WHERE user_id=%s AND node_id=%s", (user["id"], e["id"])).fetchone()
+            first = prev is None or prev["completed_at"] is None
+            grade = "A+" if right == len(results) else "A" if right >= len(results) - 1 else "B"
+            c.execute("""INSERT INTO node_progress(user_id,node_id,completed_at,best_grade,best_score,plays) VALUES (%s,%s,now(),%s,%s,1)
+                         ON CONFLICT (user_id,node_id) DO UPDATE SET plays=node_progress.plays+1,
+                           completed_at=COALESCE(node_progress.completed_at, now()),
+                           best_grade=CASE WHEN COALESCE(node_progress.best_score,0) < EXCLUDED.best_score THEN EXCLUDED.best_grade ELSE node_progress.best_grade END,
+                           best_score=GREATEST(COALESCE(node_progress.best_score,0), EXCLUDED.best_score)""",
+                      (user["id"], e["id"], grade, score))
+            xp = (300 if first else 60) + score
+            progress.add_xp(c, user["id"], xp, f"exam:{e['id']}")
+            new += [x for x, cond in (("city_exam", True), ("perfect_exam", right == len(results))) if cond and progress.unlock(c, user["id"], x)]
+        else:
+            c.execute("""INSERT INTO node_progress(user_id,node_id,plays) VALUES (%s,%s,1)
+                         ON CONFLICT (user_id,node_id) DO UPDATE SET plays=node_progress.plays+1""", (user["id"], e["id"]))
+        rank_after = progress.rank_index(c, user["id"])
+        if rank_after > rank_before and progress.unlock(c, user["id"], "rank_junior"):
+            new.append("rank_junior")
+        mastery = {r["competency"]: round(r["p_known"], 3) for r in
+                   c.execute("SELECT competency, p_known FROM competency_state WHERE user_id=%s AND competency = ANY(%s)",
+                             (user["id"], content.RANK_1_COMPETENCIES))}
+    weak = [content.COMPETENCIES[k] for k in content.RANK_1_COMPETENCIES if mastery.get(k, 0) < content.MASTERY_THRESHOLD]
+    if not passed:
+        text = f"Has acertado {right} de {len(results)}; para aprobar hacen falta {e['pass_mark']}. Repasa las tareas falladas y vuelve: cada intento trae tareas nuevas."
+        expr = "concerned"
+    elif rank_after > rank_before:
+        text = "¡Enhorabuena! Has aprobado y demostrado dominio en todo SQL City: asciendes a Junior SQL Developer."
+        expr = "celebrate"
+    else:
+        text = (f"¡Aprobado con {right} de {len(results)}! Para ascender te falta llegar al 90 % de dominio en: {', '.join(weak)}. "
+                "Repite el examen o las lecciones de esos temas para demostrarlo.")
+        expr = "happy"
+    return {"passed": passed, "correct": right, "total": len(results), "pass_mark": e["pass_mark"], "score": score, "xp": xp,
+            "elapsed_s": round(elapsed), "tasks": results, "mastery": mastery, "threshold": content.MASTERY_THRESHOLD,
+            "rank_up": rank_after > rank_before, "rank": content.RANKS[rank_after][0],
+            "achievements": [{"code": x, "title": content.ACHIEVEMENTS[x][0], "description": content.ACHIEVEMENTS[x][1]} for x in new],
+            "coach": {"expression": expr, "text": text}}

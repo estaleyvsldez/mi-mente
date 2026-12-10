@@ -6,7 +6,7 @@ Run from services/api:  .venv/bin/python scripts/export_demo.py
 import json, pathlib, sys
 from decimal import Decimal
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
-from app import content as c  # noqa: E402
+from app import content as c, city  # noqa: E402
 
 OUT = pathlib.Path(__file__).resolve().parents[3] / "apps/mobile/src/api/demo"
 
@@ -42,9 +42,16 @@ data = {
     "meeting_feedback": c.MEETING_FEEDBACK,
     "hints": [h(V) for h in c.MISSION_HINTS],
     "achievements": c.ACHIEVEMENTS,
+    "rank_competencies": c.RANK_1_COMPETENCIES,
+    "exam": city.EXAM,
 }
 # The brief embeds the threshold in text; re-render it with a placeholder.
 data["brief_template"] = json.loads(json.dumps(data["brief_template"], ensure_ascii=False).replace(" 0 €", " {umbral} €").replace("más de 0 €", "más de {umbral} €"))
+# The demo draws exam variants the same way as city.exam_variant; make sure the templates use only those placeholders.
+import random  # noqa: E402
+for t in city.EXAM["tasks"]:
+    v = city.exam_variant(random.Random(1))[t["id"]]
+    city.exam_key(t, v), city.exam_task(t, v)
 assert c.mission_reference({"ciudad": "X", "umbral": 300}) == data["reference_template"].format(ciudad="X", umbral=300)
 OUT.mkdir(parents=True, exist_ok=True)
 (OUT / "content.json").write_text(json.dumps(data, ensure_ascii=False, indent=1, default=str))

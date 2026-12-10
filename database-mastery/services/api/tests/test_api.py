@@ -182,7 +182,7 @@ def test_mission_locked_then_full_flow(client, auth):
         v2 = c.execute("SELECT variant FROM mission_attempts WHERE id=%s", (s2["attempt_id"],)).fetchone()[0]
     assert v2 != variant
     me = client.get("/v1/me", headers=auth).json()
-    assert me["xp"] > 120 and me["stats"]["missions_passed"] == 1 and me["next"]["node_id"] == "sql-m1"
+    assert me["xp"] > 120 and me["stats"]["missions_passed"] == 1 and me["next"]["node_id"] == "sql-l2"
 
 
 def test_reaper_and_account_deletion(client):

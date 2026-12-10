@@ -240,7 +240,7 @@ database-mastery/
 | Etapa | Contenido | Criterio de salida |
 |---|---|---|
 | **1 (✅ entregada)** | Splash animado, login/registro/invitado, HQ, Nova con expresiones, tutorial de navegación, mapa con SQL City, Lección 1 interactiva, Misión 1 con laboratorio PostgreSQL real y corrección en servidor, progreso y XP | El jugador completa la primera misión de extremo a extremo; tests de API en verde; typecheck limpio |
-| 2 | Lecciones 2–5 de SQL City (WHERE, ORDER BY, agregación, JOIN con `RelationLinker`), examen de SQL City, logros, estadísticas | Rango Junior SQL Developer alcanzable |
+| **2 (✅ entregada)** | Lecciones 2–5 de SQL City (lógica y NULL, agregación, FK y JOIN con constructor de relaciones, DML y transacciones), examen de SQL City, logros, estadísticas | Rango Junior SQL Developer alcanzable — verificado de extremo a extremo |
 | 3 | Redis, rate limiting distribuido, cola de limpieza de labs, sincronización offline, pruebas E2E en iPhone (Maestro) | TestFlight interno |
 | 4 | Centro de operaciones e incidentes, Global Retail completa, FinTech Systems | Primer incidente real |
 | 5 | Modeling Studio, PostgreSQL HQ con Tier 2 (terminal) | Rango Database Developer |
@@ -262,5 +262,10 @@ database-mastery/
 | G-12 | HQ en la ruta `/hq` (no `/`) | `/` es la pantalla de bienvenida; dos rutas `index` colisionarían |
 | G-13 | El laboratorio de una lección se destruye al salir de ella | Ahorra recursos del clúster; el *reaper* cubre los cierres inesperados |
 | G-14 | Demo web sin servidor: misma app con `EXPO_PUBLIC_DEMO=1`, PGlite desde la CDN de jsDelivr en un Web Worker con vigilante de 6 s, y respaldo SQLite (sql.js) | Permite ver y jugar el MVP con un enlace. No se publican binarios de terceros con la página. El visor de Claude bloquea descargar archivos de otros dominios, de ahí el respaldo; la app nombra siempre el motor real |
+| G-16 | En SQL City las lecciones se encadenan sin exigir 90 % entre una y otra; el 90 % se exige para **ascender** (examen + dominio en las 10 competencias examinadas) | Bloquear cada lección por dominio obligaba a repetir la misión 1 muchas veces antes de ver nada nuevo; el examen vuelve a medir todo sin ayuda y con tareas nuevas |
+| G-17 | Nuevos tipos de paso `experiment`, `group` y `link` | Cada concepto con una experiencia: comparar consultas reales, ver cómo se forman los grupos y conectar tablas con el dedo |
+| G-18 | Corrección por estado (dos copias nuevas por base, misma consulta de comprobación) para INSERT/UPDATE/DELETE, más requisitos de procedimiento por expresión regular | Los cambios de datos no devuelven filas; comparar el estado final en 3 bases evita respuestas escritas a mano. Exigir BEGIN … COMMIT evalúa el procedimiento, no solo el resultado |
+| G-19 | En el examen NOVA no da pistas: solo «correcta/incorrecta en las 3 bases» | Debe medir lo que el jugador sabe sin ayuda; las respuestas del examen cuentan como evidencia de peso 1, también las falladas o no entregadas |
+| G-20 | El rango 1 no exige SQL.TABLE ni SQL.PK | Solo se practican en la lección 1; el examen no los mide y no hay evidencia sin ayuda para ellos |
 | G-15 | La demo compila un único *bundle* (`asyncRoutes: false`) y fija la ruta a `/` al arrancar | La página se sirve desde una subruta desconocida; Expo Router debe ver `/` para abrir la bienvenida |
 

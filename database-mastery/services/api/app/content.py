@@ -8,7 +8,7 @@ from __future__ import annotations
 import random
 from decimal import Decimal
 
-DATASET_VERSION = "v1"
+DATASET_VERSION = "v2"  # v2: clientes.telefono (with NULLs) for the NULL lesson
 HIDDEN_SEEDS = (2, 3)
 VISIBLE_SEED = 1
 
@@ -47,7 +47,10 @@ def retail_rows(seed: int) -> dict[str, list[tuple]]:
         gasto = Decimal(r.randint(lo * 100, hi * 100)) / 100
         alta = f"2025-{r.randint(1, 12):02d}-{r.randint(1, 28):02d}"
         email = f"{_slug(nombre)}{i}@correo.test"
-        clientes.append((i, nombre, ciudad, email, gasto, alta))
+        # Phone from its own generator so adding it did not change any other value; about one in four is unknown (NULL).
+        pr = random.Random(seed * 104729 + i)
+        telefono = None if pr.random() < 0.27 else f"6{pr.randint(10_000_000, 99_999_999)}"
+        clientes.append((i, nombre, ciudad, email, gasto, alta, telefono))
     productos = [(i + 1, p[0], p[1], Decimal(str(p[2])), r.randint(0, 120)) for i, p in enumerate(PRODUCTOS)]
     pedidos = []
     for i in range(1, 160 + r.randint(0, 40)):
@@ -62,7 +65,8 @@ CREATE TABLE clientes (
   ciudad      text NOT NULL,
   email       text NOT NULL UNIQUE,
   gasto_total numeric(10,2) NOT NULL CHECK (gasto_total >= 0),
-  fecha_alta  date NOT NULL
+  fecha_alta  date NOT NULL,
+  telefono    text
 );
 CREATE TABLE productos (
   id        integer PRIMARY KEY,
@@ -89,7 +93,18 @@ COMPETENCIES = {
     "SQL.SELECT": "SELECT: elegir columnas",
     "SQL.WHERE": "WHERE: filtrar filas",
     "SQL.ORDER": "ORDER BY: ordenar resultados",
+    "SQL.LOGIC": "AND, OR y paréntesis",
+    "SQL.NULL": "NULL: datos desconocidos",
+    "SQL.AGG": "Funciones de agregado",
+    "SQL.GROUP": "GROUP BY y HAVING",
+    "SQL.FK": "Claves foráneas",
+    "SQL.JOIN": "JOIN: unir tablas",
+    "SQL.DML": "INSERT, UPDATE y DELETE",
+    "SQL.TX": "Transacciones",
 }
+# Promotion to Junior SQL Developer: the exam passed AND every one of these at the mastery threshold with unassisted evidence.
+# SQL.TABLE and SQL.PK are concepts checked in lesson 1 only; everything else is examined.
+RANK_1_COMPETENCIES = [k for k in COMPETENCIES if k not in ("SQL.TABLE", "SQL.PK")]
 MASTERY_THRESHOLD = 0.90
 
 # ------------------------------------------------------------------ ranks ---
@@ -114,14 +129,16 @@ TERRITORIES = [
          "competencies": ["SQL.TABLE", "SQL.PK", "SQL.SELECT", "SQL.WHERE"], "minutes": 6},
         {"id": "sql-m1", "kind": "mission", "title": "Clientes VIP", "company": "Global Retail", "implemented": True,
          "requires_nodes": ["sql-l1"], "requires_mastery": [], "competencies": ["SQL.SELECT", "SQL.WHERE", "SQL.ORDER"], "minutes": 8},
-        {"id": "sql-l2", "kind": "lesson", "title": "Filtros profesionales: AND, OR y NULL", "implemented": False,
-         "requires_nodes": ["sql-m1"], "requires_mastery": ["SQL.SELECT", "SQL.WHERE"], "competencies": ["SQL.WHERE"], "minutes": 8},
-        {"id": "sql-l3", "kind": "lesson", "title": "Contar y agrupar", "implemented": False,
-         "requires_nodes": ["sql-l2"], "requires_mastery": ["SQL.WHERE", "SQL.ORDER"], "competencies": [], "minutes": 8},
-        {"id": "sql-l4", "kind": "lesson", "title": "Conectar tablas con JOIN", "implemented": False,
-         "requires_nodes": ["sql-l3"], "requires_mastery": [], "competencies": [], "minutes": 10},
-        {"id": "sql-exam", "kind": "exam", "title": "Examen de SQL City", "implemented": False,
-         "requires_nodes": ["sql-l4"], "requires_mastery": [], "competencies": [], "minutes": 15},
+        {"id": "sql-l2", "kind": "lesson", "title": "Filtros profesionales: AND, OR y NULL", "implemented": True,
+         "requires_nodes": ["sql-m1"], "requires_mastery": [], "competencies": ["SQL.LOGIC", "SQL.NULL", "SQL.WHERE"], "minutes": 8},
+        {"id": "sql-l3", "kind": "lesson", "title": "Contar y agrupar", "implemented": True,
+         "requires_nodes": ["sql-l2"], "requires_mastery": [], "competencies": ["SQL.AGG", "SQL.GROUP"], "minutes": 8},
+        {"id": "sql-l4", "kind": "lesson", "title": "Conectar tablas con JOIN", "implemented": True,
+         "requires_nodes": ["sql-l3"], "requires_mastery": [], "competencies": ["SQL.FK", "SQL.JOIN"], "minutes": 10},
+        {"id": "sql-l5", "kind": "lesson", "title": "Modificar datos sin romper nada", "implemented": True,
+         "requires_nodes": ["sql-l4"], "requires_mastery": [], "competencies": ["SQL.DML", "SQL.TX"], "minutes": 9},
+        {"id": "sql-exam", "kind": "exam", "title": "Examen de SQL City", "implemented": True,
+         "requires_nodes": ["sql-l5"], "requires_mastery": [], "competencies": RANK_1_COMPETENCIES, "minutes": 15},
     ]},
     {"id": "modeling", "name": "Modeling Studio", "tagline": "Diseñar datos que no se rompen", "accent": "#A98BFF", "stage": 5, "nodes": []},
     {"id": "postgres-hq", "name": "PostgreSQL Headquarters", "tagline": "El motor por dentro: índices, planes, MVCC", "accent": "#4F8CFF", "stage": 5, "nodes": []},
@@ -172,7 +189,9 @@ LESSON_1 = {
          "next": "Global Retail te espera con tu primera misión."},
     ],
 }
-LESSONS = {"sql-l1": LESSON_1}
+from .city import CITY_KEYS, CITY_LESSONS, EXAM  # noqa: E402  (stage 2 content; needs nothing from this module)
+
+LESSONS = {"sql-l1": LESSON_1, **CITY_LESSONS}
 
 # Server-side answer keys (never serialised to clients).
 LESSON_KEYS = {
@@ -187,6 +206,7 @@ LESSON_KEYS = {
     ("sql-l1", "build"): {"competencies": ["SQL.SELECT", "SQL.WHERE"]},
     ("sql-l1", "write"): {"competencies": ["SQL.SELECT", "SQL.WHERE"],
                           "reference": "SELECT nombre FROM clientes WHERE ciudad = 'Bilbao'", "order_col": None, "dataset": "retail"},
+    **CITY_KEYS,
 }
 
 # -------------------------------------------------------------- mission 1 ---
@@ -246,4 +266,8 @@ ACHIEVEMENTS = {
     "no_hints": ("Sin red", "Completaste una misión sin pistas"),
     "debugger": ("Depurador", "Corregiste un error y lo resolviste"),
     "careful": ("Mirar antes de tocar", "Exploraste la estructura antes de resolver"),
+    "city_lessons": ("Ciudadano de SQL City", "Completaste las cinco lecciones de SQL City"),
+    "city_exam": ("Examen superado", "Aprobaste el examen de SQL City"),
+    "perfect_exam": ("Matrícula", "Acertaste todas las tareas del examen"),
+    "rank_junior": ("Junior SQL Developer", "Ascendiste a tu primer puesto profesional"),
 }

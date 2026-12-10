@@ -103,7 +103,7 @@ export default function HQ() {
               {p.next.node_id && (
                 <View style={{ marginTop: S.md, gap: S.sm }}>
                   <View style={{ flexDirection: 'row', gap: S.sm, alignItems: 'center' }}>
-                    <Chip label={p.next.kind === 'mission' ? 'MISIÓN' : 'LECCIÓN'} filled />
+                    <Chip label={p.next.kind === 'mission' ? 'MISIÓN' : p.next.kind === 'exam' ? 'EXAMEN' : 'LECCIÓN'} filled />
                     {p.next.company && <Chip label={p.next.company} color={C.violet} />}
                   </View>
                   <Text style={T.heading}>{p.next.title}</Text>
@@ -125,7 +125,7 @@ export default function HQ() {
               <Animated.View key={n.id} entering={FadeInDown.delay(200 + i * 70)}>
                 <Pressable onPress={() => openNode(router, n)} accessibilityRole="button" accessibilityLabel={`${n.title}, ${n.territory}`} testID={`card-${n.id}`}>
                   <Glass style={styles.card} accent={n.accent}>
-                    <Icon name={n.kind === 'mission' ? 'mission' : 'lesson'} color={n.accent} size={26} />
+                    <Icon name={n.kind === 'mission' ? 'mission' : n.kind === 'exam' ? 'exam' : 'lesson'} color={n.accent} size={26} />
                     <Text style={[T.heading, { marginTop: S.sm }]} numberOfLines={2}>
                       {n.title}
                     </Text>

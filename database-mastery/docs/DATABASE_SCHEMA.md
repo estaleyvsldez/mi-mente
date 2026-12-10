@@ -1,6 +1,6 @@
 # DATABASE_SCHEMA — Modelo de datos de la plataforma
 
-Modelo **lógico** de la base de datos PostgreSQL de la plataforma (no confundir con las bases de datos de los laboratorios). Los fragmentos SQL son diseño, no migraciones definitivas.
+Modelo **lógico** de la base de datos PostgreSQL de la plataforma (no confundir con las bases de datos de los laboratorios). Los fragmentos SQL son diseño, no migraciones definitivas. El MVP 2.0 usa un subconjunto simplificado en `services/api/migrations/` (`001_init.sql`; `002_exams.sql` añade `exam_attempts`: variante sorteada, respuestas por tarea, tiempos, aprobado y nota). Los datos de laboratorio de Global Retail tienen desde la etapa 2 la columna `clientes.telefono` (con NULL) para enseñar datos desconocidos.
 
 ## 1. Convenciones
 

@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { haptic } from '../../components/ui';
 import { C, S, MONO } from '../../theme';
 
-const KEYS = ['SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'ORDER BY', 'DESC', 'ASC', '*', ',', '=', '>', '<', "'", '(', ')', ';', 'LIMIT', 'COUNT(*)', 'GROUP BY', 'JOIN', 'ON', 'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE', 'CREATE INDEX', 'EXPLAIN'];
+const KEYS = ['SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'ORDER BY', 'DESC', 'ASC', '*', ',', '=', '>', '<', "'", '(', ')', ';', 'LIMIT', 'IS NULL', 'IS NOT NULL', 'IN', 'BETWEEN', 'COUNT(*)', 'SUM(', 'AVG(', 'AS', 'GROUP BY', 'HAVING', 'JOIN', 'ON', 'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE', 'BEGIN;', 'COMMIT;', 'ROLLBACK;', 'CREATE INDEX', 'EXPLAIN'];
 const SYMBOLS = new Set([',', '=', '>', '<', "'", '(', ')', ';', '*']);
 
 type Props = {
@@ -32,7 +32,7 @@ export function SqlEditor({ value, onChange, identifiers = [], minHeight = 132, 
     const attach = tok === ',' || tok === ';' || tok === ')';
     const needSpace = !attach && before.length > 0 && !/[\s(]$/.test(before);
     const body = tok === "'" ? "''" : tok;
-    const trailing = SYMBOLS.has(tok) && tok !== ',' ? '' : ' ';
+    const trailing = (SYMBOLS.has(tok) && tok !== ',') || tok.endsWith('(') ? '' : ' ';
     const text = (needSpace ? ' ' : '') + body + trailing;
     const next = before + text + after;
     const caret = before.length + (tok === "'" ? text.length - 1 : text.length);
@@ -41,7 +41,7 @@ export function SqlEditor({ value, onChange, identifiers = [], minHeight = 132, 
     setSelection({ start: caret, end: caret });
   };
 
-  const keys = [...identifiers.slice(0, 16), ...KEYS];
+  const keys = [...identifiers.slice(0, 20), ...KEYS];
   return (
     <View style={styles.wrap}>
       <TextInput
@@ -68,7 +68,7 @@ export function SqlEditor({ value, onChange, identifiers = [], minHeight = 132, 
       />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" contentContainerStyle={styles.keys}>
         {keys.map((k, i) => {
-          const ident = i < Math.min(identifiers.length, 16);
+          const ident = i < Math.min(identifiers.length, 20);
           return (
             <Pressable
               key={`${k}-${i}`}

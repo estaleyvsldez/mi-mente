@@ -14,6 +14,11 @@ function sqlstate(msg) {
   if (/no such column/i.test(msg)) return '42703';
   if (/no such table/i.test(msg)) return '42P01';
   if (/syntax error|incomplete input|unrecognized token/i.test(msg)) return '42601';
+  if (/misuse of aggregate|must appear in the GROUP BY/i.test(msg)) return '42803';
+  if (/FOREIGN KEY constraint failed/i.test(msg)) return '23503';
+  if (/UNIQUE constraint failed/i.test(msg)) return '23505';
+  if (/NOT NULL constraint failed/i.test(msg)) return '23502';
+  if (/CHECK constraint failed/i.test(msg)) return '23514';
   if (/constraint failed/i.test(msg)) return '23000';
   return null;
 }
@@ -25,7 +30,7 @@ async function admin(script) {
   for (;;) {
     rest = rest.replace(/^\s+/, '');
     let m;
-    if ((m = /^DROP SCHEMA IF EXISTS "([^"]+)" CASCADE;/.exec(rest))) {
+    if ((m = /^DROP SCHEMA IF EXISTS "([^"]+)" CASCADE;?/.exec(rest))) {
       dbs.get(m[1])?.close();
       dbs.delete(m[1]);
     } else if ((m = /^CREATE SCHEMA "([^"]+)";/.exec(rest))) {

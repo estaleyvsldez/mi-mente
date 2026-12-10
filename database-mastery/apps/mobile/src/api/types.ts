@@ -45,7 +45,29 @@ export type Territory = {
 export type GameMap = { territories: Territory[]; threshold: number };
 
 export type Step =
-  | { id: string; type: 'say'; expression: Expression; text: string; visual?: 'store' | 'sheet' | 'select' }
+  | {
+      id: string;
+      type: 'say';
+      expression: Expression;
+      text: string;
+      visual?: 'store' | 'sheet' | 'select' | 'filters' | 'precedence' | 'null' | 'funnel' | 'having' | 'tables' | 'alias' | 'dml' | 'tx';
+    }
+  | {
+      id: string;
+      type: 'experiment';
+      expression: Expression;
+      text: string;
+      variants: { id: string; label: string; sql: string; explain: string }[];
+    }
+  | { id: string; type: 'group'; expression: Expression; text: string; sql: string; result_sql: string }
+  | {
+      id: string;
+      type: 'link';
+      expression: Expression;
+      text: string;
+      left: { table: string; columns: string[] };
+      right: { table: string; columns: string[] };
+    }
   | { id: string; type: 'table' | 'tap_column' | 'tap_row'; expression: Expression; text: string; sql: string }
   | { id: string; type: 'choice'; expression: Expression; text: string; options: { id: string; label: string }[] }
   | {
@@ -122,3 +144,27 @@ export type SubmitResult =
       achievements: AchievementRef[];
       coach: Coach;
     };
+
+export type ExamStart = {
+  attempt_id: string;
+  lab: LabInfo;
+  exam: { id: string; title: string; time_limit_s: number; pass_mark: number; total: number };
+  tasks: { id: string; title: string; text: string; competencies: string[] }[];
+};
+export type ExamAnswerResult = { task_id: string; correct: boolean; checks: { dataset: string; ok: boolean }[] };
+export type ExamResult = {
+  passed: boolean;
+  correct: number;
+  total: number;
+  pass_mark: number;
+  score: number;
+  xp: number;
+  elapsed_s: number;
+  tasks: { id: string; title: string; correct: boolean; answered: boolean }[];
+  mastery: Record<string, number>;
+  threshold: number;
+  rank_up: boolean;
+  rank: string;
+  achievements: AchievementRef[];
+  coach: Coach;
+};

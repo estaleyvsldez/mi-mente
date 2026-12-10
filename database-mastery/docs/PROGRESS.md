@@ -6,7 +6,8 @@
 | 0 — Prototipo jugable web | ✅ Entregado | `prototipo/index.html` |
 | 2.0 — Planificación del juego | ✅ Entregada | `docs/GAME_DESIGN_2.md` |
 | 2.0 — MVP etapa 1 (app + API + lab PostgreSQL) | ✅ Entregada y verificada | Ver abajo |
-| 2.0 — MVP etapas 2–5 | ⏳ No iniciadas | GAME_DESIGN_2 §13 |
+| 2.0 — MVP etapa 2 (SQL City completa + examen) | ✅ Entregada y verificada | Ver abajo |
+| 2.0 — MVP etapas 3–5 | ⏳ No iniciadas | GAME_DESIGN_2 §13 |
 | 0 — Spikes técnicos | ⏳ No iniciada | Requiere aprobación |
 | 1 — Cimientos de plataforma | ⏳ No iniciada | |
 | 2 — MVP SQL con PostgreSQL | ⏳ No iniciada | |
@@ -41,11 +42,26 @@
 - Lecciones 2–5, examen de SQL City, incidentes y el resto de empresas y distritos: etapas 2–5.
 - Sin modo offline todavía.
 
+### DATABASE MASTERY 2.0 — MVP etapa 2: SQL City completa y examen
+- **Lecciones 2–5** (`services/api/app/city.py`), cada una con explicación de NOVA, animación, experimentos que se ejecutan de verdad y ejercicios corregidos en el servidor con 2 bases ocultas:
+  - L2 *Filtros con lógica*: AND, OR, paréntesis, IN y NULL (`IS NULL`, por qué `= NULL` nunca es verdadero). Nueva columna `clientes.telefono` con huecos.
+  - L3 *Contar y resumir*: count, sum, avg, GROUP BY animado (las filas viajan a su grupo y luego se calcula de verdad), HAVING.
+  - L4 *Relacionar tablas*: clave foránea arrastrando una relación entre `pedidos` y `clientes`, el error real que da la clave foránea, JOIN y alias.
+  - L5 *Cambiar datos con seguridad*: INSERT, UPDATE, DELETE, el peligro de olvidar WHERE (experimento real en tu laboratorio) y transacciones BEGIN/COMMIT/ROLLBACK.
+- **Nuevos tipos de paso:** `experiment` (comparar variantes de una consulta y ver la diferencia real), `group`, `link` (constructor de relaciones).
+- **Corrección por estado** para INSERT/UPDATE/DELETE: la referencia y la respuesta se ejecutan en copias nuevas de cada base (visible y 2 ocultas) y se compara cómo queda la tabla. Requisitos de procedimiento (p. ej. exigir BEGIN … COMMIT) y pistas específicas según el error típico (AND/OR sin paréntesis, `= NULL`, count() en WHERE, UPDATE/DELETE sin WHERE). Nuevos diagnósticos por SQLSTATE: 42803, 23503, 23505, 23502, 23514.
+- **Examen de SQL City** (15 min, 6 tareas, aprobado con 5): cada intento sortea valores nuevos; sin pistas ni ayuda de NOVA; solo dice si la entrega se sostiene en las 3 bases. Tabla `exam_attempts` (migración `002_exams.sql`), límite de tiempo en el servidor con 15 s de margen.
+- **Ascenso a Junior SQL Developer:** exige aprobar el examen **y** dominio ≥ 90 % (con al menos una prueba sin ayuda) en las 10 competencias examinadas (G-16). Si apruebas sin dominio, NOVA dice exactamente en qué temas te falta.
+- **Logros nuevos:** lecciones de SQL City, examen aprobado, examen perfecto, primer ascenso.
+- **Verificación (2026-12-10):** API `pytest` → 19 pruebas en verde (8 nuevas: datos con NULL, referencias en todas las semillas, variantes del examen, corrección por estado y pistas, orden por fecha, relación, ruta completa con examen suspendido/aprobado/ascenso, límite de tiempo). App: `tsc` limpio, Jest 3/3. E2E en Chromium con viewport de iPhone de toda la ruta (lección 1 → misión → lecciones 2–5 con un error provocado en cada ejercicio clave → examen suspendido 4/6 → aprobado 6/6 sin dominio suficiente → aprobado de nuevo y ascenso), con PostgreSQL y con SQLite: 0 errores de consola.
+- **Pendiente:** el resto de distritos (Modeling Studio en la etapa 5), incidentes (etapa 4), probar en iPhone real.
+
 ### Demo web de DATABASE MASTERY 2.0 (`npm run demo:build`)
 La misma app Expo compilada para el navegador, sin servidor, para poder verla y jugarla con un enlace. Publicada como página privada de Claude.
 - **Motor:** PostgreSQL real (PGlite: PostgreSQL compilado a WebAssembly) en un Web Worker. Si la página no puede descargar los archivos de PGlite (el visor de Claude solo permite cargar *scripts* de la CDN, no descargar archivos), usa **SQLite real** (sql.js). La app dice en todo momento qué motor está usando; no hay resultados inventados.
 - **Mismo contenido y reglas que el servidor:** `services/api/scripts/export_demo.py` exporta datasets, lecciones, misión, pistas, rangos y logros a `src/api/demo/content.json`; `src/api/demo/local.ts` reproduce la corrección (2 bases ocultas), el dominio BKT y el XP.
 - **Límites (honestos):** la corrección ocurre en el dispositivo, así que un jugador técnico podría hacer trampa; el progreso se guarda solo en ese navegador; con SQLite cambian detalles de dialecto (p. ej. los números se muestran como `593.6` y no `593.60`, y SQLite acepta textos entre comillas dobles); un vigilante de 6 s reinicia el motor si una consulta no termina.
+- **Etapa 2 en la demo:** las lecciones 2–5 y el examen funcionan igual que en el servidor. Con SQLite, además, hay diferencias de dialecto que el jugador puede notar: SQLite **no** da error al poner en el SELECT una columna que no está en GROUP BY (PostgreSQL sí, y la lección lo explica con PostgreSQL), y `avg()` devuelve decimales largos. Arreglado en esta etapa: con SQLite, las bases temporales de corrección no se liberaban y la memoria se agotaba tras unas cuantas correcciones.
 - **Verificado:** partida completa (lección 1, error provocado con explicación de NOVA, misión con nota A+) en Chromium con viewport de iPhone, con PostgreSQL y con las restricciones de red del visor (SQLite), 0 errores de consola; arranque y lección comprobados dentro del visor de Claude. No probado en un iPhone real.
 
 

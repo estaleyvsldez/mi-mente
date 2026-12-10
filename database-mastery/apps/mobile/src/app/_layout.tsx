@@ -19,6 +19,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="lesson/[id]" options={{ animation: 'slide_from_bottom', gestureEnabled: false }} />
             <Stack.Screen name="mission/[id]" options={{ animation: 'slide_from_right', gestureEnabled: false }} />
+            <Stack.Screen name="exam/[id]" options={{ animation: 'slide_from_right', gestureEnabled: false }} />
           </Stack>
         </SessionProvider>
       </SafeAreaProvider>
