@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
-import { api, errorText } from '../../api/client';
+import { api, engineName, errorText } from '../../api/client';
 import type { Coach, ExecResult, TableInfo } from '../../api/types';
 import { DataTable } from '../../components/DataTable';
 import { Chip, Glass, GlowButton, haptic, NovaSays } from '../../components/ui';
@@ -120,7 +120,7 @@ export function LabWorkspace({ labId, initialSql = '', actions, onSqlChange, onA
 
       {tab === 'explorer' && (
         <Animated.View entering={FadeIn.duration(180)} style={{ gap: S.sm }}>
-          <Text style={T.small}>Base de datos aislada solo para ti · PostgreSQL. Toca un nombre para añadirlo al editor.</Text>
+          <Text style={T.small}>Base de datos aislada solo para ti · {engineName()}. Toca un nombre para añadirlo al editor.</Text>
           {tables.map((t) => (
             <Glass key={t.name} style={{ padding: S.md }}>
               <Pressable onPress={() => setOpen(open === t.name ? null : t.name)} style={styles.tableHead} accessibilityRole="button" testID={`table-${t.name}`}>
@@ -198,7 +198,7 @@ export function ResultPanel({ res }: { res: ExecResult }) {
   return (
     <Animated.View entering={FadeInDown.duration(220)} style={{ gap: S.sm }} testID="exec-ok">
       <View style={styles.meta}>
-        <Chip label={res.engine ?? 'PostgreSQL'} color={C.electric} filled />
+        <Chip label={res.engine ?? engineName()} color={C.electric} filled />
         <Text style={T.label}>
           {r ? `${r.rows.length} fila${r.rows.length === 1 ? '' : 's'}` : res.status ?? 'OK'} · {res.duration_ms} ms
           {res.statements && res.statements > 1 ? ` · ${res.statements} sentencias` : ''}

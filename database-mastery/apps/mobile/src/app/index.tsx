@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Backdrop, Particles } from '../components/Ambient';
 import { Logo } from '../components/Logo';
 import { Nova } from '../components/Nova';
+import { warmUp } from '../api/demo/local';
 import { useSession } from '../state/session';
 import { C, S, T } from '../theme';
 
@@ -22,6 +23,7 @@ export default function Splash() {
   const left = useRef(false);
 
   useEffect(() => {
+    warmUp();
     const t1 = setTimeout(() => setPhase(1), reduce ? 200 : 1500);
     const t2 = setTimeout(() => setPhase(2), reduce ? 600 : 3200);
     return () => {

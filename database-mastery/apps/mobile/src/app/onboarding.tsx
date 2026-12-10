@@ -5,7 +5,7 @@ import Animated, { FadeIn, FadeInRight, FadeOutLeft } from 'react-native-reanima
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
-import { api } from '../api/client';
+import { api, engineName } from '../api/client';
 import type { Expression } from '../api/types';
 import { Backdrop } from '../components/Ambient';
 import { GlowButton, NovaSays } from '../components/ui';
@@ -13,7 +13,9 @@ import { useSession } from '../state/session';
 import { C, S, T } from '../theme';
 
 /** First-run navigation tutorial: NOVA walks through the four areas of the HQ before the first lesson. */
-const SLIDES: { title: string; text: string; expression: Expression; art: 'hq' | 'map' | 'lab' | 'profile' }[] = [
+type Slide = { title: string; text: string; expression: Expression; art: 'hq' | 'map' | 'lab' | 'profile' };
+// A function, not a constant: the labs slide names the engine, which the demo only knows once it has started.
+const slides = (): Slide[] => [
   {
     title: 'HQ · tu centro de mando',
     text: 'Aquí verás siempre cuál es tu siguiente paso. Si no sabes qué hacer, vuelve al HQ y toca «Continuar».',
@@ -27,8 +29,8 @@ const SLIDES: { title: string; text: string; expression: Expression; art: 'hq' |
     art: 'map',
   },
   {
-    title: 'Labs · PostgreSQL de verdad',
-    text: 'Cada laboratorio es una base de datos PostgreSQL real, aislada solo para ti. Puedes romperla sin miedo: se restaura con un toque.',
+    title: `Labs · ${engineName()} de verdad`,
+    text: `Cada laboratorio es una base de datos ${engineName()} real, aislada solo para ti. Puedes romperla sin miedo: se restaura con un toque.`,
     expression: 'explain',
     art: 'lab',
   },
@@ -40,7 +42,7 @@ const SLIDES: { title: string; text: string; expression: Expression; art: 'hq' |
   },
 ];
 
-function Art({ kind }: { kind: (typeof SLIDES)[number]['art'] }) {
+function Art({ kind }: { kind: Slide['art'] }) {
   const s = 200;
   return (
     <Svg width={s} height={140} viewBox="0 0 200 140">
@@ -98,8 +100,8 @@ export default function Onboarding() {
   const { reload } = useSession();
   const [i, setI] = useState(0);
   const [busy, setBusy] = useState(false);
-  const s = SLIDES[i];
-  const last = i === SLIDES.length - 1;
+  const s = slides()[i];
+  const last = i === slides().length - 1;
 
   const finish = async () => {
     setBusy(true);
@@ -116,8 +118,8 @@ export default function Onboarding() {
     <View style={{ flex: 1 }}>
       <Backdrop glowY={0.3} />
       <SafeAreaView style={styles.wrap}>
-        <View style={styles.dots} accessibilityLabel={`Paso ${i + 1} de ${SLIDES.length}`}>
-          {SLIDES.map((_, k) => (
+        <View style={styles.dots} accessibilityLabel={`Paso ${i + 1} de ${slides().length}`}>
+          {slides().map((_, k) => (
             <View key={k} style={[styles.dot, k === i && styles.dotOn, k < i && { backgroundColor: C.electric }]} />
           ))}
         </View>

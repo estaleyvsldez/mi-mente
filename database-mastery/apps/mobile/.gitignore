@@ -42,3 +42,6 @@ yarn-error.*
 
 # Local tool settings from the Expo template
 .claude/
+
+# Browser demo build output
+dist-demo/

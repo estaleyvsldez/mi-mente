@@ -4,7 +4,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text
 import Animated, { FadeIn, FadeInDown, FadeInRight } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { api, errorText } from '../../api/client';
+import { api, engineName, errorText } from '../../api/client';
 import type { AchievementRef, CheckResult, ExecResult, Lesson, ResultSet, Step } from '../../api/types';
 import { Backdrop } from '../../components/Ambient';
 import { DataTable, type Mark } from '../../components/DataTable';
@@ -68,7 +68,7 @@ export default function LessonScreen() {
       <Shell onClose={() => router.back()}>
         <View style={{ alignItems: 'center', marginTop: 80, gap: S.md }}>
           <Nova size={100} expression="thinking" materialize />
-          <Text style={T.small}>Preparando tu base de datos PostgreSQL…</Text>
+          <Text style={T.small}>Preparando tu base de datos…</Text>
         </View>
       </Shell>
     );
@@ -207,7 +207,7 @@ function StepBody({ lessonId, step, lab, onChecked, solved }: { lessonId: string
     case 'tap_column':
     case 'tap_row': {
       if (err) return <Text style={{ color: C.danger }}>{err}</Text>;
-      if (!rs) return <Text style={T.small}>Consultando PostgreSQL…</Text>;
+      if (!rs) return <Text style={T.small}>Consultando la base de datos…</Text>;
       const cols = rs.columns.map((c) => c.name);
       const colMarks: Record<string, Mark> = {};
       const rowMarks: Record<number, Mark> = {};
@@ -223,7 +223,7 @@ function StepBody({ lessonId, step, lab, onChecked, solved }: { lessonId: string
             onTapColumn={step.type === 'tap_column' && !solved ? (c) => (haptic.tap(), check(c, c)) : undefined}
             onTapRow={step.type === 'tap_row' && !solved ? (r, idx) => (haptic.tap(), setPick(String(idx)), check(String(r[0]), String(idx))) : undefined}
           />
-          <Text style={T.label}>Datos reales · tabla clientes · PostgreSQL</Text>
+          <Text style={T.label}>Datos reales · tabla clientes · {engineName()}</Text>
         </Animated.View>
       );
     }

@@ -41,6 +41,13 @@
 - Lecciones 2–5, examen de SQL City, incidentes y el resto de empresas y distritos: etapas 2–5.
 - Sin modo offline todavía.
 
+### Demo web de DATABASE MASTERY 2.0 (`npm run demo:build`)
+La misma app Expo compilada para el navegador, sin servidor, para poder verla y jugarla con un enlace. Publicada como página privada de Claude.
+- **Motor:** PostgreSQL real (PGlite: PostgreSQL compilado a WebAssembly) en un Web Worker. Si la página no puede descargar los archivos de PGlite (el visor de Claude solo permite cargar *scripts* de la CDN, no descargar archivos), usa **SQLite real** (sql.js). La app dice en todo momento qué motor está usando; no hay resultados inventados.
+- **Mismo contenido y reglas que el servidor:** `services/api/scripts/export_demo.py` exporta datasets, lecciones, misión, pistas, rangos y logros a `src/api/demo/content.json`; `src/api/demo/local.ts` reproduce la corrección (2 bases ocultas), el dominio BKT y el XP.
+- **Límites (honestos):** la corrección ocurre en el dispositivo, así que un jugador técnico podría hacer trampa; el progreso se guarda solo en ese navegador; con SQLite cambian detalles de dialecto (p. ej. los números se muestran como `593.6` y no `593.60`, y SQLite acepta textos entre comillas dobles); un vigilante de 6 s reinicia el motor si una consulta no termina.
+- **Verificado:** partida completa (lección 1, error provocado con explicación de NOVA, misión con nota A+) en Chromium con viewport de iPhone, con PostgreSQL y con las restricciones de red del visor (SQLite), 0 errores de consola; arranque y lección comprobados dentro del visor de Claude. No probado en un iPhone real.
+
 
 ### Prototipo jugable web (`prototipo/index.html`)
 Prototipo del bucle principal del juego en una página HTML. **No es la app iPhone** (React Native/Expo) ni usa el backend planificado: es una demo para validar la mecánica.

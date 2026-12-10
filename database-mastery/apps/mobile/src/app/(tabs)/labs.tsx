@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { api, errorText } from '../../api/client';
+import { api, engineName, errorText } from '../../api/client';
 import type { LabInfo } from '../../api/types';
 import { Backdrop } from '../../components/Ambient';
 import { Icon } from '../../components/Icon';
@@ -51,7 +51,7 @@ export default function Labs() {
                     <Icon name="lab" color={C.cyan} size={28} />
                     <View style={{ flex: 1 }}>
                       <Text style={T.heading}>Laboratorio libre · Global Retail</Text>
-                      <Text style={T.label}>PostgreSQL · tablas clientes, productos y pedidos</Text>
+                      <Text style={T.label}>{engineName()} · tablas clientes, productos y pedidos</Text>
                     </View>
                   </View>
                   <NovaSays

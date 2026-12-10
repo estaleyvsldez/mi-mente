@@ -5,6 +5,7 @@ import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api, errorText } from '../api/client';
+import { DEMO } from '../api/demo/local';
 import { Backdrop, Particles } from '../components/Ambient';
 import { Logo } from '../components/Logo';
 import { Glass, GlowButton, NovaSays } from '../components/ui';
@@ -98,7 +99,13 @@ export default function Login() {
                   loading={busy}
                   testID="submit"
                 />
-                {mode === 'guest' && <Text style={[T.label, { textAlign: 'center' }]}>Modo invitado: tu progreso se guarda en el servidor y puedes convertirlo en cuenta desde tu perfil.</Text>}
+                {mode === 'guest' && (
+                  <Text style={[T.label, { textAlign: 'center' }]}>
+                    {DEMO
+                      ? 'Versión de demostración: un motor SQL real funcionando dentro de tu navegador (PostgreSQL, o SQLite si esta página no puede descargarlo). Tu progreso se guarda solo en este dispositivo.'
+                      : 'Modo invitado: tu progreso se guarda en el servidor y puedes convertirlo en cuenta desde tu perfil.'}
+                  </Text>
+                )}
               </Glass>
             </Animated.View>
           </ScrollView>

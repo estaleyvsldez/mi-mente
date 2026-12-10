@@ -5,7 +5,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
-import { api } from '../../api/client';
+import { api, engineName } from '../../api/client';
 import type { GameMap, MapNode } from '../../api/types';
 import { Backdrop, Particles } from '../../components/Ambient';
 import { Icon } from '../../components/Icon';
@@ -141,7 +141,7 @@ export default function HQ() {
           {/* Quick tiles */}
           <View style={styles.tiles}>
             <Tile icon="map" title="Mapa" sub={`${map?.territories.filter((t) => t.unlocked).length ?? 1} distrito abierto`} onPress={() => router.push('/map')} />
-            <Tile icon="lab" title="Laboratorio" sub="PostgreSQL libre" onPress={() => router.push('/labs')} />
+            <Tile icon="lab" title="Laboratorio" sub={`${engineName()} libre`} onPress={() => router.push('/labs')} />
           </View>
           <View style={styles.tiles}>
             <Tile icon="trophy" title="Logros" sub={`${unlocked.length} de ${p.achievements.length}`} onPress={() => router.push('/profile')} />

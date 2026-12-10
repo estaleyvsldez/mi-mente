@@ -24,6 +24,7 @@ Estructura: `apps/mobile` (Expo / React Native, iPhone primero) · `services/api
    npm run typecheck && npm test
    ```
    En el iPhone usa la IP de tu ordenador en la red local, no `localhost`. Para la vista web: `npx expo start --web`.
+4. **Demo web sin servidor** (opcional): `cd apps/mobile && npm run demo:build` genera `dist-demo/`, una página estática que ejecuta PostgreSQL real en el navegador (o SQLite si no puede descargarlo). Ver `docs/PROGRESS.md`.
 
 
 ## Índice de la planificación

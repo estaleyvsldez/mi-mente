@@ -261,4 +261,6 @@ database-mastery/
 | G-11 | Stand-in mínimo de Reanimated en Jest (`apps/mobile/jest.setup.js`) | El mock oficial de Reanimated 4.7 carga el runtime nativo y falla en Jest |
 | G-12 | HQ en la ruta `/hq` (no `/`) | `/` es la pantalla de bienvenida; dos rutas `index` colisionarían |
 | G-13 | El laboratorio de una lección se destruye al salir de ella | Ahorra recursos del clúster; el *reaper* cubre los cierres inesperados |
+| G-14 | Demo web sin servidor: misma app con `EXPO_PUBLIC_DEMO=1`, PGlite desde la CDN de jsDelivr en un Web Worker con vigilante de 6 s, y respaldo SQLite (sql.js) | Permite ver y jugar el MVP con un enlace. No se publican binarios de terceros con la página. El visor de Claude bloquea descargar archivos de otros dominios, de ahí el respaldo; la app nombra siempre el motor real |
+| G-15 | La demo compila un único *bundle* (`asyncRoutes: false`) y fija la ruta a `/` al arrancar | La página se sirve desde una subruta desconocida; Expo Router debe ver `/` para abrir la bienvenida |
 

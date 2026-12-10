@@ -2,7 +2,14 @@ import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
+import { demoApi, DEMO, engineName as demoEngine } from './demo/local';
+
+/** The SQL engine the labs run on: PostgreSQL, or SQLite in the browser demo when PostgreSQL cannot be downloaded. */
+export const engineName = (): string => (DEMO ? demoEngine() : 'PostgreSQL');
+import { ApiError } from './errors';
 import type * as A from './types';
+
+export { ApiError };
 
 const extra = (Constants.expoConfig?.extra ?? {}) as { apiUrl?: string };
 export const API_URL: string = (process.env.EXPO_PUBLIC_API_URL as string | undefined) ?? extra.apiUrl ?? 'http://localhost:8000';
@@ -11,15 +18,28 @@ const KEY = 'dm.tokens';
 type Tokens = { access_token: string; refresh_token: string };
 
 // Tokens live in the iOS Keychain. On web (development preview only) they fall back to localStorage.
+let memory: string | null = null;
+const webGet = () => {
+  try {
+    return globalThis.localStorage?.getItem(KEY) ?? memory;
+  } catch {
+    return memory;
+  }
+};
 const store = {
   async get(): Promise<Tokens | null> {
-    const raw = Platform.OS === 'web' ? globalThis.localStorage?.getItem(KEY) ?? null : await SecureStore.getItemAsync(KEY);
+    const raw = Platform.OS === 'web' ? webGet() : await SecureStore.getItemAsync(KEY);
     return raw ? (JSON.parse(raw) as Tokens) : null;
   },
   async set(t: Tokens | null) {
     if (Platform.OS === 'web') {
-      if (t) globalThis.localStorage?.setItem(KEY, JSON.stringify(t));
-      else globalThis.localStorage?.removeItem(KEY);
+      memory = t ? JSON.stringify(t) : null;
+      try {
+        if (t) globalThis.localStorage?.setItem(KEY, memory!);
+        else globalThis.localStorage?.removeItem(KEY);
+      } catch {
+        /* storage blocked (private mode, sandboxed frame): keep the session in memory */
+      }
       return;
     }
     if (t) await SecureStore.setItemAsync(KEY, JSON.stringify(t));
@@ -30,11 +50,6 @@ const store = {
 let tokens: Tokens | null = null;
 let onLogout: (() => void) | null = null;
 
-export class ApiError extends Error {
-  constructor(public status: number, public detail: unknown) {
-    super(typeof detail === 'string' ? detail : `HTTP ${status}`);
-  }
-}
 
 export async function loadTokens() {
   tokens = await store.get();
@@ -91,7 +106,7 @@ async function req<T>(method: string, path: string, body?: unknown, retry = true
   return data as T;
 }
 
-export const api = {
+const realApi = {
   register: (email: string, password: string, display_name: string) =>
     req<Tokens>('POST', '/v1/auth/register', { email, password, display_name }),
   login: (email: string, password: string) => req<Tokens>('POST', '/v1/auth/login', { email, password }),
@@ -114,6 +129,9 @@ export const api = {
   hint: (attempt: string) => req<A.Hint>('POST', `/v1/missions/attempts/${attempt}/hint`),
   submit: (attempt: string, sql: string) => req<A.SubmitResult>('POST', `/v1/missions/attempts/${attempt}/submit`, { sql }),
 };
+
+/** In the demo build (EXPO_PUBLIC_DEMO=1) every call goes to real PostgreSQL running in the browser instead of the API. */
+export const api: typeof realApi = DEMO ? (demoApi as unknown as typeof realApi) : realApi;
 
 export function errorText(e: unknown): string {
   if (e instanceof ApiError) {

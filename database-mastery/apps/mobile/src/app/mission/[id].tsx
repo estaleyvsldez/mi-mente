@@ -60,7 +60,7 @@ export default function MissionScreen() {
         {!m && !err && (
           <View style={{ alignItems: 'center', marginTop: 80, gap: S.md }}>
             <Nova size={100} expression="thinking" materialize />
-            <Text style={T.small}>Preparando el entorno del cliente en PostgreSQL…</Text>
+            <Text style={T.small}>Preparando el entorno del cliente…</Text>
           </View>
         )}
         {m && phase === 'meeting' && <Meeting m={m} onDone={() => setPhase('work')} />}

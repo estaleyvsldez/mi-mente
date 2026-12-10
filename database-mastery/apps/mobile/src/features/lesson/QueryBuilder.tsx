@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
-import { api, errorText } from '../../api/client';
+import { api, engineName, errorText } from '../../api/client';
 import type { CheckResult, ResultSet, Step } from '../../api/types';
 import { DataTable, type Mark } from '../../components/DataTable';
 import { Chip, GlowButton, haptic } from '../../components/ui';
@@ -91,7 +91,7 @@ export function QueryBuilder({ lessonId, step, labId, onChecked }: { lessonId: s
           {sql}
         </Text>
       </Animated.View>
-      <GlowButton label="Ejecutar en PostgreSQL" onPress={run} disabled={!ready} loading={busy} testID="builder-run" />
+      <GlowButton label={`Ejecutar en ${engineName()}`} onPress={run} disabled={!ready} loading={busy} testID="builder-run" />
       {err && <Text style={{ color: C.danger }}>{err}</Text>}
       {base && (
         <Animated.View entering={FadeInDown} style={{ gap: 6 }}>

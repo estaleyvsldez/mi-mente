@@ -27,7 +27,12 @@
     "scheme": "databasemastery",
     "backgroundColor": "#03060D",
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "asyncRoutes": false
+        }
+      ],
       "expo-secure-store"
     ],
     "extra": {
