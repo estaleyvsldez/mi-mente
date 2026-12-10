@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Database Mastery</title>
+<meta name="claude:search" content="Juego de simulación de carrera en bases de datos: el jugador resuelve misiones de empresas ficticias escribiendo SQL real que se ejecuta en SQLite dentro del navegador. Incluye editor con teclado de programación, explorador de esquema, evaluación con datasets ocultos, pistas con coste, exámenes de ascenso y matriz de competencias. Estética de consola técnica oscura con acento cian, pensada para iPhone.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE game, but professional software: an operations console, never childish
+   IDEA the product's own iPhone app: HQ, missions, career map, lab workspace
+   PICTURE the lab workspace itself: brief, SQL editor, real result grid
+   COLOUR graphite #0B0E12 ground, cyan #3CC8E6 signal, green ok, amber warn, red incident
+   TYPE system SF Pro for UI, JetBrains Mono for code and figures
+   LAYOUT phone: one column + bottom tab bar; desktop: centred 1100px, lab splits brief | editor */
+:root{color-scheme:dark;--bg:#0b0e12;--s1:#12161c;--s2:#1a2029;--s3:#232b36;--ink:#e7edf3;--mut:#93a1b0;--line:#26303c;--cy:#3cc8e6;--cyd:#0f3340;--ok:#3dd68c;--okd:#0f3324;--am:#f5b841;--amd:#3a2c0c;--rd:#f0525c;--rdd:#3a1318;--vi:#a98bff;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light;--bg:#f4f6f8;--s1:#ffffff;--s2:#eef2f5;--s3:#e2e8ee;--ink:#11161c;--mut:#566270;--line:#d5dde3;--cy:#0a7f9a;--cyd:#d8f3f9;--ok:#14864f;--okd:#dcf5e8;--am:#9a6400;--amd:#fff3d6;--rd:#c42430;--rdd:#fde3e5;--vi:#6a4bd6}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#f4f6f8;--s1:#ffffff;--s2:#eef2f5;--s3:#e2e8ee;--ink:#11161c;--mut:#566270;--line:#d5dde3;--cy:#0a7f9a;--cyd:#d8f3f9;--ok:#14864f;--okd:#dcf5e8;--am:#9a6400;--amd:#fff3d6;--rd:#c42430;--rdd:#fde3e5;--vi:#6a4bd6}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+.app{height:100%;display:flex;flex-direction:column;max-width:1100px;margin:0 auto}
+.bar{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line)}
+.logo{font:600 15px var(--mono);letter-spacing:.02em}
+.logo i{font-style:normal;color:var(--cy)}
+.rk{margin-left:auto;font-size:13px;color:var(--mut);text-align:right;line-height:1.25}
+.rk b{display:block;color:var(--ink);font-size:14px}
+.xp{font:600 13px var(--mono);color:var(--cy);white-space:nowrap}
+main{flex:1;overflow-y:auto;padding:18px max(16px,env(safe-area-inset-left,0px)) 24px}
+.tabs{display:flex;border-top:1px solid var(--line);background:var(--s1);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs button{flex:1;background:none;border:0;padding:10px 4px 12px;font-size:12px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;min-height:56px}
+.tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7}
+.tabs button.on{color:var(--cy)}
+h1{font-size:30px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+h2{font-size:20px;line-height:1.2;margin:26px 0 10px}
+h3{font-size:16px;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 16px;font-size:15px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.grid .card{margin:0}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{display:inline-block;font:600 12px var(--mono);padding:2px 8px;border-radius:99px;background:var(--s2);color:var(--mut);white-space:nowrap}
+.pill.cy{background:var(--cyd);color:var(--cy)}.pill.ok{background:var(--okd);color:var(--ok)}.pill.am{background:var(--amd);color:var(--am)}.pill.rd{background:var(--rdd);color:var(--rd)}
+.btn{border:1px solid var(--line);background:var(--s2);border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600;font-size:15px}
+.btn.pri{background:var(--cy);border-color:var(--cy);color:#04141a}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#04150d}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,.tabs button:focus-visible,.key:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.mis{display:flex;gap:12px;align-items:flex-start;cursor:pointer;text-align:left;width:100%}
+.mis .ic{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font:600 14px var(--mono);background:var(--s2);color:var(--mut)}
+.mis.go .ic{background:var(--cyd);color:var(--cy)}.mis.dn .ic{background:var(--okd);color:var(--ok)}.mis.inc .ic{background:var(--rdd);color:var(--rd)}
+.mis.lk{opacity:.5;cursor:default}
+.mis p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.meter{height:6px;background:var(--s3);border-radius:3px;overflow:hidden}
+.meter span{display:block;height:100%;background:var(--cy)}
+.comp{display:grid;grid-template-columns:3.6em minmax(0,1fr) 7.5em;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.comp code{font:600 13px var(--mono);color:var(--cy)}
+.lv{font-size:12px;color:var(--mut);text-align:right;white-space:nowrap}
+.ladder{position:relative;padding-left:22px}
+.ladder::before{content:"";position:absolute;left:7px;top:8px;bottom:8px;width:2px;background:var(--line)}
+.rung{position:relative;margin-bottom:10px}
+.rung::before{content:"";position:absolute;left:-20px;top:18px;width:12px;height:12px;border-radius:50%;background:var(--s3);border:2px solid var(--bg)}
+.rung.got::before{background:var(--ok)}.rung.cur::before{background:var(--cy);box-shadow:0 0 0 4px var(--cyd)}
+.req{font-size:14px;color:var(--mut);margin:6px 0 0;padding:0;list-style:none}
+.req li{padding:2px 0}.req li.y{color:var(--ok)}.req li.y::before{content:"✓ "}.req li.n::before{content:"○ "}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin-bottom:10px}
+.stat div{background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font:600 22px var(--mono);color:var(--cy)}
+.stat span{font-size:13px;color:var(--mut)}
+.alert{border-color:color-mix(in srgb,var(--rd) 55%,var(--line));background:linear-gradient(var(--rdd),var(--s1))}
+/* Lab */
+.lab{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:20}
+.lab.open{display:flex}
+.lbar{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);background:var(--s1)}
+.lbar .t{font-weight:600;font-size:15px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.lbar .t small{display:block;font-weight:400;color:var(--mut);font-size:12px}
+.gauge{font:600 13px var(--mono);white-space:nowrap;text-align:right;line-height:1.25}
+.gauge small{display:block;font-weight:400;color:var(--mut);font-size:11px}
+.x{border:0;background:var(--s2);border-radius:9px;width:40px;height:40px;font-size:18px;flex:none}
+.lt{display:flex;gap:4px;padding:6px 12px;border-bottom:1px solid var(--line);overflow-x:auto}
+.lt button{flex:none;border:0;background:none;padding:8px 12px;border-radius:8px;font-size:14px;color:var(--mut);min-height:38px}
+.lt button.on{background:var(--cyd);color:var(--cy)}
+.lbody{flex:1;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr)}
+.pane{overflow-y:auto;padding:14px 14px 20px;display:none}
+.pane.on{display:block}
+.brief p{margin:0 0 10px;max-width:68ch}
+.npc{display:flex;gap:10px;margin-bottom:12px}
+.av{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:600 13px var(--mono);background:var(--s3);color:var(--cy)}
+.msg{background:var(--s1);border:1px solid var(--line);border-radius:4px 12px 12px 12px;padding:10px 12px;font-size:15px}
+.msg b.n{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.obj{list-style:none;padding:0;margin:0 0 12px}
+.obj li{padding:6px 0 6px 26px;position:relative;font-size:15px;border-bottom:1px solid var(--line)}
+.obj li::before{content:"";position:absolute;left:2px;top:11px;width:12px;height:12px;border-radius:3px;border:2px solid var(--mut)}
+.obj li.opt{color:var(--mut)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin-bottom:12px}
+.kv dt{color:var(--mut)}.kv dd{margin:0}
+.ed{width:100%;min-height:150px;resize:vertical;background:var(--s1);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;font:15px/1.5 var(--mono);tab-size:2}
+.ed:focus{outline:2px solid var(--cy);outline-offset:-1px}
+.keys{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
+.key{flex:none;border:1px solid var(--line);background:var(--s2);border-radius:8px;padding:0 11px;min-height:38px;min-width:38px;font:13px var(--mono)}
+.key.t{color:var(--cy)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.acts .sp{flex:1}
+.res{border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:46vh;background:var(--s1)}
+.res table{border-collapse:collapse;font:13px var(--mono);width:max-content;min-width:100%}
+.res th{position:sticky;top:0;background:var(--s2);text-align:left;padding:7px 10px;font-weight:600;border-bottom:1px solid var(--line);white-space:nowrap}
+.res td{padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap;max-width:22em;overflow:hidden;text-overflow:ellipsis}
+.res td.num{text-align:right}
+.res td.nul{color:var(--mut);font-style:italic}
+.info{font:12px var(--mono);color:var(--mut);margin:6px 0}
+.err{background:var(--rdd);color:var(--rd);border-radius:10px;padding:10px 12px;font:13px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.okm{background:var(--okd);color:var(--ok);border-radius:10px;padding:10px 12px;font-size:14px}
+.tbl{margin-bottom:10px}
+.tbl summary{cursor:pointer;font:600 14px var(--mono);padding:8px 0;list-style-position:inside}
+.tbl ul{margin:0;padding:0 0 0 18px;list-style:none;font:13px var(--mono)}
+.tbl li{padding:3px 0;cursor:pointer}
+.tbl li span{color:var(--mut)}
+.hint{background:var(--amd);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:14px}
+.hint pre{margin:6px 0 0;white-space:pre-wrap;font:13px var(--mono)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:40;padding:16px}
+.modal.open{display:flex}
+.sheet{background:var(--s1);border:1px solid var(--line);border-radius:16px;max-width:520px;width:100%;padding:20px;max-height:86vh;overflow-y:auto;margin-bottom:env(safe-area-inset-bottom,0px)}
+.grade{font:600 64px/1 var(--mono);color:var(--cy)}
+.chk{list-style:none;padding:0;margin:10px 0;font-size:14px}
+.chk li{padding:4px 0}
+.chk .y{color:var(--ok)}.chk .n{color:var(--rd)}.chk .o{color:var(--mut)}
+.boot{display:grid;place-items:center;height:100%;text-align:center;color:var(--mut);padding:24px}
+@media(min-width:900px){
+ .modal{align-items:center}
+ .lt{display:none}
+ .lbody{grid-template-columns:minmax(0,370px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,42%)}
+ .pane,.pane.on{display:block}
+ #pBrief{grid-column:1;grid-row:1;border-right:1px solid var(--line)}
+ #pSchema{grid-column:1;grid-row:2;border-right:1px solid var(--line);border-top:1px solid var(--line)}
+ #pSql{grid-column:2;grid-row:1/3}
+}
+@media(prefers-reduced-motion:no-preference){.meter span{transition:width .6s ease}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+ <div class="boot" id="boot"><div><div class="logo" style="font-size:18px">DATABASE <i>MASTERY</i></div><p id="bootMsg">Cargando el motor SQLite real…</p></div></div>
+</div>
+
+<div class="lab" id="lab" role="dialog" aria-label="Laboratorio">
+ <div class="lbar">
+  <button class="x" id="lClose" aria-label="Salir del laboratorio">✕</button>
+  <div class="t" id="lTitle"></div>
+  <div class="gauge" id="lClock"></div>
+  <div class="gauge" id="lBudget"></div>
+ </div>
+ <div class="lt" id="lTabs">
+  <button data-t="brief" class="on">Brief</button><button data-t="sql">SQL</button><button data-t="schema">Esquema</button>
+ </div>
+ <div class="lbody" id="lBody">
+  <section class="pane on brief" data-p="brief" id="pBrief"></section>
+  <section class="pane" data-p="sql" id="pSql">
+   <textarea class="ed" id="ed" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Editor SQL"></textarea>
+   <div class="keys" id="keys" aria-label="Teclado de programación"></div>
+   <div class="acts">
+    <button class="btn pri" id="bRun">▶ Ejecutar</button>
+    <button class="btn" id="bHint">Pista</button>
+    <button class="btn" id="bReset">Reiniciar lab</button>
+    <span class="sp"></span>
+    <button class="btn ok" id="bSubmit">Enviar solución</button>
+   </div>
+   <div id="hints"></div>
+   <div id="out"></div>
+  </section>
+  <section class="pane" data-p="schema" id="pSchema"></section>
+ </div>
+</div>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.12.0/dist/sql-asm.js"></script>
+<script>
+{
+/* ---------- utilidades ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rng=seed=>{let s=Math.abs(seed|0)%2147483647||7;return()=>(s=s*16807%2147483647)/2147483647};
+const pick=(r,a)=>a[Math.floor(r()*a.length)];
+const shuffle=(r,a)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const newSeed=()=>Math.floor(Math.random()*2e9)+1;
+const fmtT=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+let SQL=null;
+
+/* ---------- generadores de datos (sintéticos y deterministas por semilla) ---------- */
+const PROD=[['Pan de masa madre','panes'],['Baguette','panes'],['Pan de centeno','panes'],['Pan integral','panes'],['Focaccia','panes'],['Croissant','bollería'],['Napolitana de chocolate','bollería'],['Ensaimada','bollería'],['Magdalena','bollería'],['Rosca de anís','bollería'],['Bizcocho de limón','pastelería'],['Tarta de queso','pastelería'],['Brownie','pastelería'],['Galletas de avena','pastelería'],['Pan de trigo sarraceno','sin gluten'],['Brownie sin gluten','sin gluten'],['Magdalena sin gluten','sin gluten']];
+const NOM=['Ana Ruiz','Luis Ortega','Carmen Vega','Jorge Molina','Lucía Navarro','Pablo Serrano','Elena Castro','Diego Romero','Sara Iglesias','Hugo Delgado','Marta Prieto','Raúl Cano','Irene Fuentes','Óscar Gil','Nuria Pascual','Iván Lozano','Alba Marín','Rubén Soto','Paula Herrera','Adrián Peña','Clara Rojas','Marcos León','Julia Campos','Sergio Bravo'];
+const CIU=['Valencia','Sevilla','Bilbao','Zaragoza','Málaga','Vigo'];
+function genPanaderia(db,seed){
+ const r=rng(seed);
+ db.run(`CREATE TABLE productos(id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, categoria TEXT NOT NULL, precio REAL NOT NULL);
+ CREATE TABLE clientes(id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, email TEXT, ciudad TEXT);
+ CREATE TABLE ventas(id INTEGER PRIMARY KEY, producto_id INTEGER REFERENCES productos(id), cliente_id INTEGER REFERENCES clientes(id), fecha TEXT, unidades INTEGER);`);
+ const ps=shuffle(r,PROD).slice(0,12+Math.floor(r()*5));
+ ps.forEach((p,i)=>db.run('INSERT INTO productos VALUES(?,?,?,?)',[i+1,p[0],p[1],Math.round((1.2+r()*4)*20)/20]));
+ const cs=shuffle(r,NOM).slice(0,14+Math.floor(r()*6));
+ cs.forEach((n,i)=>{const x=r();const em=x<.22?null:x<.32?'':n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(' ','.')+'@correo.test';db.run('INSERT INTO clientes VALUES(?,?,?,?)',[i+1,n,em,pick(r,CIU)])});
+ const nv=90+Math.floor(r()*60);
+ for(let i=1;i<=nv;i++)db.run('INSERT INTO ventas VALUES(?,?,?,?,?)',[i,1+Math.floor(r()*ps.length),1+Math.floor(r()*cs.length),`2026-11-${String(1+Math.floor(r()*30)).padStart(2,'0')}`,1+Math.floor(r()*12)]);
+}
+const SUC=['Centro','Norte','Puerto','Valle'];
+function genBanco(db,seed){
+ const r=rng(seed);
+ db.run(`PRAGMA foreign_keys=ON;
+ CREATE TABLE clientes(id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, sucursal TEXT NOT NULL);
+ CREATE TABLE cuentas(id INTEGER PRIMARY KEY, cliente_id INTEGER NOT NULL REFERENCES clientes(id), saldo REAL NOT NULL CHECK(saldo >= 0));
+ CREATE TABLE movimientos(id INTEGER PRIMARY KEY, cuenta_id INTEGER NOT NULL REFERENCES cuentas(id), fecha TEXT NOT NULL, tipo TEXT NOT NULL CHECK(tipo IN ('debito','credito')), importe REAL NOT NULL CHECK(importe > 0));`);
+ const ids=shuffle(r,NOM.map((_,i)=>i+1));
+ NOM.forEach((n,i)=>db.run('INSERT INTO clientes VALUES(?,?,?)',[ids[i],n,pick(r,SUC)]));
+ const used=new Set([101,202]);const accs=[];const quiet=[];
+ const nid=()=>{let x;do{x=300+Math.floor(r()*700)}while(used.has(x));used.add(x);return x};
+ db.run('INSERT INTO cuentas VALUES(101,?,?)',[ids[0],Math.round((900+r()*1100)*100)/100]);accs.push(101);
+ db.run('INSERT INTO cuentas VALUES(202,?,?)',[ids[1],Math.round((80+r()*500)*100)/100]);accs.push(202);
+ for(let i=2;i<20;i++){const k=1+Math.floor(r()*2);for(let j=0;j<k;j++){const a=nid();db.run('INSERT INTO cuentas VALUES(?,?,?)',[a,ids[i],Math.round(r()*9000*100)/100]);(i>=18?quiet:accs).push(a)}}
+ const nm=150+Math.floor(r()*70);
+ for(let i=1;i<=nm;i++)db.run('INSERT INTO movimientos VALUES(?,?,?,?,?)',[i,pick(r,accs),`2026-11-${String(1+Math.floor(r()*30)).padStart(2,'0')}`,r()<.5?'debito':'credito',Math.round((5+r()*600)*100)/100]);
+}
+function genMerca(db,seed,o){
+ const r=rng(seed);const nc=o.c,np=o.p;
+ db.run(`PRAGMA foreign_keys=ON;
+ CREATE TABLE clientes(id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, pais TEXT);
+ CREATE TABLE pedidos(id INTEGER PRIMARY KEY, cliente_id INTEGER, fecha TEXT, total REAL, estado TEXT);
+ CREATE TABLE campanas(id INTEGER PRIMARY KEY, nombre TEXT NOT NULL);
+ INSERT INTO campanas VALUES(1,'Black Friday'),(2,'Navidad'),(3,'Rebajas de enero');`);
+ const pa=['ES','MX','AR','CO','CL','PE'];
+ db.run('BEGIN');
+ const s1=db.prepare('INSERT INTO clientes VALUES(?,?,?)');
+ for(let i=1;i<=nc;i++)s1.run([i,`${pick(r,NOM)} #${i}`,pick(r,pa)]);s1.free();
+ const s2=db.prepare('INSERT INTO pedidos VALUES(?,?,?,?,?)');
+ for(let i=1;i<=np;i++){
+  let c=1+Math.floor(r()*nc);
+  if(o.orph&&r()<.012)c=nc+1+Math.floor(r()*500);
+  if(o.orph&&r()<.004)c=null;
+  const m=1+Math.floor(r()*11),d=1+Math.floor(r()*28),x=r();
+  s2.run([i,c,`2026-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')} ${String(Math.floor(r()*24)).padStart(2,'0')}:${String(Math.floor(r()*60)).padStart(2,'0')}`,Math.round((5+r()*r()*400)*100)/100,x<.78?'entregado':x<.9?'pendiente':'cancelado']);
+ }
+ s2.free();db.run('COMMIT');
+}
+
+/* ---------- misiones ---------- */
+const CO={brio:{n:'Panadería Brío',who:'Marta Brío',role:'Dueña',av:'MB'},banco:{n:'Banco Austral',who:'Sergio Vidal',role:'Jefe de riesgos',av:'SV'},merca:{n:'MercaNova',who:'Iker Salas',role:'CTO',av:'IS'}};
+const COMPS={C01:'SELECT y proyección',C02:'Filtrado, lógica booleana y NULL',C03:'Ordenación',C04:'JOIN',C05:'Agregación, GROUP BY y HAVING',C06:'Subconsultas y EXISTS',C08:'Funciones de ventana',C10:'Fechas y tiempo',C12:'DML: INSERT, UPDATE, DELETE',I01:'Transacciones y ACID',J01:'Índices B-tree',J05:'Planes de ejecución',C13:'DDL',B06:'Claves y restricciones',D10:'Integridad de datos'};
+const M=[
+{id:'m1',t:1,co:'brio',gen:'brio',title:'Carta de precios',kind:'query',time:8,budget:600,comps:['C01','C03'],order:1,
+ p:r=>({}),
+ msg:p=>'¡Bienvenido a la panadería! Vamos a imprimir la carta nueva. Necesito todos los productos con su precio, del más caro al más barato.',
+ obj:p=>['Columnas: nombre, precio','Todos los productos, ordenados por precio de mayor a menor'],
+ ref:p=>'SELECT nombre, precio FROM productos ORDER BY precio DESC',
+ start:'SELECT *\nFROM productos;',
+ hints:['Una consulta elige columnas con SELECT y ordena con ORDER BY.','ORDER BY admite DESC para ordenar de mayor a menor.','SELECT nombre, precio\nFROM productos\nORDER BY precio DESC;']},
+{id:'m2',t:1,co:'brio',gen:'brio',title:'Dulces económicos',kind:'query',time:10,budget:800,comps:['C02','C03'],order:1,
+ p:r=>({x:pick(r,[2.5,3,3.5])}),
+ msg:p=>`Quiero un expositor de dulces baratos: productos de bollería o pastelería que cuesten menos de ${p.x.toFixed(2)} €, del más barato al más caro.`,
+ obj:p=>['Columnas: nombre, precio',`Categoría bollería o pastelería y precio < ${p.x}`,'Orden: precio ascendente'],
+ ref:p=>`SELECT nombre, precio FROM productos WHERE categoria IN ('bollería','pastelería') AND precio < ${p.x} ORDER BY precio`,
+ start:'SELECT nombre, precio\nFROM productos\nWHERE ',
+ hints:['Cuidado con AND y OR: AND se evalúa antes que OR.','Usa paréntesis alrededor del OR, o el operador IN (...).',p=>`SELECT nombre, precio\nFROM productos\nWHERE categoria IN ('bollería','pastelería')\n  AND precio < ${p.x}\nORDER BY precio;`]},
+{id:'m3',t:1,co:'brio',gen:'brio',title:'Clientes sin email',kind:'query',time:10,budget:800,comps:['C02','C01'],order:-1,
+ p:r=>({}),
+ msg:p=>'Vamos a enviar el boletín, pero a quien no tenga email le llamaremos. Dame nombre y ciudad de los clientes sin email: ojo, algunos lo tienen vacío y otros directamente no lo tienen.',
+ obj:p=>['Columnas: nombre, ciudad','Incluye email ausente (NULL) y email vacío (\'\')'],
+ ref:p=>"SELECT nombre, ciudad FROM clientes WHERE email IS NULL OR email = ''",
+ start:'SELECT nombre, ciudad\nFROM clientes\nWHERE email = NULL;',
+ hints:['En SQL, NULL no es igual a nada, ni siquiera a NULL: email = NULL nunca es verdadero.','Se comprueba con IS NULL. El texto vacío es un valor distinto de NULL.',"SELECT nombre, ciudad\nFROM clientes\nWHERE email IS NULL OR email = '';"]},
+{id:'m4',t:1,co:'brio',gen:'brio',title:'Los más vendidos',kind:'query',time:12,budget:1000,comps:['C04','C05','C03'],order:1,
+ p:r=>({n:pick(r,[30,40,50])}),
+ msg:p=>`Para planificar el horno: unidades vendidas en total por producto, solo los que superan ${p.n} unidades, de más a menos vendidos.`,
+ obj:p=>['Columnas: nombre, unidades (total)',`Solo productos con más de ${p.n} unidades`,'Orden: unidades descendente'],
+ ref:p=>`SELECT p.nombre, SUM(v.unidades) AS unidades FROM ventas v JOIN productos p ON p.id = v.producto_id GROUP BY p.id HAVING SUM(v.unidades) > ${p.n} ORDER BY unidades DESC`,
+ start:'SELECT p.nombre, SUM(v.unidades) AS unidades\nFROM ventas v\nJOIN productos p ON p.id = v.producto_id\n',
+ hints:['Agrupa las ventas por producto y suma las unidades.','WHERE filtra filas antes de agrupar; HAVING filtra grupos después.',p=>`SELECT p.nombre, SUM(v.unidades) AS unidades\nFROM ventas v\nJOIN productos p ON p.id = v.producto_id\nGROUP BY p.id\nHAVING SUM(v.unidades) > ${p.n}\nORDER BY unidades DESC;`]},
+{id:'m5',t:2,co:'banco',gen:'banco',title:'Extracto del cliente',kind:'query',time:12,budget:1000,comps:['C04','C03'],order:0,
+ p:r=>({c:pick(r,NOM.slice(2,18))}),
+ msg:p=>`${p.c} pide su extracto de noviembre. Necesito fecha, tipo e importe de todos los movimientos de todas sus cuentas, por fecha.`,
+ obj:p=>['Columnas: fecha, tipo, importe',`Movimientos de todas las cuentas de ${p.c}`,'Orden: fecha ascendente'],
+ ref:p=>`SELECT m.fecha, m.tipo, m.importe FROM movimientos m JOIN cuentas a ON a.id = m.cuenta_id JOIN clientes c ON c.id = a.cliente_id WHERE c.nombre = '${p.c}' ORDER BY m.fecha`,
+ start:'SELECT m.fecha, m.tipo, m.importe\nFROM movimientos m\n',
+ hints:['Los movimientos están ligados a cuentas, y las cuentas a clientes: necesitas dos JOIN.','movimientos.cuenta_id → cuentas.id, cuentas.cliente_id → clientes.id.',p=>`SELECT m.fecha, m.tipo, m.importe\nFROM movimientos m\nJOIN cuentas a ON a.id = m.cuenta_id\nJOIN clientes c ON c.id = a.cliente_id\nWHERE c.nombre = '${p.c}'\nORDER BY m.fecha;`]},
+{id:'m6',t:2,co:'banco',gen:'banco',title:'Clientes inactivos',kind:'query',time:12,budget:1000,comps:['C06','C04'],order:-1,
+ p:r=>({}),
+ msg:p=>'Auditoría pide la lista de clientes sin ningún movimiento en noviembre, tengan cuenta o no. Solo el nombre.',
+ obj:p=>['Columna: nombre','Clientes sin movimientos en ninguna cuenta','Incluye clientes que no tienen cuentas'],
+ ref:p=>'SELECT c.nombre FROM clientes c WHERE NOT EXISTS (SELECT 1 FROM cuentas a JOIN movimientos m ON m.cuenta_id = a.id WHERE a.cliente_id = c.id)',
+ start:'SELECT c.nombre\nFROM clientes c\n',
+ hints:['Buscas lo que NO existe: es un anti-join.','NOT EXISTS (subconsulta correlacionada) evita los problemas de NULL de NOT IN y de los LEFT JOIN mal filtrados.','SELECT c.nombre\nFROM clientes c\nWHERE NOT EXISTS (\n  SELECT 1 FROM cuentas a\n  JOIN movimientos m ON m.cuenta_id = a.id\n  WHERE a.cliente_id = c.id\n);']},
+{id:'m7',t:2,co:'banco',gen:'banco',title:'Transferencia segura',kind:'state',time:12,budget:1000,comps:['C12','I01'],
+ p:r=>({a:pick(r,[150,250,320])}),
+ msg:p=>`Ana Ruiz transfiere ${p.a} € de su cuenta 101 a la cuenta 202 de Luis Ortega. Hazlo de forma atómica y deja registrados los dos movimientos con fecha 2026-12-10.`,
+ obj:p=>[`Cuenta 101: saldo −${p.a}; cuenta 202: saldo +${p.a}`,`Movimiento 'debito' de ${p.a} en la 101 y 'credito' de ${p.a} en la 202, fecha 2026-12-10`,'Ningún otro saldo cambia',{o:'Bonus: todo dentro de BEGIN … COMMIT'}],
+ start:'BEGIN;\n\nUPDATE cuentas SET saldo = saldo - 0 WHERE id = 101;\n\n',
+ check:(db,p,s)=>{
+  const q=x=>db.exec(x)[0]?.values?.[0]?.[0];
+  const b=s.base;const c=[];
+  const s1=q('SELECT saldo FROM cuentas WHERE id=101'),s2=q('SELECT saldo FROM cuentas WHERE id=202'),tot=q('SELECT ROUND(SUM(saldo),2) FROM cuentas');
+  c.push([Math.abs(s1-(b.s1-p.a))<.005&&Math.abs(s2-(b.s2+p.a))<.005,'Saldos de 101 y 202 correctos']);
+  c.push([q(`SELECT COUNT(*) FROM movimientos WHERE cuenta_id=101 AND tipo='debito' AND importe=${p.a} AND fecha='2026-12-10'`)===1&&q(`SELECT COUNT(*) FROM movimientos WHERE cuenta_id=202 AND tipo='credito' AND importe=${p.a} AND fecha='2026-12-10'`)===1,'Dos movimientos registrados correctamente']);
+  c.push([Math.abs(tot-b.tot)<.005&&q('SELECT COUNT(*) FROM movimientos')===b.nm+2,'Dinero total conservado y sin movimientos extra']);
+  const j=s.journal.join('\n').toUpperCase();
+  c.push([/\bBEGIN\b/.test(j)&&/\b(COMMIT|END)\b/.test(j),'Bonus: transacción explícita',1]);
+  return c},
+ snap:db=>{const q=x=>db.exec(x)[0].values[0][0];return{s1:q('SELECT saldo FROM cuentas WHERE id=101'),s2:q('SELECT saldo FROM cuentas WHERE id=202'),tot:q('SELECT ROUND(SUM(saldo),2) FROM cuentas'),nm:q('SELECT COUNT(*) FROM movimientos')}},
+ hints:['Una transferencia son 4 escrituras: 2 UPDATE y 2 INSERT. O todas, o ninguna.','Empieza con BEGIN y termina con COMMIT; si algo falla, ROLLBACK.',p=>`BEGIN;\nUPDATE cuentas SET saldo = saldo - ${p.a} WHERE id = 101;\nUPDATE cuentas SET saldo = saldo + ${p.a} WHERE id = 202;\nINSERT INTO movimientos(cuenta_id, fecha, tipo, importe)\nVALUES (101,'2026-12-10','debito',${p.a}),\n       (202,'2026-12-10','credito',${p.a});\nCOMMIT;`]},
+{id:'m8',t:2,co:'banco',gen:'banco',title:'Mejor cliente por sucursal',kind:'query',time:15,budget:1200,comps:['C08','C05'],order:0,
+ p:r=>({}),
+ msg:p=>'Dirección quiere invitar al cliente con más saldo total de cada sucursal. Sucursal, nombre y saldo total (suma de sus cuentas, redondeado a 2 decimales), ordenado por sucursal.',
+ obj:p=>['Columnas: sucursal, nombre, saldo_total','Un cliente por sucursal (el de mayor saldo total)','Orden: sucursal'],
+ ref:p=>'WITH t AS (SELECT c.sucursal, c.nombre, ROUND(SUM(a.saldo),2) AS s FROM clientes c JOIN cuentas a ON a.cliente_id = c.id GROUP BY c.id), r AS (SELECT *, RANK() OVER (PARTITION BY sucursal ORDER BY s DESC) AS rk FROM t) SELECT sucursal, nombre, s FROM r WHERE rk = 1 ORDER BY sucursal',
+ start:'WITH t AS (\n  SELECT c.sucursal, c.nombre, ROUND(SUM(a.saldo),2) AS saldo_total\n  FROM clientes c JOIN cuentas a ON a.cliente_id = c.id\n  GROUP BY c.id\n)\nSELECT * FROM t;',
+ hints:['Primero calcula el saldo total por cliente; después elige el primero de cada sucursal.','RANK() OVER (PARTITION BY sucursal ORDER BY saldo_total DESC) numera dentro de cada sucursal.','WITH t AS (\n  SELECT c.sucursal, c.nombre, ROUND(SUM(a.saldo),2) AS saldo_total\n  FROM clientes c JOIN cuentas a ON a.cliente_id = c.id\n  GROUP BY c.id\n), r AS (\n  SELECT *, RANK() OVER (PARTITION BY sucursal ORDER BY saldo_total DESC) AS rk\n  FROM t\n)\nSELECT sucursal, nombre, saldo_total FROM r WHERE rk = 1 ORDER BY sucursal;']},
+{id:'m9',t:3,co:'merca',gen:'mercaBig',title:'Incidente: checkout lento',kind:'plan',inc:1,time:15,budget:1500,comps:['J01','J05'],
+ p:r=>({}),
+ msg:p=>'Sev2. La pantalla "Mis pedidos" tarda muchísimo desde el despliegue. Esta es la consulta que lanza la app. Arréglalo sin tocar la consulta y sin borrar datos.',
+ obj:p=>['La consulta usa un índice (SEARCH … USING INDEX)','No se borran pedidos',{o:'Bonus: sin "USE TEMP B-TREE FOR ORDER BY"'}],
+ slow:'SELECT * FROM pedidos WHERE cliente_id = 1234 ORDER BY fecha DESC LIMIT 20',
+ start:'EXPLAIN QUERY PLAN\nSELECT * FROM pedidos\nWHERE cliente_id = 1234\nORDER BY fecha DESC LIMIT 20;',
+ check:(db,p,s,m)=>{
+  const pl=db.exec('EXPLAIN QUERY PLAN '+m.slow)[0].values.map(v=>String(v[3])).join(' | ');
+  const n=db.exec('SELECT COUNT(*) FROM pedidos')[0].values[0][0];
+  return[[/SEARCH pedidos USING (COVERING )?INDEX/i.test(pl),'Plan: '+pl],[n===s.base.n,'Pedidos intactos'],[!/TEMP B-TREE/i.test(pl),'Bonus: índice compuesto que evita ordenar',1]]},
+ snap:db=>({n:db.exec('SELECT COUNT(*) FROM pedidos')[0].values[0][0]}),
+ hints:['Lee el plan: "SCAN pedidos" significa recorrer las 20 000 filas.','Un índice sobre la columna del WHERE permite un SEARCH. Si incluye también la columna del ORDER BY, evita ordenar.','CREATE INDEX idx_pedidos_cliente_fecha\n  ON pedidos(cliente_id, fecha);']},
+{id:'m10',t:3,co:'merca',gen:'mercaOrph',title:'Pedidos huérfanos',kind:'state',time:15,budget:1200,comps:['D10','C12'],
+ p:r=>({}),
+ msg:p=>'La tabla pedidos viene de un sistema antiguo sin claves foráneas. Hay pedidos de clientes que no existen y alguno sin cliente. Elimina todos los huérfanos sin tocar ningún pedido válido.',
+ obj:p=>['Sin pedidos cuyo cliente no existe','Sin pedidos con cliente_id vacío (NULL)','Todos los pedidos válidos se conservan'],
+ start:'SELECT COUNT(*)\nFROM pedidos\nWHERE cliente_id NOT IN (SELECT id FROM clientes);',
+ check:(db,p,s)=>{
+  const q=x=>db.exec(x)[0].values[0][0];
+  return[[q('SELECT COUNT(*) FROM pedidos p WHERE NOT EXISTS (SELECT 1 FROM clientes c WHERE c.id=p.cliente_id) AND cliente_id IS NOT NULL')===0,'Sin clientes inexistentes'],[q('SELECT COUNT(*) FROM pedidos WHERE cliente_id IS NULL')===0,'Sin cliente_id NULL'],[q('SELECT COUNT(*) FROM pedidos p WHERE EXISTS (SELECT 1 FROM clientes c WHERE c.id=p.cliente_id)')===s.base.v&&q('SELECT COUNT(*) FROM pedidos')===s.base.v,'Pedidos válidos intactos']]},
+ snap:db=>({v:db.exec('SELECT COUNT(*) FROM pedidos p WHERE EXISTS (SELECT 1 FROM clientes c WHERE c.id=p.cliente_id)')[0].values[0][0]}),
+ hints:['Cuenta primero y borra después. NULL NOT IN (...) no es verdadero: esas filas se escapan.','Combina NOT EXISTS con una condición IS NULL, o dos DELETE.','DELETE FROM pedidos\nWHERE cliente_id IS NULL\n   OR NOT EXISTS (SELECT 1 FROM clientes c\n                  WHERE c.id = pedidos.cliente_id);']},
+{id:'m11',t:3,co:'merca',gen:'mercaSmall',title:'Diseño: tabla de cupones',kind:'state',time:15,budget:1200,comps:['C13','B06'],
+ p:r=>({}),
+ msg:p=>'Marketing lanza cupones. Crea la tabla cupones: id, codigo (obligatorio y único), descuento (porcentaje entero de 1 a 90) y campana_id (obligatorio, debe existir en campanas). La base de datos tiene que impedir datos malos, no la app.',
+ obj:p=>['Tabla cupones(id, codigo, descuento, campana_id)','codigo NOT NULL y UNIQUE','descuento entre 1 y 90','campana_id obligatorio con FK a campanas'],
+ start:'CREATE TABLE cupones (\n  id INTEGER PRIMARY KEY,\n  \n);',
+ check:db=>{
+  const t=(sql,should)=>{db.run('SAVEPOINT t');let ok=true;try{db.run(sql)}catch(e){ok=false}db.run('ROLLBACK TO t');db.run('RELEASE t');return ok===should};
+  let ex=false;try{db.exec('SELECT id,codigo,descuento,campana_id FROM cupones LIMIT 0');ex=true}catch(e){}
+  if(!ex)return[[false,'No existe la tabla cupones con las 4 columnas']];
+  db.run('PRAGMA foreign_keys=ON');
+  return[[t("INSERT INTO cupones(codigo,descuento,campana_id) VALUES('NAVIDAD10',10,2)",true),'Acepta un cupón válido'],
+  [t("INSERT INTO cupones(codigo,descuento,campana_id) VALUES('A',10,1);INSERT INTO cupones(codigo,descuento,campana_id) VALUES('A',20,1)",false),'Rechaza códigos duplicados'],
+  [t("INSERT INTO cupones(codigo,descuento,campana_id) VALUES(NULL,10,1)",false),'Rechaza código vacío (NULL)'],
+  [t("INSERT INTO cupones(codigo,descuento,campana_id) VALUES('B',95,1)",false)&&t("INSERT INTO cupones(codigo,descuento,campana_id) VALUES('C',0,1)",false),'Rechaza descuentos fuera de 1–90'],
+  [t("INSERT INTO cupones(codigo,descuento,campana_id) VALUES('D',10,999)",false),'Rechaza campañas inexistentes'],
+  [t("INSERT INTO cupones(codigo,descuento,campana_id) VALUES('E',10,NULL)",false),'Rechaza cupones sin campaña']]},
+ hints:['Cada regla de negocio se traduce en una restricción: NOT NULL, UNIQUE, CHECK, REFERENCES.','CHECK (descuento BETWEEN 1 AND 90); campana_id … NOT NULL REFERENCES campanas(id).','CREATE TABLE cupones (\n  id INTEGER PRIMARY KEY,\n  codigo TEXT NOT NULL UNIQUE,\n  descuento INTEGER NOT NULL CHECK (descuento BETWEEN 1 AND 90),\n  campana_id INTEGER NOT NULL REFERENCES campanas(id)\n);']},
+{id:'m12',t:3,co:'merca',gen:'mercaSmall',title:'Informe mensual',kind:'query',time:15,budget:1200,comps:['C10','C05'],order:0,
+ p:r=>({}),
+ msg:p=>'Para el comité: por cada mes, número de pedidos entregados e ingresos (suma de total, redondeada a 2 decimales). Solo estado entregado, ordenado por mes (formato AAAA-MM).',
+ obj:p=>['Columnas: mes, pedidos, ingresos','Solo pedidos entregados','Orden: mes ascendente'],
+ ref:p=>"SELECT strftime('%Y-%m', fecha) AS mes, COUNT(*) AS pedidos, ROUND(SUM(total),2) AS ingresos FROM pedidos WHERE estado = 'entregado' GROUP BY mes ORDER BY mes",
+ start:"SELECT strftime('%Y-%m', fecha) AS mes\nFROM pedidos\n",
+ hints:['strftime(\'%Y-%m\', fecha) extrae año y mes en SQLite.','Filtra con WHERE antes de agrupar por el mes.',"SELECT strftime('%Y-%m', fecha) AS mes,\n       COUNT(*) AS pedidos,\n       ROUND(SUM(total),2) AS ingresos\nFROM pedidos\nWHERE estado = 'entregado'\nGROUP BY mes\nORDER BY mes;"]}
+];
+const MID=Object.fromEntries(M.map(m=>[m.id,m]));
+const GEN={brio:genPanaderia,banco:genBanco,mercaBig:(d,s)=>genMerca(d,s,{c:2000,p:20000}),mercaOrph:(d,s)=>genMerca(d,s,{c:300,p:3000,orph:1}),mercaSmall:(d,s)=>genMerca(d,s,{c:200,p:1500})};
+const RANKS=[
+ {n:'Aprendiz'},
+ {n:'Junior SQL Developer',tier:1,req:['C01','C02','C03'],exam:['m2','m3','m4']},
+ {n:'SQL Developer',tier:2,req:['C04','C05'],exam:['m5','m6','m8']},
+ {n:'Database Developer',tier:3,req:['C12','C05'],exam:['m12','m8','m4']}
+];
+const LOCKED=['DBA','Database Engineer','Database Reliability Engineer','Cloud Database Engineer','Data Engineer','Database Architect'];
+
+/* ---------- estado y persistencia ---------- */
+const KEY='dbm-save-v1';
+const fresh=()=>({xp:0,rank:0,comps:{},mis:{},log:[],errs:[],stats:{sub:0,ok:0,hints:0}});
+let S=fresh();
+try{const j=localStorage.getItem(KEY);if(j)S=Object.assign(fresh(),JSON.parse(j))}catch(e){}
+if(window.claude?.hot?.data&&Object.keys(window.claude.hot.data).length)S=Object.assign(fresh(),window.claude.hot.data);
+window.claude?.hot?.snapshot?.(()=>S);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const cs=id=>S.comps[id]||(S.comps[id]={p:.1,seen:0,ok:0,una:[],exam:0});
+const lvl=id=>{const c=S.comps[id];if(!c||!c.seen)return 0;if(c.exam&&c.una.length>=2)return 4;if(c.una.length>=2)return 3;if(c.ok)return 2;return 1};
+const LVN=['No iniciado','Expuesto','En práctica','Competente','Dominado'];
+function evidence(ids,ok,w,item,exam){
+ ids.forEach(id=>{const c=cs(id);c.seen=1;
+  const p=c.p,sl=.1,g=.1,T=.15;
+  let post=ok?p*(1-sl)/(p*(1-sl)+(1-p)*g):p*sl/(p*sl+(1-p)*(1-g));post=post+(1-post)*T;
+  c.p=Math.min(.99,Math.max(.01,p+w*(post-p)));
+  if(ok){c.ok++;if(w>=1&&!c.una.includes(item))c.una.push(item);if(exam)c.exam=1}});
+}
+const logA=t=>{S.log.unshift({t,at:Date.now()});S.log=S.log.slice(0,30)};
+const tierOpen=t=>S.rank>=t-1;
+const tierDone=t=>M.filter(m=>m.t===t).every(m=>S.mis[m.id]?.best);
+const reqOk=r=>r.req.every(id=>lvl(id)>=3);
+
+/* ---------- vistas ---------- */
+let TAB='hq';
+const ICON={hq:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',mis:'<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',car:'<svg viewBox="0 0 24 24"><path d="M4 20V14M10 20V9M16 20V5M22 20H2"/></svg>',me:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'};
+function shell(){
+ $('#app').innerHTML=`<header class="bar"><div class="logo">DATABASE <i>MASTERY</i></div><div class="rk"><b id="rkN"></b><span class="xp" id="rkX"></span></div></header><main id="main"></main><nav class="tabs">${[['hq','HQ'],['mis','Misiones'],['car','Carrera'],['me','Perfil']].map(([k,l])=>`<button data-k="${k}">${ICON[k]}${l}</button>`).join('')}</nav>`;
+ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{TAB=b.dataset.k;render()});
+ $('#main').addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(t)openMission(t.dataset.go);const x=e.target.closest('[data-exam]');if(x)startExam(+x.dataset.exam);const n=e.target.closest('[data-tab]');if(n){TAB=n.dataset.tab;render()}if(e.target.id==='wipe')askWipe()});
+}
+function misCard(m){
+ const st=S.mis[m.id],open=tierOpen(m.t);const c=CO[m.co];
+ const cls=!open?'lk':m.inc&&!st?.best?'inc':st?.best?'dn':'go';
+ return `<button class="card mis ${cls}" ${open?`data-go="${m.id}"`:'disabled'}><span class="ic">${st?.best?esc(st.best):m.inc?'!':'M'+m.id.slice(1)}</span><span><h3>${esc(m.title)}</h3><p>${esc(c.n)} · ${m.comps.map(esc).join(' · ')} · ${m.time} min${open?'':' · se desbloquea con el ascenso'}</p></span></button>`;
+}
+function examCard(i){
+ const r=RANKS[i];if(S.rank!==i-1)return'';
+ const td=tierDone(r.tier),rq=reqOk(r);
+ return `<div class="card"><div class="row"><h3 style="margin:0">Examen de ascenso: ${esc(r.n)}</h3><span class="pill ${td&&rq?'cy':''}">3 ítems · 12 min · sin pistas</span></div>
+ <ul class="req"><li class="${td?'y':'n'}">Misiones del nivel completadas</li>${r.req.map(id=>`<li class="${lvl(id)>=3?'y':'n'}">${id} ${esc(COMPS[id])}: Competente (${LVN[lvl(id)]})</li>`).join('')}</ul>
+ ${td&&!rq?'<p class="sub" style="margin:8px 0 0;font-size:14px">Competente exige 2 aciertos sin pistas en ejercicios distintos. Repite misiones: cada repetición usa datos nuevos.</p>':''}
+ <div style="margin-top:10px"><button class="btn pri" data-exam="${i}" ${td&&rq?'':'disabled'}>Empezar examen</button></div></div>`;
+}
+function render(){
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.k===TAB));
+ $('#rkN').textContent=RANKS[S.rank].n;$('#rkX').textContent=S.xp+' XP';
+ const mn=$('#main');
+ if(TAB==='hq'){
+  const next=M.find(m=>tierOpen(m.t)&&!S.mis[m.id]?.best);
+  const inc=M.find(m=>m.inc&&tierOpen(m.t)&&!S.mis[m.id]?.best);
+  const ex=RANKS.findIndex((r,i)=>i===S.rank+1);
+  const mast=Object.keys(COMPS).filter(id=>lvl(id)>=3).length;
+  mn.innerHTML=`<h1>Centro de mando</h1><p class="sub">${esc(RANKS[S.rank].n)} · ${S.rank<3?'objetivo: '+esc(RANKS[S.rank+1].n):'has completado el prototipo'}</p>
+  ${inc?`<div class="card alert"><div class="row"><span class="pill rd">SEV2</span><h3 style="margin:0">${esc(inc.title)}</h3></div><p class="sub" style="margin:6px 0 10px">${esc(CO[inc.co].n)}: ${esc(inc.msg({}))}</p><button class="btn pri" data-go="${inc.id}">Atender incidente</button></div>`:''}
+  <div class="stat"><div><b>${S.xp}</b><span>XP</span></div><div><b>${M.filter(m=>S.mis[m.id]?.best).length}/${M.length}</b><span>misiones</span></div><div><b>${mast}/${Object.keys(COMPS).length}</b><span>competencias ≥ Competente</span></div><div><b>${S.stats.sub?Math.round(S.stats.ok/S.stats.sub*100):0}%</b><span>envíos correctos</span></div></div>
+  ${next&&next!==inc?`<h2>Siguiente ticket</h2>${misCard(next)}`:''}
+  ${ex>0?examCard(ex):''}
+  ${S.rank>=3?`<div class="card"><h3>Fin del prototipo</h3><p class="sub" style="margin:4px 0 0">Has llegado a Database Developer. DBA y las especializaciones necesitan laboratorios de servidor (máquinas virtuales, réplicas, cloud) que forman parte de la app completa.</p></div>`:''}
+  <h2>Actividad</h2>${S.log.length?S.log.slice(0,6).map(l=>`<div class="card" style="padding:10px 14px;font-size:14px">${esc(l.t)}</div>`).join(''):'<p class="sub">Aún no hay actividad. Empieza por tu primer ticket.</p>'}`;
+ }else if(TAB==='mis'){
+  mn.innerHTML=`<h1>Misiones</h1><p class="sub">Cada misión crea una base de datos SQLite real con datos sintéticos nuevos. Se corrige contra datasets ocultos.</p>`+
+  Object.keys(CO).map(k=>`<h2>${esc(CO[k].n)}</h2><div class="grid">${M.filter(m=>m.co===k).map(misCard).join('')}</div>`).join('');
+ }else if(TAB==='car'){
+  mn.innerHTML=`<h1>Carrera</h1><p class="sub">Los ascensos exigen misiones, competencias demostradas sin ayuda y un examen.</p><div class="ladder">${RANKS.map((r,i)=>`<div class="rung card ${i<S.rank?'got':i===S.rank?'cur':''}"><div class="row"><h3 style="margin:0">${esc(r.n)}</h3>${i<=S.rank?'<span class="pill ok">conseguido</span>':''}</div>${r.req?`<ul class="req"><li class="${tierDone(r.tier)?'y':'n'}">Misiones de nivel ${r.tier}</li>${r.req.map(id=>`<li class="${lvl(id)>=3?'y':'n'}">${id} Competente</li>`).join('')}<li class="${S.rank>=i?'y':'n'}">Examen de ascenso</li></ul>`:''}</div>`).join('')}
+  ${LOCKED.map(n=>`<div class="rung card" style="opacity:.55"><h3 style="margin:0">${esc(n)}</h3><p class="sub" style="margin:4px 0 0;font-size:14px">Requiere laboratorios de servidor (Tier 2–4) de la app completa.</p></div>`).join('')}</div>
+  <h2>Competencias</h2><div class="card">${Object.entries(COMPS).map(([id,n])=>{const c=S.comps[id],l=lvl(id);return`<div class="comp"><code>${id}</code><div><div>${esc(n)}</div><div class="meter" style="margin-top:5px"><span style="width:${Math.round((c?.p||0)*100)}%"></span></div></div><div class="lv">${LVN[l]}</div></div>`}).join('')}</div>
+  <p class="sub" style="font-size:14px">La barra es la probabilidad estimada de dominio (rastreo bayesiano). Las pistas reducen el peso de la evidencia; la solución vista no cuenta. Dominado exige además aprobar el examen.</p>`;
+ }else{
+  mn.innerHTML=`<h1>Perfil</h1><div class="stat"><div><b>${S.stats.sub}</b><span>soluciones enviadas</span></div><div><b>${S.stats.ok}</b><span>correctas</span></div><div><b>${S.stats.hints}</b><span>pistas usadas</span></div></div>
+  <h2>Revisión de errores</h2>${S.errs.length?S.errs.slice(0,10).map(e=>`<div class="card"><div class="row"><span class="pill rd">${esc(e.m)}</span><span class="pill">${esc(MID[e.m]?.title||'')}</span></div><p style="margin:8px 0;font-size:14px">${esc(e.why)}</p><button class="btn" data-go="${esc(e.m)}">Reintentar con datos nuevos</button></div>`).join(''):'<p class="sub">Sin errores registrados.</p>'}
+  <h2>Historial de misiones</h2>${M.filter(m=>S.mis[m.id]).map(m=>`<div class="card row" style="justify-content:space-between"><span>${esc(m.title)}</span><span class="pill ${S.mis[m.id].best?'ok':''}">${S.mis[m.id].best||'sin completar'} · ${S.mis[m.id].tries} intentos</span></div>`).join('')||'<p class="sub">Todavía no has jugado ninguna misión.</p>'}
+  <h2>Partida</h2><p class="sub" style="font-size:14px">El progreso se guarda en este navegador.</p><button class="btn" id="wipe">Borrar progreso</button>`;
+ }
+}
+function askWipe(){
+ sheet(`<h3>¿Borrar todo el progreso?</h3><p class="sub">Se perderán XP, rangos y competencias de este navegador.</p><div class="acts"><button class="btn" data-close>Cancelar</button><button class="btn" style="color:var(--rd)" id="wipeOk">Borrar</button></div>`);
+ $('#wipeOk').onclick=()=>{S=fresh();save();closeSheet();TAB='hq';render()};
+}
+const sheet=h=>{$('#sheet').innerHTML=h;$('#modal').classList.add('open')};
+const closeSheet=()=>$('#modal').classList.remove('open');
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-close]'))closeSheet()});
+
+/* ---------- laboratorio ---------- */
+let L=null,clk=null;
+const hc=(m,i)=>Math.round(m.budget*[.1,.2,.4][i]);
+function buildDb(gen,seed){const d=new SQL.Database();GEN[gen](d,seed);return d}
+function openMission(id,exam){
+ const m=MID[id];if(!m)return;closeSheet();
+ const seed=newSeed(),p=m.p(rng(seed));
+ L&&L.db&&L.db.close();
+ L={m,seed,p,db:null,start:Date.now(),spent:0,hint:0,journal:[],exam,base:null};
+ $('#lTitle').innerHTML=`${esc(exam?`Examen · ítem ${exam.i+1}/3`:m.title)}<small>${esc(CO[m.co].n)}${exam?'':' · '+m.comps.join(' · ')}</small>`;
+ $('#out').innerHTML='<p class="info">Creando base de datos…</p>';$('#hints').innerHTML='';
+ $('#ed').value=exam?'':m.start;
+ $('#bHint').style.display=exam?'none':'';$('#bHint').disabled=false;$('#bHint').textContent=`Pista (−${hc(m,0)})`;
+ $('#lab').classList.add('open');tab('brief');
+ setTimeout(()=>{const t0=performance.now();L.db=buildDb(m.gen,seed);L.base=m.snap?m.snap(L.db):null;
+  $('#out').innerHTML=`<p class="info">Base de datos lista en ${Math.round(performance.now()-t0)} ms · SQLite ${esc(L.db.exec('select sqlite_version()')[0].values[0][0])} real en tu navegador</p>`;
+  briefPane();schemaPane();if(m.slow)measure(true)},30);
+ if(!exam){const st=S.mis[id]||(S.mis[id]={best:null,tries:0});st.tries++;m.comps.forEach(c=>cs(c).seen=1);save()}
+ briefPane();tick();clearInterval(clk);clk=setInterval(tick,1000);
+}
+function tick(){
+ if(!L)return;const el=(Date.now()-L.start)/1000;
+ const lim=L.exam?L.exam.deadline:L.m.time*60;const sec=L.exam?(L.exam.deadline-Date.now())/1000:lim-el;
+ $('#lClock').innerHTML=`<span style="color:${sec<0?'var(--rd)':sec<60?'var(--am)':'inherit'}">${sec<0?'+':''}${fmtT(Math.abs(sec))}</span><small>${L.exam?'restante':'SLA'}</small>`;
+ $('#lBudget').innerHTML=L.exam?'':`${L.m.budget-L.spent}<small>créditos</small>`;
+ if(L.exam&&sec<=0)submit(true);
+}
+function briefPane(){
+ const m=L.m,p=L.p,c=CO[m.co];
+ $('#pBrief').innerHTML=`<div class="npc"><span class="av">${c.av}</span><div class="msg"><b class="n">${esc(c.who)} · ${esc(c.role)}</b>${esc(m.msg(p))}</div></div>
+ <h3>Objetivos</h3><ul class="obj">${m.obj(p).map(o=>typeof o==='string'?`<li>${esc(o)}</li>`:`<li class="opt">${esc(o.o)}</li>`).join('')}</ul>
+ ${m.slow?`<h3>Consulta de la app</h3><pre class="hint" style="background:var(--s1);border:1px solid var(--line)">${esc(m.slow)}</pre><div id="perf" class="info"></div><button class="btn" id="bMeasure">Medir rendimiento</button>`:''}
+ <dl class="kv" style="margin-top:14px"><dt>Entorno</dt><dd>SQLite real · datos sintéticos (semilla ${L.seed})</dd><dt>Evaluación</dt><dd>${m.kind==='query'?'tu consulta se ejecuta también en 2 datasets ocultos':m.kind==='plan'?'plan de ejecución real':'estado real de la base de datos'}</dd>${L.exam?'':`<dt>Presupuesto</dt><dd>${m.budget} créditos simulados; las pistas y los envíos fallidos cuestan</dd>`}</dl>`;
+ const bm=$('#bMeasure');if(bm)bm.onclick=()=>measure(false);
+}
+function measure(first){
+ if(!L?.db)return;const r=rng(L.seed);const t0=performance.now();
+ for(let i=0;i<40;i++)L.db.exec(L.m.slow.replace('1234',1+Math.floor(r()*2000)));
+ const ms=(performance.now()-t0)/40;if(first)L.base0=ms;
+ const pf=$('#perf');if(pf)pf.textContent=`Media real de 40 ejecuciones: ${ms.toFixed(2)} ms${L.base0&&!first?` (antes: ${L.base0.toFixed(2)} ms, ${(L.base0/ms).toFixed(1)}× más rápido)`:''}`;
+}
+function schemaPane(){
+ const d=L.db;const ts=d.exec("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")[0]?.values.map(v=>v[0])||[];
+ $('#pSchema').innerHTML=`<h3>Esquema</h3><p class="info">Toca un nombre para insertarlo en el editor.</p>`+ts.map(t=>{const cols=d.exec(`PRAGMA table_info("${t.replace(/"/g,'""')}")`)[0].values;const ix=d.exec(`PRAGMA index_list("${t.replace(/"/g,'""')}")`)[0]?.values||[];const n=d.exec(`SELECT COUNT(*) FROM "${t.replace(/"/g,'""')}"`)[0].values[0][0];
+  return`<details class="tbl" open><summary>${esc(t)} <span class="pill">${n} filas</span></summary><ul>${cols.map(c=>`<li data-ins="${esc(c[1])}">${esc(c[1])} <span>${esc(c[2]||'')}${c[5]?' PK':''}${c[3]?' NOT NULL':''}</span></li>`).join('')}${ix.map(i=>`<li><span>índice ${esc(i[1])}</span></li>`).join('')}</ul></details>`}).join('');
+ $('#pSchema').querySelectorAll('summary').forEach(s=>s.addEventListener('dblclick',()=>ins(s.firstChild.textContent.trim()+' ')));
+ $('#pSchema').querySelectorAll('[data-ins]').forEach(li=>li.onclick=()=>ins(li.dataset.ins+' '));
+ keys();
+}
+function keys(){
+ const ts=L?.db?L.db.exec("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")[0]?.values.map(v=>v[0])||[]:[];
+ const k=['SELECT ','FROM ','WHERE ','JOIN ',' ON ','GROUP BY ','HAVING ','ORDER BY ',' DESC','AND ','OR ','IS NULL','NOT EXISTS ','COUNT(*)','SUM(','(',')',',','=','<','>',"'",'.',';','*','\n'];
+ $('#keys').innerHTML=ts.map(t=>`<button class="key t" data-k="${esc(t)} ">${esc(t)}</button>`).join('')+k.map(x=>`<button class="key" data-k="${esc(x)}">${x==='\n'?'↵':esc(x.trim()||x)}</button>`).join('');
+}
+$('#keys').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k]');if(b){e.preventDefault();ins(b.dataset.k)}});
+function ins(t){const e=$('#ed');const a=e.selectionStart,b=e.selectionEnd;e.setRangeText(t,a,b,'end');e.focus();if(innerWidth<900)tab('sql')}
+function tab(t){document.querySelectorAll('#lTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.dataset.p===t))}
+$('#lTabs').onclick=e=>{const b=e.target.closest('button');if(b)tab(b.dataset.t)};
+function grid(r){
+ if(!r)return'<p class="info">Sentencia ejecutada. No devuelve filas.</p>';
+ const n=r.values.length,show=r.values.slice(0,200);
+ return`<div class="res"><table><thead><tr>${r.columns.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${show.map(v=>`<tr>${v.map(x=>x===null?'<td class="nul">NULL</td>':typeof x==='number'?`<td class="num">${esc(x)}</td>`:`<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="info">${n} fila${n===1?'':'s'}${n>200?' · se muestran 200':''}</p>`;
+}
+function run(){
+ if(!L?.db)return;const sql=$('#ed').value.trim();if(!sql)return;
+ const t0=performance.now();
+ try{const res=L.db.exec(sql);const ms=performance.now()-t0;L.journal.push(sql);
+  $('#out').innerHTML=grid(res[res.length-1])+`<p class="info">${ms.toFixed(1)} ms · ${res.length} conjunto${res.length===1?'':'s'} de resultados · ${L.db.getRowsModified()} filas modificadas en la última sentencia</p>`;
+  if(/\b(CREATE|DROP|ALTER)\b/i.test(sql))schemaPane();
+ }catch(e){$('#out').innerHTML=`<div class="err">${esc(e.message)}</div><p class="info">Error real devuelto por SQLite.</p>`}
+}
+$('#bRun').onclick=run;
+$('#ed').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();run()}if(e.key==='Tab'){e.preventDefault();ins('  ')}});
+$('#bReset').onclick=()=>{if(!L)return;L.db.close();L.db=buildDb(L.m.gen,L.seed);L.journal=[];L.base=L.m.snap?L.m.snap(L.db):null;schemaPane();$('#out').innerHTML='<p class="info">Laboratorio reiniciado al estado inicial.</p>'};
+$('#bHint').onclick=()=>{
+ if(!L||L.hint>=3)return;const cost=hc(L.m,L.hint);
+ const h=L.m.hints[L.hint];const txt=typeof h==='function'?h(L.p):h;
+ L.hint++;L.spent+=cost;S.stats.hints++;save();
+ $('#hints').innerHTML+=`<div class="hint"><b>Pista ${L.hint}${L.hint===3?' · solución':''}</b> <span class="pill am">−${cost}</span>${L.hint===3?`<pre>${esc(txt)}</pre>`:'<br>'+esc(txt)}</div>`;
+ $('#bHint').textContent=L.hint>=3?'Sin más pistas':`Pista ${L.hint+1} (−${hc(L.m,L.hint)})`;if(L.hint>=3)$('#bHint').disabled=true;tick();
+};
+const norm=v=>v===null?'∅':typeof v==='number'?String(Math.round(v*100)/100):String(v);
+function compare(u,r,m){
+ const E={columns:null,values:[]};u=u||E;r=r||E;
+ if(u.columns&&r.columns&&u.columns.length!==r.columns.length)return`Se esperaban ${r.columns.length} columnas y tu consulta devuelve ${u.columns.length}.`;
+ const ku=u.values.map(v=>v.map(norm).join('\u0001')).sort(),kr=r.values.map(v=>v.map(norm).join('\u0001')).sort();
+ if(ku.length!==kr.length)return`Tu consulta devuelve ${ku.length} filas; se esperaban ${kr.length}.`;
+ if(ku.some((k,i)=>k!==kr[i]))return'Mismo número de filas, pero algunos valores no coinciden.';
+ if(m.order>=0&&u.values.some((v,i)=>norm(v[m.order])!==norm(r.values[i][m.order])))return'Las filas son correctas, pero el orden no.';
+ return null;
+}
+function lastRes(db,sql){const x=db.exec(sql);return x[x.length-1]}
+function grade(){
+ const m=L.m,sql=$('#ed').value.trim();const checks=[];
+ if(m.kind==='query'){
+  if(!sql)return[[false,'El editor está vacío']];
+  const sets=[['visible',L.db,false],['oculto A',buildDb(m.gen,L.seed+101),true],['oculto B',buildDb(m.gen,L.seed+202),true]];
+  for(const[n,d,tmp] of sets){let msg;try{msg=compare(lastRes(d,sql),lastRes(d,m.ref(L.p)),m)}catch(e){msg='Error de SQLite: '+e.message}
+   checks.push([!msg,`Dataset ${n}: ${msg||'resultado correcto'}`]);if(tmp)d.close()}
+ }else return m.check(L.db,L.p,L,m);
+ return checks;
+}
+function submit(timeout){
+ if(!L?.db)return;
+ let ch;try{ch=grade()}catch(e){ch=[[false,'Error al evaluar: '+e.message]]}
+ const req=ch.filter(c=>!c[2]),pass=req.every(c=>c[0]);const bonus=ch.filter(c=>c[2]&&c[0]).length;
+ const m=L.m;S.stats.sub++;if(pass)S.stats.ok++;
+ const item=m.id+':'+L.seed;
+ if(L.exam){
+  evidence(m.comps,pass,pass?1.5:1,item,pass);
+  L.exam.res.push(pass);save();
+  if(timeout||L.exam.i>=2)return finishExam();
+  const ex=L.exam;ex.i++;openMission(ex.items[ex.i],ex);return;
+ }
+ const w=[1,.6,.3,0][L.hint];
+ evidence(m.comps,pass,pass?w:1,item,false);
+ if(!pass){L.spent+=Math.round(m.budget*.1);const why=req.find(c=>!c[0])[1];S.errs.unshift({m:m.id,why,at:Date.now()});S.errs=S.errs.slice(0,20);save();tick();
+  sheet(`<h3>Todavía no</h3><ul class="chk">${ch.map(c=>`<li class="${c[0]?'y':c[2]?'o':'n'}">${c[0]?'✓':c[2]?'○':'✕'} ${esc(c[1])}</li>`).join('')}</ul><p class="sub" style="font-size:14px">−${Math.round(m.budget*.1)} créditos. El error queda en tu revisión de errores.</p><button class="btn pri" data-close>Seguir trabajando</button>`);return}
+ const el=(Date.now()-L.start)/1000,lim=m.time*60;
+ const sc=Math.min(100,Math.round(55+(el<=lim?15:Math.max(0,15*(1-(el-lim)/lim)))+15*Math.max(0,(m.budget-L.spent)/m.budget)+(L.hint?0:10)+bonus*5));
+ const g=sc>=95?'A+':sc>=88?'A':sc>=80?'B':sc>=70?'C':'D';
+ const st=S.mis[m.id];const ord=['D','C','B','A','A+'];if(!st.best||ord.indexOf(g)>ord.indexOf(st.best))st.best=g;
+ const xp=Math.round(m.t*60*(L.hint?1-L.hint*.25:1.3)+sc);S.xp+=xp;
+ logA(`${m.title}: ${g} (+${xp} XP)${L.hint?'':' sin pistas'}`);save();
+ sheet(`<div class="row" style="align-items:flex-end;gap:16px"><div class="grade">${g}</div><div><h3>Misión completada</h3><p class="sub" style="margin:0">${sc}/100 · +${xp} XP</p></div></div>
+ <ul class="chk">${ch.map(c=>`<li class="${c[0]?'y':c[2]?'o':'n'}">${c[0]?'✓':'○'} ${esc(c[1])}</li>`).join('')}</ul>
+ <dl class="kv"><dt>Tiempo</dt><dd>${fmtT(el)} de ${m.time}:00</dd><dt>Presupuesto</dt><dd>${m.budget-L.spent} de ${m.budget} créditos</dd><dt>Evidencia</dt><dd>${L.hint?`con pistas (peso ${w})`:'sin ayuda (peso completo)'} en ${m.comps.join(', ')}</dd></dl>
+ <div class="acts"><button class="btn" id="again">Repetir con datos nuevos</button><span class="sp"></span><button class="btn pri" id="toHq">Volver a HQ</button></div>`);
+ $('#again').onclick=()=>openMission(m.id);$('#toHq').onclick=()=>{closeSheet();closeLab()};
+}
+$('#bSubmit').onclick=()=>submit(false);
+function closeLab(){clearInterval(clk);L&&L.db&&L.db.close();L=null;$('#lab').classList.remove('open');TAB=TAB||'hq';render()}
+$('#lClose').onclick=()=>{if(L?.exam){sheet(`<h3>¿Abandonar el examen?</h3><p class="sub">Contará como suspenso.</p><div class="acts"><button class="btn" data-close>Seguir</button><button class="btn" id="quit">Abandonar</button></div>`);$('#quit').onclick=()=>{L.exam.res.push(false,false,false);finishExam()};return}closeLab()};
+function startExam(i){
+ const r=RANKS[i];const items=shuffle(rng(newSeed()),r.exam);
+ sheet(`<h3>Examen: ${esc(r.n)}</h3><p class="sub">3 problemas nuevos con datos que nunca has visto. 12 minutos en total, sin pistas y sin ver la corrección hasta el final. Necesitas 2 de 3.</p><div class="acts"><button class="btn" data-close>Ahora no</button><button class="btn pri" id="go">Empezar</button></div>`);
+ $('#go').onclick=()=>openMission(items[0],{rank:i,items,i:0,res:[],deadline:Date.now()+12*60e3});
+}
+function finishExam(){
+ const ex=L.exam;const ok=ex.res.filter(Boolean).length;const pass=ok>=2;const r=RANKS[ex.rank];
+ clearInterval(clk);L.db&&L.db.close();L=null;$('#lab').classList.remove('open');
+ if(pass){S.rank=ex.rank;S.xp+=300;logA(`Ascenso a ${r.n} (examen ${ok}/3, +300 XP)`)}else logA(`Examen ${r.n}: ${ok}/3, no superado`);
+ save();TAB='hq';render();
+ sheet(pass?`<div class="grade" style="font-size:40px">${esc(r.n)}</div><h3 style="margin-top:10px">Ascenso conseguido</h3><p class="sub">${ok}/3 correctos · +300 XP. Las competencias evaluadas con acierto pasan a Dominado cuando ya eran Competentes.${ex.rank<3?' Se han desbloqueado nuevas misiones.':''}</p><button class="btn pri" data-close>Continuar</button>`
+ :`<h3>Examen no superado</h3><p class="sub">${ok}/3 correctos; se necesitan 2. Repasa la revisión de errores y vuelve a intentarlo: el examen siguiente tendrá problemas nuevos.</p><button class="btn pri" data-close>Entendido</button>`);
+}
+
+/* ---------- arranque ---------- */
+function start(d){if(d&&typeof d==='object'&&Object.keys(d).length)S=Object.assign(fresh(),d);shell();render()}
+const boot=()=>{
+ if(typeof initSqlJs!=='function'){
+  if(!boot.tried){boot.tried=1;const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-asm.js';sc.onload=boot;sc.onerror=boot;document.head.appendChild(sc);return}
+  $('#bootMsg').textContent='No se pudo cargar el motor SQLite (sql.js). Comprueba la conexión y recarga la página.';return}
+ initSqlJs().then(s=>{SQL=s;window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{})}).catch(e=>{$('#bootMsg').textContent='Error al iniciar SQLite: '+e.message});
+};
+boot();
+}
+</script>
+</body>
+</html>
