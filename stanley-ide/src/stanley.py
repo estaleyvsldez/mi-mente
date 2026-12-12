@@ -188,6 +188,8 @@ HINTS = {
 
 
 def hint(e):
+    if isinstance(e, SyntaxError) and any(q in str(e) for q in "\u201c\u201d\u2018\u2019"):
+        return "Usaste comillas tipográficas (“ ” ‘ ’). En Python se usan comillas rectas: \" o '."
     return HINTS.get(type(e).__name__, "")
 
 

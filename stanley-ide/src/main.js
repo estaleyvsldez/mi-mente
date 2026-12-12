@@ -344,6 +344,18 @@ const pyLint = linter(async (v) => {
     });
   } catch { return []; }
 }, { delay: 700 });
+// Comillas del teclado de iPhone (“ ” ‘ ’) → comillas de Python (" ')
+const QUOTES = { "\u201C": '"', "\u201D": '"', "\u201E": '"', "\u2018": "'", "\u2019": "'", "\u00AB": '"', "\u00BB": '"' };
+const fixQuotes = (t) => t.replace(/[\u201C\u201D\u201E\u2018\u2019\u00AB\u00BB]/g, (c) => QUOTES[c]);
+const quoteFilter = EditorState.transactionFilter.of((tr) => {
+  if (!tr.docChanged || !(tr.isUserEvent("input") || tr.isUserEvent("paste") || tr.isUserEvent("drop"))) return tr;
+  const fixes = [];
+  tr.changes.iterChanges((fa, ta, fb, tb, ins) => {
+    const txt = ins.toString();
+    for (let i = 0; i < txt.length; i++) if (QUOTES[txt[i]]) fixes.push({ from: fb + i, to: fb + i + 1, insert: QUOTES[txt[i]] });
+  });
+  return fixes.length ? [tr, { changes: fixes, sequential: true }] : tr;
+});
 const wrapC = new Compartment();
 // Sangría colgante: las líneas largas continúan alineadas con su sangría
 const wrapIndent = ViewPlugin.fromClass(class {
@@ -380,6 +392,7 @@ const extensions = (path) => [
     ...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, indentWithTab,
   ]),
   EditorView.updateListener.of((u) => { if (u.docChanged) onDocChange(); }),
+  quoteFilter,
   EditorView.contentAttributes.of({ autocapitalize: "off", autocorrect: "off", spellcheck: "false" }),
 ];
 let view;
@@ -1075,7 +1088,7 @@ async function boot() {
   $("#btnReset").onclick = async () => { if (await confirmBox("¿Reiniciar el intérprete Python? Se perderán las variables de la consola.")) { S.running = false; updButtons(); S.vars = []; renderVars(); con("sys", "\n⟲ Reiniciando intérprete…\n"); Py.restart(); } };
   $("#btnMax").onclick = () => document.body.classList.toggle("pmax");
   document.querySelectorAll("#panelTabs [data-p]").forEach((b) => b.onclick = () => { showPanel(b.dataset.p); if (b.dataset.p === "debug") renderDebug(); });
-  $("#inp").addEventListener("input", ghost);
+  $("#inp").addEventListener("input", (e) => { const i = e.target, v = fixQuotes(i.value); if (v !== i.value) { const c = i.selectionStart; i.value = v; i.setSelectionRange(c, c); } ghost(); });
   for (const ev of ["focus", "blur"]) $("#inp").addEventListener(ev, () => setTimeout(ghost, 0));
   $("#inp").onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); submitInput(); } else if (e.key === "ArrowUp") { e.preventDefault(); histNav(-1); } else if (e.key === "ArrowDown") { e.preventDefault(); histNav(1); } };
   $("#btnSend").onclick = submitInput; $("#hUp").onclick = () => histNav(-1); $("#hDn").onclick = () => histNav(1);
