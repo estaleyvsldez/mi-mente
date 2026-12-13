@@ -9,7 +9,7 @@ Plataforma de entrenamiento de memoria para iPhone: ocho categorías de material
 ```bash
 npm install
 npm run ios          # Expo Go o build de desarrollo en el simulador de iOS
-npm test             # 317 pruebas (generación, evaluación, dificultad, modos, estadísticas, persistencia, motor de sesión)
+npm test             # 318 pruebas (generación, evaluación, dificultad, modos, estadísticas, persistencia, motor de sesión)
 npm run typecheck    # TypeScript estricto
 npm run lint         # ESLint (config de Expo + reglas de React Compiler)
 npm run export:ios   # comprueba que el bundle de iOS compila

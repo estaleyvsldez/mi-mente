@@ -87,7 +87,7 @@ Para la nube (futuro), los identificadores ya son únicos globalmente (`newId`) 
 
 ## 6. Calidad
 
-- **317 pruebas** (`npm test`):
+- **318 pruebas** (`npm test`):
   - Generación de los 32 tipos en varios niveles y semillas (validez, determinismo, ausencia de duplicados, respuestas perfectas = 100 %).
   - Evaluación de todos los tipos de tarea.
   - Curvas y reglas adaptativas.
