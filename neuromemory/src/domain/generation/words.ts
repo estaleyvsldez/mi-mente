@@ -110,8 +110,12 @@ const cloze: Generator = (ctx) => {
   const blankIdx = new Set(blanks.map((b) => b.i));
   const questions: Question[] = blanks.map((b, qi) => {
     const shown = tokens.map((t, i) => (i === b.i ? '【 ? 】' : blankIdx.has(i) ? BLANK : t)).join(' ');
-    const others = tokens.filter((t, i) => i !== b.i && normalizeWord(t) !== normalizeWord(b.t) && normalizeWord(t).length >= 4);
-    const wrong = [...rng.sample(others, Math.min(1, others.length)), ...pickWordDistractors(rng, [b.t], 3, p.distractorSimilarity)]
+    // Distractores: otra palabra oculta de la misma frase (si hay varios huecos) y palabras del banco
+    // que no aparecen en la frase. Nunca una palabra visible en el enunciado.
+    const visible = new Set(tokens.filter((_, i) => !blankIdx.has(i)).map(normalizeWord));
+    const hiddenOthers = blanks.filter((o) => o.i !== b.i && normalizeWord(o.t) !== normalizeWord(b.t) && !visible.has(normalizeWord(o.t))).map((o) => o.t);
+    const bank = pickWordDistractors(rng, [b.t], 6, p.distractorSimilarity).filter((w) => !visible.has(normalizeWord(w)));
+    const wrong = [...rng.sample(hiddenOthers, Math.min(1, hiddenOthers.length)), ...bank]
       .filter((w, i, arr) => arr.findIndex((x) => normalizeWord(x) === normalizeWord(w)) === i)
       .slice(0, 3);
     return {

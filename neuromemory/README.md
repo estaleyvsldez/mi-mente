@@ -24,7 +24,7 @@ Scripts auxiliares: `node scripts/generate-sounds.js` sintetiza los sonidos (WAV
 | Área | Contenido |
 | --- | --- |
 | Categorías | Números, colores, imágenes, palabras, frases y textos, animales y objetos, memoria espacial, memoria mixta |
-| Ejercicios | 31 tipos (secuencia exacta, inversa, bloques, varias secuencias a la vez, patrones de color, imágenes repetidas, posición, orden, distractores, recuerdo libre, palabras que faltan, completar frases, párrafos con preguntas, parejas asociadas, clasificación, características, rutas, ubicaciones, secuencias mixtas…) |
+| Ejercicios | 32 tipos (secuencia exacta, inversa, bloques, varias secuencias a la vez, patrones de color, imágenes repetidas, posición, orden, distractores, recuerdo libre, palabras que faltan, completar frases, párrafos con preguntas, parejas asociadas, clasificación, características, rutas, ubicaciones, secuencias mixtas…) |
 | Modos | Libre, desafío diario, progresivo (3 vidas), contrarreloj (3 min), resistencia (20 rondas, análisis de fatiga), memoria inversa, multitarea (tarea secundaria durante la presentación), mixto, evaluación estandarizada (8 pruebas con parámetros fijos) |
 | Velocidad | Preajustes de 0,2 / 0,5 / 1 / 2 / 3 / 5 s, la velocidad del nivel o modo automático (escalera de velocidad independiente de la precisión) |
 | Dificultad | 30 niveles por categoría que combinan cantidad, exposición, intervalo, tiempo de respuesta, retención, similitud de distractores, información simultánea y complejidad. Adaptativa, por nivel fijo o totalmente personalizada |

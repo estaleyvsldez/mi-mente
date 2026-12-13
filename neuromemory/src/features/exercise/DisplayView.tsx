@@ -3,7 +3,7 @@ import type { Display } from '../../domain/core/types';
 import { StimulusView, type StimulusSize } from '../../ui/components/Stimulus';
 import { T } from '../../ui/components/primitives';
 import { useTheme } from '../../ui/theme/ThemeContext';
-import { FONTS, RADIUS, SPACE } from '../../ui/theme/tokens';
+import { FONTS, SPACE } from '../../ui/theme/tokens';
 import { GridBoard, type BoardCell } from './GridBoard';
 
 /** Representa un paso de la presentación. */
@@ -69,7 +69,7 @@ export function DisplayView({ display }: { display: Display }) {
       return (
         <ScrollView
           style={{ maxHeight: 420, alignSelf: 'stretch' }}
-          contentContainerStyle={{ padding: SPACE.lg, backgroundColor: t.surface, borderRadius: RADIUS.lg }}
+          contentContainerStyle={{ padding: SPACE.lg }}
         >
           <Text
             style={{

@@ -175,7 +175,8 @@ export function OrderedPickRecall({ task, onChange }: RecallProps<'ordered-pick'
   return (
     <View style={{ gap: SPACE.lg }}>
       <View style={[styles.slots, { backgroundColor: t.surface, borderColor: t.border }]} accessibilityLabel={`Respuesta: ${picked.length} de ${max}`}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, alignItems: 'center', paddingRight: 8 }}>
+        {/* Las casillas se reparten en varias filas para que todas las posiciones estén siempre a la vista. */}
+        <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
           {Array.from({ length: max }, (_, i) => {
             const s = picked[i] !== undefined ? task.options[picked[i]] : null;
             return (
@@ -194,7 +195,7 @@ export function OrderedPickRecall({ task, onChange }: RecallProps<'ordered-pick'
               </View>
             );
           })}
-        </ScrollView>
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Deshacer"

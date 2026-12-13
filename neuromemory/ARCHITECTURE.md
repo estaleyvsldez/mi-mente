@@ -12,7 +12,7 @@
 ```
 src/
 ├── domain/                 Lógica pura (TypeScript, sin React)
-│   ├── core/               Tipos (categorías, modos, 31 tipos de ejercicio, estímulos, tareas de recuerdo) y RNG con semilla
+│   ├── core/               Tipos (categorías, modos, 32 tipos de ejercicio, estímulos, tareas de recuerdo) y RNG con semilla
 │   ├── content/            Material: 25 colores (HSL + distancia), pictogramas (5 grupos + figuras SVG), 256 palabras en 16 campos semánticos, 40 frases y generador de párrafos
 │   ├── generation/         Un generador por familia (números, colores, imágenes/animales-objetos, palabras/textos, espacial/mixta)
 │   ├── evaluation/         Evaluación por tipo de tarea, puntuación, tarea secundaria y respuesta perfecta (para las pruebas)
@@ -88,7 +88,7 @@ Para la nube (futuro), los identificadores ya son únicos globalmente (`newId`) 
 ## 6. Calidad
 
 - **317 pruebas** (`npm test`):
-  - Generación de los 31 tipos en varios niveles y semillas (validez, determinismo, ausencia de duplicados, respuestas perfectas = 100 %).
+  - Generación de los 32 tipos en varios niveles y semillas (validez, determinismo, ausencia de duplicados, respuestas perfectas = 100 %).
   - Evaluación de todos los tipos de tarea.
   - Curvas y reglas adaptativas.
   - Planificador de los 9 modos.
@@ -96,7 +96,8 @@ Para la nube (futuro), los identificadores ya son únicos globalmente (`newId`) 
   - Repositorio sobre SQLite real, incluido cerrar y reabrir la base de datos.
   - Motor de sesión de principio a fin.
 - TypeScript estricto, ESLint con las reglas de React Compiler y Prettier.
-- Bundle de iOS verificado con `expo export --platform ios`. La interfaz se ha recorrido en Chromium (exportación web) en modo claro y oscuro.
+- Bundle de iOS verificado con `expo export --platform ios`.
+- Prueba de humo de la interfaz (`npm run export:web && npm run smoke:web`): recorre los 32 tipos de ejercicio en Chromium hasta el resultado de la ronda y falla si hay errores en consola. Además se han revisado a mano el modo claro y el oscuro, la multitarea y la recuperación de sesión tras cerrar la app.
 - Accesibilidad: etiquetas y roles en todos los controles, gráficas con vista de tabla, el estado nunca se indica solo con color, se respeta «reducir movimiento» y el tamaño de texto dinámico tiene topes en los elementos críticos.
 
 ## 7. Estado por fases
@@ -105,7 +106,7 @@ Para la nube (futuro), los identificadores ya son únicos globalmente (`newId`) 
 | --- | --- |
 | 1. Arquitectura y estructura | ✅ Terminada |
 | 2. Diseño visual y navegación | ✅ Identidad propia (tipografía Space Grotesk + Inter, ámbar sobre grafito, iconos y gráficas SVG propios), 10 pantallas principales y 6 secundarias |
-| 3. Motor de generación | ✅ 31 tipos deterministas |
+| 3. Motor de generación | ✅ 32 tipos deterministas |
 | 4. Evaluación y dificultad progresiva | ✅ |
 | 5. Todas las categorías | ✅ Las 8 categorías (ver pendientes) |
 | 6. Estadísticas, historial y almacenamiento | ✅ |

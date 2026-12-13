@@ -197,4 +197,28 @@ describe('generación de ejercicios', () => {
     expect(stream).toHaveLength(8);
     expect(repeatSteps).toHaveLength(3);
   });
+
+  it('completar frases: ninguna opción incorrecta es una palabra visible en el enunciado', () => {
+    for (const level of [1, 10, 20, 30]) {
+      for (let seed = 1; seed <= 40; seed++) {
+        const ex = generateExercise({ typeId: 'text-cloze', params: paramsForLevel('texts', level), options: withDefaultOptions(), seed });
+        if (ex.recall.type !== 'questions') throw new Error('tipo de tarea inesperado');
+        for (const q of ex.recall.questions) {
+          const visible = new Set(
+            q.prompt
+              .split(':')
+              .slice(1)
+              .join(':')
+              .toLowerCase()
+              .split(/[\s.,;:¡!¿?]+/),
+          );
+          for (const o of q.options) {
+            if (o.key === q.answerKey || o.kind !== 'word') continue;
+            expect(visible.has(o.text.toLowerCase())).toBe(false);
+          }
+          expect(new Set(q.options.map((o) => o.key)).size).toBe(q.options.length);
+        }
+      }
+    }
+  });
 });

@@ -52,7 +52,8 @@
     "export:ios": "expo export --platform ios --output-dir dist-ios",
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"scripts/*.js\"",
     "export:web": "expo export --platform web --output-dir dist-web",
-    "icons": "node scripts/generate-icons.js"
+    "icons": "node scripts/generate-icons.js",
+    "smoke:web": "node scripts/smoke-web.js"
   },
   "private": true,
   "jest": {
