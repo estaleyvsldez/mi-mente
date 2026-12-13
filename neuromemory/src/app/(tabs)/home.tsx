@@ -24,7 +24,10 @@ function greeting(name: string): string {
 }
 
 /** Categoría recomendada: la menos practicada en los últimos 7 días (desempate: menor precisión). */
-function recommendCategory(rounds: Array<{ category: CategoryId; createdAt: number; accuracy: number }>, now: number): { category: CategoryId; reason: string } {
+function recommendCategory(
+  rounds: Array<{ category: CategoryId; createdAt: number; accuracy: number }>,
+  now: number,
+): { category: CategoryId; reason: string } {
   const week = rounds.filter((r) => r.createdAt >= now - 7 * 86400000);
   const scored = CATEGORY_IDS.map((c) => {
     const rs = week.filter((r) => r.category === c);
@@ -45,12 +48,16 @@ export default function Home() {
   const progress = useAppStore((s) => s.progress);
   const { data } = useRepoData(async (repo) => {
     const [rounds, active, daily] = await Promise.all([repo.allRounds(), repo.getActiveSession(), repo.dailyHistory()]);
-    return { rounds, active, daily };
+    return { rounds, active, daily, now: Date.now() };
   });
-  const now = Date.now();
+  if (!data) return <Screen tabBarSpace>{null}</Screen>;
+  const now = data.now;
   const rounds = data?.rounds ?? [];
   const goal = dailyGoalProgress(rounds, { rounds: settings.dailyGoalRounds, minutes: settings.dailyGoalMinutes }, now);
-  const streak = computeStreak(rounds.map((r) => r.createdAt), now);
+  const streak = computeStreak(
+    rounds.map((r) => r.createdAt),
+    now,
+  );
   const weekly = weeklyChallenges(rounds, now);
   const today = dayKey(now);
   const plan = dailyPlan(today);
@@ -78,7 +85,8 @@ export default function Home() {
               <View style={{ flex: 1 }}>
                 <T variant="bodyStrong">Tienes una sesión sin terminar</T>
                 <T variant="small" tone="muted">
-                  {MODES[data.active.mode].title} · {data.active.roundsCompleted} ronda{data.active.roundsCompleted === 1 ? '' : 's'} guardada{data.active.roundsCompleted === 1 ? '' : 's'}
+                  {MODES[data.active.mode].title} · {data.active.roundsCompleted} ronda{data.active.roundsCompleted === 1 ? '' : 's'} guardada
+                  {data.active.roundsCompleted === 1 ? '' : 's'}
                 </T>
               </View>
             </Row>
@@ -134,7 +142,18 @@ export default function Home() {
           <Card onPress={() => launchSession(baseConfig('daily'))} accessibilityLabel="Empezar el desafío diario">
             <Row gap={SPACE.sm} style={{ flexWrap: 'wrap' }}>
               {plan.map((p, i) => (
-                <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 10, borderRadius: RADIUS.pill, backgroundColor: t.surfaceAlt }}>
+                <View
+                  key={i}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    paddingVertical: 6,
+                    paddingHorizontal: 10,
+                    borderRadius: RADIUS.pill,
+                    backgroundColor: t.surfaceAlt,
+                  }}
+                >
                   <CategoryGlyph category={p.category} size={16} />
                   <T variant="small">{EXERCISE_TYPES[p.typeId].title}</T>
                 </View>
@@ -177,7 +196,11 @@ export default function Home() {
                 <View key={c.id} accessible accessibilityLabel={`${c.title}: ${c.description} ${c.current} de ${c.target}${c.completed ? ', completado' : ''}`}>
                   <Row style={{ justifyContent: 'space-between' }}>
                     <T variant="bodyStrong">{c.title}</T>
-                    {c.completed ? <Icon name="check" size={18} color={t.success} strokeWidth={2.4} /> : <T variant="small" tone="muted">{`${c.current}/${c.target}`}</T>}
+                    {c.completed ? (
+                      <Icon name="check" size={18} color={t.success} strokeWidth={2.4} />
+                    ) : (
+                      <T variant="small" tone="muted">{`${c.current}/${c.target}`}</T>
+                    )}
                   </Row>
                   <T variant="small" tone="muted" style={{ marginBottom: 6 }}>
                     {c.description}
@@ -191,10 +214,22 @@ export default function Home() {
       </Animated.View>
 
       <Animated.View entering={enter(6)}>
-        <Section title="Nivel por categoría" action={<T variant="small" tone="accent" onPress={() => router.push('/stats')}>Ver progreso</T>}>
+        <Section
+          title="Nivel por categoría"
+          action={
+            <T variant="small" tone="accent" onPress={() => router.push('/stats')}>
+              Ver progreso
+            </T>
+          }
+        >
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm }}>
             {CATEGORY_IDS.map((c) => (
-              <Card key={c} onPress={() => router.push({ pathname: '/configure', params: { mode: 'free', category: c } })} style={{ width: '48.5%', padding: SPACE.md }} accessibilityLabel={`${CATEGORIES[c].title}, nivel ${progress[c]?.level ?? 1}`}>
+              <Card
+                key={c}
+                onPress={() => router.push({ pathname: '/configure', params: { mode: 'free', category: c } })}
+                style={{ width: '48.5%', padding: SPACE.md }}
+                accessibilityLabel={`${CATEGORIES[c].title}, nivel ${progress[c]?.level ?? 1}`}
+              >
                 <Row gap={SPACE.sm}>
                   <CategoryGlyph category={c} size={22} />
                   <T variant="small" numberOfLines={1} style={{ flex: 1 }}>

@@ -122,11 +122,7 @@ function isSlow(r: RecentResult, rules: AdaptiveRules): boolean {
  * Registra una ronda y decide el siguiente nivel / velocidad.
  * `autoSpeed`: si está activo, también se ajusta el factor de velocidad.
  */
-export function applyResult(
-  current: CategoryProgress,
-  result: RecentResult,
-  options: { autoSpeed: boolean; rules?: AdaptiveRules },
-): AdaptiveDecision {
+export function applyResult(current: CategoryProgress, result: RecentResult, options: { autoSpeed: boolean; rules?: AdaptiveRules }): AdaptiveDecision {
   const rules = options.rules ?? DEFAULT_RULES;
   const recent = [...current.recent, result].slice(-rules.historySize);
   const level = clampLevel(current.level);
@@ -141,15 +137,9 @@ export function applyResult(
   if (result.level === level && result.accuracy < rules.demoteSingleAccuracy && level > MIN_LEVEL) {
     action = 'demote';
     reasons.push(`Precisión de ${pct(result.accuracy)} en esta ronda, por debajo del ${pct(rules.demoteSingleAccuracy)}.`);
-  } else if (
-    lastN.length >= rules.demoteWindow &&
-    mean(lastN.map((r) => r.accuracy)) < rules.demoteMeanAccuracy &&
-    level > MIN_LEVEL
-  ) {
+  } else if (lastN.length >= rules.demoteWindow && mean(lastN.map((r) => r.accuracy)) < rules.demoteMeanAccuracy && level > MIN_LEVEL) {
     action = 'demote';
-    reasons.push(
-      `Media de ${pct(mean(lastN.map((r) => r.accuracy)))} en las últimas ${rules.demoteWindow} rondas (umbral ${pct(rules.demoteMeanAccuracy)}).`,
-    );
+    reasons.push(`Media de ${pct(mean(lastN.map((r) => r.accuracy)))} en las últimas ${rules.demoteWindow} rondas (umbral ${pct(rules.demoteMeanAccuracy)}).`);
   } else if (sameLevel.length >= rules.windowSize) {
     const window = sameLevel.slice(-rules.windowSize);
     const accs = window.map((r) => r.accuracy);
@@ -221,7 +211,7 @@ export function applyResult(
 }
 
 /** Texto de recomendación para la pantalla de resultados. */
-export function recommendationText(decision: AdaptiveDecision): string {
+export function recommendationText(decision: Pick<AdaptiveDecision, 'action' | 'nextLevel'>): string {
   switch (decision.action) {
     case 'promote':
       return `Sube al nivel ${decision.nextLevel}.`;

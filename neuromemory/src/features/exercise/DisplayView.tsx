@@ -31,10 +31,19 @@ export function DisplayView({ display }: { display: Display }) {
       const numbers = display.stimuli.every((s) => s.kind === 'number');
       return (
         <View style={{ alignItems: 'center', gap: SPACE.md }}>
-          {display.label ? <T variant="caption" tone="accent">{display.label}</T> : null}
+          {display.label ? (
+            <T variant="caption" tone="accent">
+              {display.label}
+            </T>
+          ) : null}
           {numbers ? (
             <Text
-              style={{ fontFamily: FONTS.displayBold, fontSize: Math.min(64, Math.floor((width - 48) / Math.max(3, n * 0.75))), color: t.text, letterSpacing: 6 }}
+              style={{
+                fontFamily: FONTS.displayBold,
+                fontSize: Math.min(64, Math.floor((width - 48) / Math.max(3, n * 0.75))),
+                color: t.text,
+                letterSpacing: 6,
+              }}
               adjustsFontSizeToFit
               numberOfLines={2}
               accessibilityLabel={display.stimuli.map((s) => (s.kind === 'number' ? s.value : '')).join(' ')}
@@ -58,8 +67,20 @@ export function DisplayView({ display }: { display: Display }) {
     }
     case 'text':
       return (
-        <ScrollView style={{ maxHeight: 420, alignSelf: 'stretch' }} contentContainerStyle={{ padding: SPACE.lg, backgroundColor: t.surface, borderRadius: RADIUS.lg }}>
-          <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: display.text.length > 160 ? 19 : 23, lineHeight: display.text.length > 160 ? 30 : 34, color: t.text }}>{display.text}</Text>
+        <ScrollView
+          style={{ maxHeight: 420, alignSelf: 'stretch' }}
+          contentContainerStyle={{ padding: SPACE.lg, backgroundColor: t.surface, borderRadius: RADIUS.lg }}
+        >
+          <Text
+            style={{
+              fontFamily: FONTS.bodyMedium,
+              fontSize: display.text.length > 160 ? 19 : 23,
+              lineHeight: display.text.length > 160 ? 30 : 34,
+              color: t.text,
+            }}
+          >
+            {display.text}
+          </Text>
         </ScrollView>
       );
   }

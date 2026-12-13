@@ -119,7 +119,11 @@ function StimulusViewBase({ stimulus, size = 'lg', framed = false }: { stimulus:
       break;
     }
     case 'color':
-      content = <View style={{ width: box * 0.82, height: box * 0.82, borderRadius: RADIUS.lg, backgroundColor: stimulus.hex, borderWidth: 1, borderColor: t.borderStrong }} />;
+      content = (
+        <View
+          style={{ width: box * 0.82, height: box * 0.82, borderRadius: RADIUS.lg, backgroundColor: stimulus.hex, borderWidth: 1, borderColor: t.borderStrong }}
+        />
+      );
       break;
     case 'image': {
       const p = getPictogram(stimulus.pictogramId);
@@ -159,8 +163,21 @@ function StimulusViewBase({ stimulus, size = 'lg', framed = false }: { stimulus:
       );
     case 'card':
       return (
-        <View accessible accessibilityLabel={label} style={{ width: box, height: box, borderRadius: RADIUS.xl, backgroundColor: stimulus.tint.hex, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: box * 0.72, height: box * 0.72, borderRadius: RADIUS.lg, backgroundColor: 'rgba(255,255,255,0.88)', alignItems: 'center', justifyContent: 'center' }}>
+        <View
+          accessible
+          accessibilityLabel={label}
+          style={{ width: box, height: box, borderRadius: RADIUS.xl, backgroundColor: stimulus.tint.hex, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <View
+            style={{
+              width: box * 0.72,
+              height: box * 0.72,
+              borderRadius: RADIUS.lg,
+              backgroundColor: 'rgba(255,255,255,0.88)',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
             <StimulusView stimulus={stimulus.item} size={size === 'xl' ? 'lg' : size === 'lg' ? 'md' : 'sm'} />
           </View>
         </View>

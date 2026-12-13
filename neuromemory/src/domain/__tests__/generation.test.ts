@@ -119,13 +119,23 @@ describe('generación de ejercicios', () => {
     });
 
     it('es determinista para la misma semilla', () => {
-      const spec = { typeId, params: paramsForLevel(info.category, 8), options: withDefaultOptions({ pictogramGroups: info.defaultPictograms ?? [] }), seed: 777 };
+      const spec = {
+        typeId,
+        params: paramsForLevel(info.category, 8),
+        options: withDefaultOptions({ pictogramGroups: info.defaultPictograms ?? [] }),
+        seed: 777,
+      };
       expect(JSON.stringify(generateExercise(spec))).toBe(JSON.stringify(generateExercise(spec)));
     });
 
     if (info.supportsMultitask) {
       it('intercala tareas secundarias en modo multitarea', () => {
-        const ex = generateExercise({ typeId, params: paramsForLevel(info.category, 5), options: withDefaultOptions({ multitask: true, pictogramGroups: info.defaultPictograms ?? [] }), seed: 3 });
+        const ex = generateExercise({
+          typeId,
+          params: paramsForLevel(info.category, 5),
+          options: withDefaultOptions({ multitask: true, pictogramGroups: info.defaultPictograms ?? [] }),
+          seed: 3,
+        });
         expect(ex.steps.some((s) => s.secondary)).toBe(true);
       });
     }
@@ -150,11 +160,21 @@ describe('generación de ejercicios', () => {
 
   it('usa los elementos de una lista personalizada', () => {
     const items = ['314', '15', '9265', '35', '89', '79'];
-    const ex = generateExercise({ typeId: 'num-sequence', params: { ...paramsForLevel('numbers', 1), itemCount: 20 }, options: withDefaultOptions({ customItems: items }), seed: 1 });
+    const ex = generateExercise({
+      typeId: 'num-sequence',
+      params: { ...paramsForLevel('numbers', 1), itemCount: 20 },
+      options: withDefaultOptions({ customItems: items }),
+      seed: 1,
+    });
     if (ex.recall.type !== 'keypad') throw new Error('tipo inesperado');
     expect(ex.recall.tokenized).toBe(true);
     expect(ex.recall.expectedGroups[0]).toBe(items.join(' '));
-    const windowed = generateExercise({ typeId: 'num-sequence', params: { ...paramsForLevel('numbers', 1), itemCount: 3 }, options: withDefaultOptions({ customItems: items }), seed: 5 });
+    const windowed = generateExercise({
+      typeId: 'num-sequence',
+      params: { ...paramsForLevel('numbers', 1), itemCount: 3 },
+      options: withDefaultOptions({ customItems: items }),
+      seed: 5,
+    });
     if (windowed.recall.type !== 'keypad') throw new Error('tipo inesperado');
     const tokens = windowed.recall.expectedGroups[0].split(' ');
     expect(tokens).toHaveLength(3);

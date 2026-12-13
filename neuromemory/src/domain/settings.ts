@@ -76,8 +76,7 @@ export const CUSTOM_LIST_LIMITS = { minItems: 2, maxItems: 200, maxItemLength: {
  * - frases: una por línea.
  */
 export function parseListInput(kind: CustomListKind, text: string): string[] {
-  const parts =
-    kind === 'numbers' ? text.split(/[\s,;]+/) : kind === 'words' ? text.split(/[,\n;]+/) : text.split(/\n+/);
+  const parts = kind === 'numbers' ? text.split(/[\s,;]+/) : kind === 'words' ? text.split(/[,\n;]+/) : text.split(/\n+/);
   return parts.map((p) => p.trim().replace(/\s+/g, ' ')).filter(Boolean);
 }
 

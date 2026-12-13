@@ -47,7 +47,17 @@ describe('curvas de nivel', () => {
   });
 
   it('sanitiza parámetros inválidos', () => {
-    const p = sanitizeParams({ level: 99, itemCount: -3, exposureMs: 5, isiMs: NaN, responseTimeLimitMs: 10, retentionDelayMs: -1, distractorSimilarity: 4, simultaneous: 0, complexity: -1 });
+    const p = sanitizeParams({
+      level: 99,
+      itemCount: -3,
+      exposureMs: 5,
+      isiMs: NaN,
+      responseTimeLimitMs: 10,
+      retentionDelayMs: -1,
+      distractorSimilarity: 4,
+      simultaneous: 0,
+      complexity: -1,
+    });
     expect(p.level).toBe(MAX_LEVEL);
     expect(p.itemCount).toBe(1);
     expect(p.exposureMs).toBe(150);

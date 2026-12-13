@@ -77,8 +77,32 @@ describe('series y resumen', () => {
   });
   it('resumen general y por categoría', () => {
     const sessions: SessionRecord[] = [
-      { id: 's1', mode: 'free', category: 'numbers', startedAt: NOW, endedAt: NOW, status: 'completed', roundsCompleted: 3, accuracy: 0.7, score: 150, durationMs: 60000, maxLevel: 4 },
-      { id: 's2', mode: 'free', category: 'numbers', startedAt: NOW, endedAt: null, status: 'abandoned', roundsCompleted: 0, accuracy: 0, score: 999, durationMs: 0, maxLevel: 1 },
+      {
+        id: 's1',
+        mode: 'free',
+        category: 'numbers',
+        startedAt: NOW,
+        endedAt: NOW,
+        status: 'completed',
+        roundsCompleted: 3,
+        accuracy: 0.7,
+        score: 150,
+        durationMs: 60000,
+        maxLevel: 4,
+      },
+      {
+        id: 's2',
+        mode: 'free',
+        category: 'numbers',
+        startedAt: NOW,
+        endedAt: null,
+        status: 'abandoned',
+        roundsCompleted: 0,
+        accuracy: 0,
+        score: 999,
+        durationMs: 0,
+        maxLevel: 1,
+      },
     ];
     const o = overview(rounds, sessions, {}, NOW);
     expect(o.totalRounds).toBe(3);

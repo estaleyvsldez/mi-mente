@@ -1,13 +1,4 @@
-import type {
-  DifficultyParams,
-  EvaluatedItem,
-  Evaluation,
-  Exercise,
-  PresentationStep,
-  RecallResponse,
-  RecallTask,
-  SecondaryResult,
-} from '../core/types';
+import type { DifficultyParams, EvaluatedItem, Evaluation, Exercise, PresentationStep, RecallResponse, RecallTask, SecondaryResult } from '../core/types';
 import { normalizeWord, wordsMatch } from '../content/words';
 
 function build(items: EvaluatedItem[], total: number, denominator: number, credit: number): Evaluation {
@@ -78,9 +69,7 @@ export function evaluateSet(expected: readonly string[], given: readonly string[
     given: givenSet.has(e) ? e : null,
     status: givenSet.has(e) ? 'correct' : 'omitted',
   }));
-  giv
-    .filter((g) => !expectedSet.has(g))
-    .forEach((g, k) => items.push({ position: exp.length + k, expected: null, given: g, status: 'intrusion' }));
+  giv.filter((g) => !expectedSet.has(g)).forEach((g, k) => items.push({ position: exp.length + k, expected: null, given: g, status: 'intrusion' }));
   const hits = items.filter((i) => i.status === 'correct').length;
   const fa = items.filter((i) => i.status === 'intrusion').length;
   return build(items, exp.length, exp.length + fa, hits);
@@ -173,10 +162,7 @@ export function evaluateKeypad(expectedGroups: readonly string[], givenGroups: r
 }
 
 export function evaluateRepeats(repeatSteps: readonly number[], tapped: readonly number[]): Evaluation {
-  return evaluateSet(
-    repeatSteps.map(String),
-    tapped.map(String),
-  );
+  return evaluateSet(repeatSteps.map(String), tapped.map(String));
 }
 
 export function evaluateRecall(task: RecallTask, response: RecallResponse): Evaluation {

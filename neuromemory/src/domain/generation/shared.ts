@@ -1,15 +1,5 @@
 import type { Rng } from '../core/rng';
-import type {
-  DifficultyParams,
-  Display,
-  Exercise,
-  ExerciseSpec,
-  PresentationStep,
-  RecallOrder,
-  RecallTask,
-  SecondaryProbe,
-  Stimulus,
-} from '../core/types';
+import type { DifficultyParams, Display, Exercise, ExerciseSpec, PresentationStep, RecallOrder, RecallTask, SecondaryProbe, Stimulus } from '../core/types';
 import { EXERCISE_TYPES } from '../catalog';
 
 export interface GeneratorContext {

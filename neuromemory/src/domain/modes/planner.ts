@@ -1,22 +1,12 @@
 import { CATEGORIES, EXERCISE_TYPES, typesOfCategory } from '../catalog';
 import { createRng, hashString } from '../core/rng';
-import type {
-  CategoryId,
-  DifficultyParams,
-  ExerciseOptions,
-  ExerciseSpec,
-  ExerciseTypeId,
-  ModeId,
-} from '../core/types';
+import type { CategoryId, DifficultyParams, ExerciseOptions, ExerciseSpec, ExerciseTypeId, ModeId } from '../core/types';
 import { CATEGORY_IDS } from '../core/types';
 import type { CategoryProgress } from '../difficulty/adaptive';
 import { clampExposure, clampLevel, MAX_LEVEL, paramsForLevel, sanitizeParams } from '../difficulty/levels';
 import { withDefaultOptions } from '../generation';
 
-export type DifficultyChoice =
-  | { kind: 'adaptive' }
-  | { kind: 'level'; level: number }
-  | { kind: 'custom'; params: DifficultyParams };
+export type DifficultyChoice = { kind: 'adaptive' } | { kind: 'level'; level: number } | { kind: 'custom'; params: DifficultyParams };
 
 export interface SessionConfig {
   mode: ModeId;
@@ -79,14 +69,112 @@ export const MODE_DEFAULTS = {
 
 /** Batería estandarizada (v1): parámetros fijos; el contenido cambia en cada intento. */
 export const ASSESSMENT_BATTERY: ReadonlyArray<{ typeId: ExerciseTypeId; params: Omit<DifficultyParams, 'level'>; options?: Partial<ExerciseOptions> }> = [
-  { typeId: 'num-sequence', params: { itemCount: 7, exposureMs: 1000, isiMs: 250, responseTimeLimitMs: 45000, retentionDelayMs: 1000, distractorSimilarity: 0, simultaneous: 1, complexity: 0 } },
-  { typeId: 'num-reverse', params: { itemCount: 5, exposureMs: 1000, isiMs: 250, responseTimeLimitMs: 45000, retentionDelayMs: 1000, distractorSimilarity: 0, simultaneous: 1, complexity: 0 } },
-  { typeId: 'col-sequence', params: { itemCount: 5, exposureMs: 1000, isiMs: 250, responseTimeLimitMs: 45000, retentionDelayMs: 1000, distractorSimilarity: 0.3, simultaneous: 1, complexity: 0 } },
-  { typeId: 'img-recall', params: { itemCount: 8, exposureMs: 1200, isiMs: 250, responseTimeLimitMs: 60000, retentionDelayMs: 1000, distractorSimilarity: 0.5, simultaneous: 1, complexity: 0.3 }, options: { pictogramGroups: ['animals', 'objects', 'fruits'] } },
-  { typeId: 'word-free', params: { itemCount: 10, exposureMs: 1500, isiMs: 250, responseTimeLimitMs: 90000, retentionDelayMs: 1500, distractorSimilarity: 0.3, simultaneous: 1, complexity: 0.3 }, options: { wordRelation: 'unrelated' } },
-  { typeId: 'sp-sequence', params: { itemCount: 6, exposureMs: 800, isiMs: 200, responseTimeLimitMs: 45000, retentionDelayMs: 1000, distractorSimilarity: 0, simultaneous: 1, complexity: 0 } },
-  { typeId: 'text-paragraph', params: { itemCount: 8, exposureMs: 450, isiMs: 200, responseTimeLimitMs: 90000, retentionDelayMs: 1500, distractorSimilarity: 0.5, simultaneous: 1, complexity: 0.5 } },
-  { typeId: 'mix-sequence', params: { itemCount: 5, exposureMs: 1500, isiMs: 250, responseTimeLimitMs: 60000, retentionDelayMs: 1000, distractorSimilarity: 0.3, simultaneous: 1, complexity: 0 } },
+  {
+    typeId: 'num-sequence',
+    params: {
+      itemCount: 7,
+      exposureMs: 1000,
+      isiMs: 250,
+      responseTimeLimitMs: 45000,
+      retentionDelayMs: 1000,
+      distractorSimilarity: 0,
+      simultaneous: 1,
+      complexity: 0,
+    },
+  },
+  {
+    typeId: 'num-reverse',
+    params: {
+      itemCount: 5,
+      exposureMs: 1000,
+      isiMs: 250,
+      responseTimeLimitMs: 45000,
+      retentionDelayMs: 1000,
+      distractorSimilarity: 0,
+      simultaneous: 1,
+      complexity: 0,
+    },
+  },
+  {
+    typeId: 'col-sequence',
+    params: {
+      itemCount: 5,
+      exposureMs: 1000,
+      isiMs: 250,
+      responseTimeLimitMs: 45000,
+      retentionDelayMs: 1000,
+      distractorSimilarity: 0.3,
+      simultaneous: 1,
+      complexity: 0,
+    },
+  },
+  {
+    typeId: 'img-recall',
+    params: {
+      itemCount: 8,
+      exposureMs: 1200,
+      isiMs: 250,
+      responseTimeLimitMs: 60000,
+      retentionDelayMs: 1000,
+      distractorSimilarity: 0.5,
+      simultaneous: 1,
+      complexity: 0.3,
+    },
+    options: { pictogramGroups: ['animals', 'objects', 'fruits'] },
+  },
+  {
+    typeId: 'word-free',
+    params: {
+      itemCount: 10,
+      exposureMs: 1500,
+      isiMs: 250,
+      responseTimeLimitMs: 90000,
+      retentionDelayMs: 1500,
+      distractorSimilarity: 0.3,
+      simultaneous: 1,
+      complexity: 0.3,
+    },
+    options: { wordRelation: 'unrelated' },
+  },
+  {
+    typeId: 'sp-sequence',
+    params: {
+      itemCount: 6,
+      exposureMs: 800,
+      isiMs: 200,
+      responseTimeLimitMs: 45000,
+      retentionDelayMs: 1000,
+      distractorSimilarity: 0,
+      simultaneous: 1,
+      complexity: 0,
+    },
+  },
+  {
+    typeId: 'text-paragraph',
+    params: {
+      itemCount: 8,
+      exposureMs: 450,
+      isiMs: 200,
+      responseTimeLimitMs: 90000,
+      retentionDelayMs: 1500,
+      distractorSimilarity: 0.5,
+      simultaneous: 1,
+      complexity: 0.5,
+    },
+  },
+  {
+    typeId: 'mix-sequence',
+    params: {
+      itemCount: 5,
+      exposureMs: 1500,
+      isiMs: 250,
+      responseTimeLimitMs: 60000,
+      retentionDelayMs: 1000,
+      distractorSimilarity: 0.3,
+      simultaneous: 1,
+      complexity: 0,
+    },
+  },
 ];
 export const ASSESSMENT_VERSION = 1;
 
@@ -137,7 +225,11 @@ export function livesLeft(state: PlannerState): number {
 /** Nivel actual del modo progresivo: sube con cada ronda superada. */
 export function progressiveLevel(config: SessionConfig, state: PlannerState, category: CategoryId): number {
   const start =
-    config.difficulty.kind === 'level' ? config.difficulty.level : config.difficulty.kind === 'custom' ? config.difficulty.params.level : levelOf(state, category);
+    config.difficulty.kind === 'level'
+      ? config.difficulty.level
+      : config.difficulty.kind === 'custom'
+        ? config.difficulty.params.level
+        : levelOf(state, category);
   const passed = state.outcomes.filter((o) => o.accuracy >= MODE_DEFAULTS.progressivePassAccuracy).length;
   return clampLevel(start + passed);
 }
@@ -165,8 +257,7 @@ function paramsFor(config: SessionConfig, state: PlannerState, category: Categor
   if (config.difficulty.kind === 'custom' && levelOverride === undefined) {
     params = sanitizeParams(config.difficulty.params);
   } else {
-    const level =
-      levelOverride ?? (config.difficulty.kind === 'level' ? config.difficulty.level : levelOf(state, category));
+    const level = levelOverride ?? (config.difficulty.kind === 'level' ? config.difficulty.level : levelOf(state, category));
     const speed = config.autoSpeed ? (state.progress[category]?.speedFactor ?? 1) : 1;
     params = paramsForLevel(category, level, speed);
   }
@@ -209,13 +300,23 @@ export function planNextRound(config: SessionConfig, state: PlannerState): Plann
       const plan = dailyPlan(config.dateKey ?? '1970-01-01');
       const { category, typeId } = plan[i];
       const params = paramsFor({ ...config, difficulty: { kind: 'adaptive' }, exposureOverrideMs: null }, state, category);
-      return { spec: spec(config, i, typeId, params, { customItems: null, customListId: null }), category, label: `Desafío ${i + 1} de ${plan.length} · Nivel ${params.level}`, adaptive: true };
+      return {
+        spec: spec(config, i, typeId, params, { customItems: null, customListId: null }),
+        category,
+        label: `Desafío ${i + 1} de ${plan.length} · Nivel ${params.level}`,
+        adaptive: true,
+      };
     }
     case 'progressive': {
       if (i >= MODE_DEFAULTS.progressiveMaxRounds || livesLeft(state) === 0) return null;
       const category = config.category ?? 'numbers';
       const level = progressiveLevel(config, state, category);
-      if (state.outcomes.length && state.outcomes[state.outcomes.length - 1].level >= MAX_LEVEL && state.outcomes[state.outcomes.length - 1].accuracy >= MODE_DEFAULTS.progressivePassAccuracy) return null;
+      if (
+        state.outcomes.length &&
+        state.outcomes[state.outcomes.length - 1].level >= MAX_LEVEL &&
+        state.outcomes[state.outcomes.length - 1].accuracy >= MODE_DEFAULTS.progressivePassAccuracy
+      )
+        return null;
       const typeId = pickType(config, category, i);
       const params = paramsFor(config, state, category, level);
       const lives = livesLeft(state);
@@ -224,23 +325,39 @@ export function planNextRound(config: SessionConfig, state: PlannerState): Plann
     case 'timeAttack': {
       if (state.elapsedMs >= MODE_DEFAULTS.timeAttackBudgetMs) return null;
       const category = rotating();
-      const typeId = pickType(config, category, i, MULTITASK_TYPES.filter((t) => t !== 'text-paragraph'));
+      const typeId = pickType(
+        config,
+        category,
+        i,
+        MULTITASK_TYPES.filter((t) => t !== 'text-paragraph'),
+      );
       const base = paramsFor(config, state, category);
       const limit = Math.max(5000, Math.round(((base.responseTimeLimitMs ?? 30000) * MODE_DEFAULTS.timeAttackResponseFactor) / 10) * 10);
       const params = { ...base, responseTimeLimitMs: limit, retentionDelayMs: Math.min(base.retentionDelayMs, 800) };
       const left = Math.max(0, Math.ceil((MODE_DEFAULTS.timeAttackBudgetMs - state.elapsedMs) / 1000));
-      return { spec: spec(config, i, typeId, params), category, label: `Quedan ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`, adaptive: false };
+      return {
+        spec: spec(config, i, typeId, params),
+        category,
+        label: `Quedan ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`,
+        adaptive: false,
+      };
     }
     case 'endurance': {
       const category = rotating();
       const typeId = pickType(config, category, i);
       const params = paramsFor(config, state, category);
-      return { spec: spec(config, i, typeId, params), category, label: `Ronda ${i + 1} de ${total} · Nivel ${params.level}`, adaptive: config.difficulty.kind === 'adaptive' };
+      return {
+        spec: spec(config, i, typeId, params),
+        category,
+        label: `Ronda ${i + 1} de ${total} · Nivel ${params.level}`,
+        adaptive: config.difficulty.kind === 'adaptive',
+      };
     }
     case 'reverse': {
-      const category = config.category && typesOfCategory(config.category).some((t) => REVERSE_TYPES.includes(t.id))
-        ? config.category
-        : createRng(roundSeed(config, i)).pick(['numbers', 'colors', 'images', 'words', 'animalsObjects', 'spatial', 'mixed'] as CategoryId[]);
+      const category =
+        config.category && typesOfCategory(config.category).some((t) => REVERSE_TYPES.includes(t.id))
+          ? config.category
+          : createRng(roundSeed(config, i)).pick(['numbers', 'colors', 'images', 'words', 'animalsObjects', 'spatial', 'mixed'] as CategoryId[]);
       const typeId = pickType(config, category, i, REVERSE_TYPES);
       const params = paramsFor(config, state, category);
       return { spec: spec(config, i, typeId, params, { recallOrder: 'reverse' }), category, label: `Inversa · Nivel ${params.level}`, adaptive: false };
@@ -256,7 +373,12 @@ export function planNextRound(config: SessionConfig, state: PlannerState): Plann
       const category: CategoryId = i % 2 === 1 ? 'mixed' : createRng(roundSeed(config, i)).pick(CATEGORY_IDS.filter((c) => c !== 'mixed'));
       const typeId = pickType({ ...config, typeId: null }, category, i);
       const params = paramsFor(config, state, category);
-      return { spec: spec(config, i, typeId, params), category, label: `${CATEGORIES[category].title} · Nivel ${params.level}`, adaptive: config.difficulty.kind === 'adaptive' };
+      return {
+        spec: spec(config, i, typeId, params),
+        category,
+        label: `${CATEGORIES[category].title} · Nivel ${params.level}`,
+        adaptive: config.difficulty.kind === 'adaptive',
+      };
     }
     case 'assessment': {
       const test = ASSESSMENT_BATTERY[i];

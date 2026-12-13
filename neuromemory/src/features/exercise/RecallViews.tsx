@@ -68,7 +68,11 @@ export function KeypadRecall({ task, onChange }: RecallProps<'keypad'>) {
         accessibilityLabel={`${task.prompts[active]}: ${groups[active] || 'vacío'}`}
         accessibilityLiveRegion="polite"
       >
-        <Text style={{ fontFamily: FONTS.displayBold, fontSize: 34, letterSpacing: 4, color: groups[active] ? t.text : t.textFaint, textAlign: 'center' }} adjustsFontSizeToFit numberOfLines={2}>
+        <Text
+          style={{ fontFamily: FONTS.displayBold, fontSize: 34, letterSpacing: 4, color: groups[active] ? t.text : t.textFaint, textAlign: 'center' }}
+          adjustsFontSizeToFit
+          numberOfLines={2}
+        >
           {groups[active] || '—'}
         </Text>
       </View>
@@ -108,7 +112,19 @@ export function KeypadRecall({ task, onChange }: RecallProps<'keypad'>) {
 // Selección ordenada
 // ---------------------------------------------------------------------------
 
-function OptionTile({ stimulus, onPress, state, badge, size }: { stimulus: Stimulus; onPress: () => void; state: 'idle' | 'selected' | 'used'; badge?: string; size: number }) {
+function OptionTile({
+  stimulus,
+  onPress,
+  state,
+  badge,
+  size,
+}: {
+  stimulus: Stimulus;
+  onPress: () => void;
+  state: 'idle' | 'selected' | 'used';
+  badge?: string;
+  size: number;
+}) {
   const t = useTheme();
   const isWord = stimulus.kind === 'word';
   return (
@@ -179,7 +195,13 @@ export function OrderedPickRecall({ task, onChange }: RecallProps<'ordered-pick'
             );
           })}
         </ScrollView>
-        <Pressable accessibilityRole="button" accessibilityLabel="Deshacer" onPress={() => setPicked((p) => p.slice(0, -1))} disabled={!picked.length} style={{ padding: 8, opacity: picked.length ? 1 : 0.3 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Deshacer"
+          onPress={() => setPicked((p) => p.slice(0, -1))}
+          disabled={!picked.length}
+          style={{ padding: 8, opacity: picked.length ? 1 : 0.3 }}
+        >
           <Icon name="undo" size={22} />
         </Pressable>
       </View>
@@ -256,7 +278,13 @@ export function GridRecall({ task, onChange }: RecallProps<'grid'>) {
         <T variant="small" tone="muted">
           {cells.length} de {task.expectedCells.length} casillas
         </T>
-        <Pressable accessibilityRole="button" accessibilityLabel="Deshacer" onPress={() => setCells((c) => c.slice(0, -1))} disabled={!cells.length} style={{ padding: 6, opacity: cells.length ? 1 : 0.3 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Deshacer"
+          onPress={() => setCells((c) => c.slice(0, -1))}
+          disabled={!cells.length}
+          style={{ padding: 6, opacity: cells.length ? 1 : 0.3 }}
+        >
           <Icon name="undo" size={22} />
         </Pressable>
       </Row>
@@ -331,9 +359,16 @@ export function GridPlaceRecall({ task, onChange }: RecallProps<'grid-place'>) {
                   haptic('selection');
                   setBrush(p.key);
                 }}
-                style={[styles.paletteItem, { borderColor: active ? t.accent : t.border, backgroundColor: active ? t.accentSoft : t.surface, opacity: used && !active ? 0.4 : 1 }]}
+                style={[
+                  styles.paletteItem,
+                  { borderColor: active ? t.accent : t.border, backgroundColor: active ? t.accentSoft : t.surface, opacity: used && !active ? 0.4 : 1 },
+                ]}
               >
-                {p.kind === 'color' ? <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: p.hex }} /> : <StimulusView stimulus={p} size="sm" />}
+                {p.kind === 'color' ? (
+                  <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: p.hex }} />
+                ) : (
+                  <StimulusView stimulus={p} size="sm" />
+                )}
               </Pressable>
             );
           })}
@@ -410,9 +445,15 @@ export function TextRecall({ task, onChange }: RecallProps<'text-recall'>) {
   const [words, setWords] = useState<string[]>([]);
   const [draft, setDraft] = useState('');
   const input = useRef<TextInputInstance>(null);
-  useEffect(() => onChange({ type: 'text-recall', words: draft.trim() ? [...words, ...draft.split(/[\s,]+/).filter(Boolean)] : words }), [words, draft, onChange]);
+  useEffect(
+    () => onChange({ type: 'text-recall', words: draft.trim() ? [...words, ...draft.split(/[\s,]+/).filter(Boolean)] : words }),
+    [words, draft, onChange],
+  );
   const addFrom = (text: string) => {
-    const parts = text.split(/[\s,]+/).map((w) => w.trim()).filter(Boolean);
+    const parts = text
+      .split(/[\s,]+/)
+      .map((w) => w.trim())
+      .filter(Boolean);
     if (parts.length) {
       tap();
       setWords((w) => [...w, ...parts]);
@@ -496,7 +537,14 @@ export function QuestionsRecall({ task, onChange, onComplete }: RecallProps<'que
         <Row gap={SPACE.xs}>
           {task.questions.map((_, i) => (
             <Pressable key={i} accessibilityLabel={`Ir a la pregunta ${i + 1}`} onPress={() => setIndex(i)} hitSlop={6}>
-              <View style={{ width: i === index ? 16 : 7, height: 7, borderRadius: 4, backgroundColor: answers[i] ? t.accent : i === index ? t.text : t.borderStrong }} />
+              <View
+                style={{
+                  width: i === index ? 16 : 7,
+                  height: 7,
+                  borderRadius: 4,
+                  backgroundColor: answers[i] ? t.accent : i === index ? t.text : t.borderStrong,
+                }}
+              />
             </Pressable>
           ))}
         </Row>
@@ -521,7 +569,10 @@ export function QuestionsRecall({ task, onChange, onComplete }: RecallProps<'que
                 onPress={() => choose(o.key)}
                 style={({ pressed }) => [
                   styles.answer,
-                  { borderColor: answers[index] === o.key ? t.accent : t.border, backgroundColor: answers[index] === o.key ? t.accentSoft : pressed ? t.surfaceAlt : t.surface },
+                  {
+                    borderColor: answers[index] === o.key ? t.accent : t.border,
+                    backgroundColor: answers[index] === o.key ? t.accentSoft : pressed ? t.surfaceAlt : t.surface,
+                  },
                 ]}
               >
                 <T variant="bodyStrong">{describeStimulus(o)}</T>
@@ -540,17 +591,61 @@ const styles = StyleSheet.create({
   tab: { borderWidth: 1, borderRadius: RADIUS.pill, paddingHorizontal: 12, paddingVertical: 6 },
   display: { borderWidth: 1, borderRadius: RADIUS.lg, minHeight: 76, alignItems: 'center', justifyContent: 'center', paddingHorizontal: SPACE.md },
   keypad: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, justifyContent: 'center' },
-  key: { width: '31%', height: 60, borderRadius: RADIUS.md, borderWidth: StyleSheet.hairlineWidth, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  key: {
+    width: '31%',
+    height: 60,
+    borderRadius: RADIUS.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   slots: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: RADIUS.lg, padding: SPACE.sm, gap: SPACE.sm, minHeight: 64 },
-  slot: { minWidth: 46, height: 46, borderRadius: RADIUS.sm, borderWidth: 1, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  slot: {
+    minWidth: 46,
+    height: 46,
+    borderRadius: RADIUS.sm,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, justifyContent: 'center' },
   option: { borderRadius: RADIUS.md, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  optionBadge: { position: 'absolute', top: 4, right: 4, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  optionBadge: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
   paletteItem: { width: 58, height: 58, borderRadius: RADIUS.md, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   probe: { borderRadius: RADIUS.xl, borderWidth: 1, padding: SPACE.lg, alignItems: 'center', justifyContent: 'center' },
-  choice: { flex: 1, minHeight: 60, borderRadius: RADIUS.md, borderWidth: 1.5, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SPACE.sm },
+  choice: {
+    flex: 1,
+    minHeight: 60,
+    borderRadius: RADIUS.md,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACE.sm,
+  },
   input: { flex: 1, height: 52, borderRadius: RADIUS.md, borderWidth: 1, paddingHorizontal: SPACE.lg, fontSize: 17, fontFamily: FONTS.bodyMedium },
   addButton: { width: 52, height: 52, borderRadius: RADIUS.md, alignItems: 'center', justifyContent: 'center' },
-  wordChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: RADIUS.pill, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 12, paddingVertical: 8 },
+  wordChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: RADIUS.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
   answer: { minHeight: 52, borderRadius: RADIUS.md, borderWidth: 1, paddingHorizontal: SPACE.lg, justifyContent: 'center' },
 });

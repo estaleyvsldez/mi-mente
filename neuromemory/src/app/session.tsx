@@ -36,9 +36,11 @@ export default function SessionScreen() {
   );
 
   const goToResults = useCallback(async () => {
+    const hadRounds = (useSessionStore.getState().runtime?.records.length ?? 0) > 0;
     await finish();
     const state = useSessionStore.getState();
-    if (state.completed.length) {
+    if (state.error) return;
+    if (hadRounds) {
       playSound('complete');
       router.replace('/results');
     } else {
@@ -54,21 +56,25 @@ export default function SessionScreen() {
   const progressText = total ? `Ronda ${Math.min(done + 1, total)} de ${total}` : `Ronda ${done + 1}`;
 
   const onExit = () => {
-    Alert.alert('¿Salir del entrenamiento?', done ? `Llevas ${done} ronda${done === 1 ? '' : 's'} guardada${done === 1 ? '' : 's'}.` : 'Aún no has completado ninguna ronda.', [
-      { text: 'Seguir entrenando', style: 'cancel' },
-      ...(done
-        ? [
-            {
-              text: 'Pausar (continuar más tarde)',
-              onPress: () => {
-                useSessionStore.getState().clear();
-                router.replace('/home');
+    Alert.alert(
+      '¿Salir del entrenamiento?',
+      done ? `Llevas ${done} ronda${done === 1 ? '' : 's'} guardada${done === 1 ? '' : 's'}.` : 'Aún no has completado ninguna ronda.',
+      [
+        { text: 'Seguir entrenando', style: 'cancel' },
+        ...(done
+          ? [
+              {
+                text: 'Pausar (continuar más tarde)',
+                onPress: () => {
+                  useSessionStore.getState().clear();
+                  router.replace('/home');
+                },
               },
-            },
-          ]
-        : []),
-      { text: done ? 'Terminar y ver resultados' : 'Salir', style: 'destructive' as const, onPress: goToResults },
-    ]);
+            ]
+          : []),
+        { text: done ? 'Terminar y ver resultados' : 'Salir', style: 'destructive' as const, onPress: goToResults },
+      ],
+    );
   };
 
   if (feedback) {

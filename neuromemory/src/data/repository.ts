@@ -3,14 +3,7 @@ import { CATEGORY_IDS } from '../domain/core/types';
 import type { CategoryProgress, RecentResult } from '../domain/difficulty/adaptive';
 import { clampLevel } from '../domain/difficulty/levels';
 import type { SessionConfig } from '../domain/modes/planner';
-import {
-  DEFAULT_SETTINGS,
-  sanitizeSettings,
-  validateCustomList,
-  type AppSettings,
-  type CustomList,
-  type CustomListKind,
-} from '../domain/settings';
+import { DEFAULT_SETTINGS, sanitizeSettings, validateCustomList, type AppSettings, type CustomList, type CustomListKind } from '../domain/settings';
 import type { RoundRecord, SessionRecord, SessionStatus } from '../domain/stats/records';
 import { newId, type SqlDatabase, type SqlValue } from './sql';
 
@@ -197,10 +190,14 @@ export class Repository {
 
   async createSession(config: SessionConfig, now = Date.now()): Promise<string> {
     const id = newId('s_');
-    await this.db.runAsync(
-      `INSERT INTO sessions (id, mode, category, started_at, status, config_json, updated_at) VALUES (?, ?, ?, ?, 'active', ?, ?)`,
-      [id, config.mode, config.category, now, JSON.stringify(config), now],
-    );
+    await this.db.runAsync(`INSERT INTO sessions (id, mode, category, started_at, status, config_json, updated_at) VALUES (?, ?, ?, ?, 'active', ?, ?)`, [
+      id,
+      config.mode,
+      config.category,
+      now,
+      JSON.stringify(config),
+      now,
+    ]);
     return id;
   }
 
@@ -210,10 +207,7 @@ export class Repository {
   }
 
   async getActiveSession(): Promise<StoredSession | null> {
-    const row = await this.db.getFirstAsync<SessionRow>(
-      `SELECT * FROM sessions WHERE status = 'active' ORDER BY started_at DESC LIMIT 1`,
-      [],
-    );
+    const row = await this.db.getFirstAsync<SessionRow>(`SELECT * FROM sessions WHERE status = 'active' ORDER BY started_at DESC LIMIT 1`, []);
     return row ? toSession(row) : null;
   }
 
@@ -265,10 +259,7 @@ export class Repository {
       params.push(filter.mode);
     }
     params.push(filter.limit ?? 50, filter.offset ?? 0);
-    const rows = await this.db.getAllAsync<SessionRow>(
-      `SELECT * FROM sessions WHERE ${where.join(' AND ')} ORDER BY started_at DESC LIMIT ? OFFSET ?`,
-      params,
-    );
+    const rows = await this.db.getAllAsync<SessionRow>(`SELECT * FROM sessions WHERE ${where.join(' AND ')} ORDER BY started_at DESC LIMIT ? OFFSET ?`, params);
     return rows.map(toSession);
   }
 
@@ -283,10 +274,7 @@ export class Repository {
    * Guarda una ronda y actualiza los totales de su sesión y, si procede, el
    * progreso de la categoría, todo en una única transacción.
    */
-  async saveRound(
-    detail: Omit<RoundDetail, 'record'> & { record: RoundRecord },
-    progress: CategoryProgress | null,
-  ): Promise<void> {
+  async saveRound(detail: Omit<RoundDetail, 'record'> & { record: RoundRecord }, progress: CategoryProgress | null): Promise<void> {
     validateRound(detail.record);
     const r = detail.record;
     await this.db.withTransactionAsync(async () => {
@@ -294,10 +282,33 @@ export class Repository {
         `INSERT INTO rounds (${ROUND_COLUMNS}, exercise_json, response_json, evaluation_json, decision_json)
          VALUES (${Array(28).fill('?').join(', ')})`,
         [
-          r.id, r.sessionId, r.index, r.createdAt, r.mode, r.category, r.typeId, r.level, r.itemCount, r.exposureMs,
-          Math.round(r.responseTimeMs), r.responseLimitMs, r.timedOut ? 1 : 0, r.accuracy, r.correct, r.errors, r.misplaced,
-          r.omitted, r.intrusions, r.total, r.score, r.secondaryAccuracy, Math.round(r.durationMs), r.adaptive ? 1 : 0,
-          JSON.stringify(detail.exercise), JSON.stringify(detail.response), JSON.stringify(detail.evaluation),
+          r.id,
+          r.sessionId,
+          r.index,
+          r.createdAt,
+          r.mode,
+          r.category,
+          r.typeId,
+          r.level,
+          r.itemCount,
+          r.exposureMs,
+          Math.round(r.responseTimeMs),
+          r.responseLimitMs,
+          r.timedOut ? 1 : 0,
+          r.accuracy,
+          r.correct,
+          r.errors,
+          r.misplaced,
+          r.omitted,
+          r.intrusions,
+          r.total,
+          r.score,
+          r.secondaryAccuracy,
+          Math.round(r.durationMs),
+          r.adaptive ? 1 : 0,
+          JSON.stringify(detail.exercise),
+          JSON.stringify(detail.response),
+          JSON.stringify(detail.evaluation),
           detail.decision ? JSON.stringify(detail.decision) : null,
         ],
       );
@@ -334,10 +345,14 @@ export class Repository {
   // --- Progreso por categoría -------------------------------------------------
 
   async getProgress(): Promise<Partial<Record<CategoryId, CategoryProgress>>> {
-    const rows = await this.db.getAllAsync<{ category: string; level: number; max_level: number; speed_factor: number; recent_json: string; updated_at: number }>(
-      'SELECT * FROM category_progress',
-      [],
-    );
+    const rows = await this.db.getAllAsync<{
+      category: string;
+      level: number;
+      max_level: number;
+      speed_factor: number;
+      recent_json: string;
+      updated_at: number;
+    }>('SELECT * FROM category_progress', []);
     const result: Partial<Record<CategoryId, CategoryProgress>> = {};
     for (const r of rows) {
       if (!CATEGORY_IDS.includes(r.category as CategoryId)) continue;
@@ -373,7 +388,14 @@ export class Repository {
       kind ? 'SELECT * FROM custom_lists WHERE kind = ? ORDER BY updated_at DESC' : 'SELECT * FROM custom_lists ORDER BY updated_at DESC',
       kind ? [kind] : [],
     );
-    return rows.map((r) => ({ id: r.id, name: r.name, kind: r.kind, items: parseJson<string[]>(r.items_json, []), createdAt: r.created_at, updatedAt: r.updated_at }));
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      kind: r.kind,
+      items: parseJson<string[]>(r.items_json, []),
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    }));
   }
 
   async getCustomList(id: string): Promise<CustomList | null> {
@@ -387,13 +409,22 @@ export class Repository {
     const name = input.name.trim();
     if (input.id) {
       await this.db.runAsync('UPDATE custom_lists SET name = ?, kind = ?, items_json = ?, updated_at = ? WHERE id = ?', [
-        name, input.kind, JSON.stringify(v.items), now, input.id,
+        name,
+        input.kind,
+        JSON.stringify(v.items),
+        now,
+        input.id,
       ]);
       return input.id;
     }
     const id = newId('l_');
     await this.db.runAsync('INSERT INTO custom_lists (id, name, kind, items_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', [
-      id, name, input.kind, JSON.stringify(v.items), now, now,
+      id,
+      name,
+      input.kind,
+      JSON.stringify(v.items),
+      now,
+      now,
     ]);
     return id;
   }
@@ -409,7 +440,13 @@ export class Repository {
       'SELECT * FROM presets ORDER BY updated_at DESC',
       [],
     );
-    return rows.map((r) => ({ id: r.id, name: r.name, config: parseJson<SessionConfig>(r.config_json, {} as SessionConfig), createdAt: r.created_at, updatedAt: r.updated_at }));
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      config: parseJson<SessionConfig>(r.config_json, {} as SessionConfig),
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    }));
   }
 
   async savePreset(name: string, config: SessionConfig, now = Date.now()): Promise<string> {
@@ -418,7 +455,11 @@ export class Repository {
     if (clean.length > 40) throw new ValidationError(['El nombre no puede superar 40 caracteres.']);
     const id = newId('p_');
     await this.db.runAsync('INSERT INTO presets (id, name, config_json, created_at, updated_at) VALUES (?, ?, ?, ?, ?)', [
-      id, clean, JSON.stringify(config), now, now,
+      id,
+      clean,
+      JSON.stringify(config),
+      now,
+      now,
     ]);
     return id;
   }
@@ -465,10 +506,9 @@ export class Repository {
 
   async saveSettings(settings: AppSettings): Promise<AppSettings> {
     const clean = sanitizeSettings(settings);
-    await this.db.runAsync(
-      `INSERT INTO settings (key, value_json) VALUES ('app', ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json`,
-      [JSON.stringify(clean)],
-    );
+    await this.db.runAsync(`INSERT INTO settings (key, value_json) VALUES ('app', ?) ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json`, [
+      JSON.stringify(clean),
+    ]);
     return clean;
   }
 

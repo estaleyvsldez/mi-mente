@@ -13,11 +13,7 @@ export interface DailyGoalProgress {
   completed: boolean;
 }
 
-export function dailyGoalProgress(
-  rounds: readonly RoundRecord[],
-  goal: { rounds: number; minutes: number },
-  now = Date.now(),
-): DailyGoalProgress {
+export function dailyGoalProgress(rounds: readonly RoundRecord[], goal: { rounds: number; minutes: number }, now = Date.now()): DailyGoalProgress {
   const today = dayKey(now);
   const todays = rounds.filter((r) => dayKey(r.createdAt) === today);
   const minutes = todays.reduce((a, r) => a + r.durationMs, 0) / 60000;

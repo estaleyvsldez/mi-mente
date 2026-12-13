@@ -50,8 +50,13 @@ export function RoundFeedback({ round }: { round: CompletedRound }) {
             <Row gap={SPACE.sm} style={{ marginTop: SPACE.md }}>
               <Icon name="stats" size={16} color={t.textMuted} />
               <T variant="small" tone="muted" style={{ flex: 1 }}>
-                Media anterior en este ejercicio: {pct(comparison.previousAvgAccuracy)} ({comparison.previousCount} intento{comparison.previousCount === 1 ? '' : 's'}).{' '}
-                {comparison.deltaAccuracy !== null ? (comparison.deltaAccuracy >= 0 ? `+${Math.round(comparison.deltaAccuracy * 100)} puntos` : `${Math.round(comparison.deltaAccuracy * 100)} puntos`) : ''}
+                Media anterior en este ejercicio: {pct(comparison.previousAvgAccuracy)} ({comparison.previousCount} intento
+                {comparison.previousCount === 1 ? '' : 's'}).{' '}
+                {comparison.deltaAccuracy !== null
+                  ? comparison.deltaAccuracy >= 0
+                    ? `+${Math.round(comparison.deltaAccuracy * 100)} puntos`
+                    : `${Math.round(comparison.deltaAccuracy * 100)} puntos`
+                  : ''}
               </T>
             </Row>
           ) : (
@@ -66,7 +71,11 @@ export function RoundFeedback({ round }: { round: CompletedRound }) {
         <Animated.View entering={enter(2)}>
           <Card accent={decision.action === 'promote' ? t.success : decision.action === 'demote' ? t.warning : undefined}>
             <Row gap={SPACE.sm}>
-              <Icon name={decision.action === 'promote' ? 'stats' : decision.action === 'demote' ? 'refresh' : 'target'} size={18} color={decision.action === 'promote' ? t.success : t.accent} />
+              <Icon
+                name={decision.action === 'promote' ? 'stats' : decision.action === 'demote' ? 'refresh' : 'target'}
+                size={18}
+                color={decision.action === 'promote' ? t.success : t.accent}
+              />
               <T variant="bodyStrong">{recommendationText(decision)}</T>
             </Row>
             {decision.reasons.map((r, i) => (

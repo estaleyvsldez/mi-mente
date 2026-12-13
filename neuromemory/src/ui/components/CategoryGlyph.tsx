@@ -72,7 +72,9 @@ export function CategoryGlyph({ category, size = 28, color }: { category: Catego
           {[0, 1, 2].flatMap((r) =>
             [0, 1, 2].map((col) => {
               const on = (r === 0 && col === 0) || (r === 1 && col === 1) || (r === 2 && col === 1);
-              return <Rect key={`${r}${col}`} x={5 + col * 8} y={5 + r * 8} width={6} height={6} rx={1.6} fill={on ? c : 'none'} stroke={c} strokeWidth={1.6} />;
+              return (
+                <Rect key={`${r}${col}`} x={5 + col * 8} y={5 + r * 8} width={6} height={6} rx={1.6} fill={on ? c : 'none'} stroke={c} strokeWidth={1.6} />
+              );
             }),
           )}
         </>

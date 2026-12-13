@@ -45,9 +45,7 @@ const sequence: Generator = (ctx) => {
   const tokenized = tokens.some((t) => t.length > 1);
   const stimuli = tokens.map(numberStimulus);
   const simultaneous = ctx.spec.options.presentationOrder === 'simultaneous';
-  const steps = simultaneous
-    ? singleStep({ type: 'row', stimuli }, simultaneousDuration(p, stimuli.length))
-    : sequentialSteps(stimuli, p);
+  const steps = simultaneous ? singleStep({ type: 'row', stimuli }, simultaneousDuration(p, stimuli.length)) : sequentialSteps(stimuli, p);
   const expected = inOrder(tokens, reverse);
   return {
     instructions: simultaneous

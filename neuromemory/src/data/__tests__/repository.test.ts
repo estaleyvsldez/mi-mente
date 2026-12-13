@@ -78,7 +78,11 @@ describe('repositorio', () => {
     const sid = await repo.createSession(config, 1000);
     expect((await repo.getActiveSession())?.id).toBe(sid);
 
-    const p1 = applyResult(initialProgress('numbers'), { level: 1, accuracy: 1, responseTimeMs: 4000, responseLimitMs: 30000, itemCount: 3, timedOut: false, at: 2000 }, { autoSpeed: true }).progress;
+    const p1 = applyResult(
+      initialProgress('numbers'),
+      { level: 1, accuracy: 1, responseTimeMs: 4000, responseLimitMs: 30000, itemCount: 3, timedOut: false, at: 2000 },
+      { autoSpeed: true },
+    ).progress;
     await repo.saveRound(makeRound(sid, 0, 1, 2000), p1);
     await repo.saveRound(makeRound(sid, 1, 0.5, 3000), null);
 

@@ -74,9 +74,18 @@ function GridBoardBase({ rows, cols, cells, onPressCell, maxWidth, compact }: Pr
                 ) : null}
               </>
             );
-            const style = [styles.cell, { width: cellSize, height: cellSize, backgroundColor: bg, borderColor: border, borderWidth: cell.state === 'missed' ? 2 : 1 }];
+            const style = [
+              styles.cell,
+              { width: cellSize, height: cellSize, backgroundColor: bg, borderColor: border, borderWidth: cell.state === 'missed' ? 2 : 1 },
+            ];
             return onPressCell ? (
-              <Pressable key={c} accessibilityRole="button" accessibilityLabel={label} onPress={() => onPressCell(index)} style={({ pressed }) => [style, pressed && { opacity: 0.75 }]}>
+              <Pressable
+                key={c}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                onPress={() => onPressCell(index)}
+                style={({ pressed }) => [style, pressed && { opacity: 0.75 }]}
+              >
                 {inner}
               </Pressable>
             ) : (
@@ -99,5 +108,15 @@ export const GridBoard = memo(GridBoardBase);
 
 const styles = StyleSheet.create({
   cell: { borderRadius: RADIUS.sm + 2, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  badge: { position: 'absolute', top: 3, right: 3, minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  badge: {
+    position: 'absolute',
+    top: 3,
+    right: 3,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
 });

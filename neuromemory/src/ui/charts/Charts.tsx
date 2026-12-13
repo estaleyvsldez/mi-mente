@@ -76,7 +76,19 @@ function TableView({ data, format }: { data: Point[]; format: (v: number) => str
   );
 }
 
-function ChartFrame({ title, children, data, format, selected }: { title: string; children: React.ReactNode; data: Point[]; format: (v: number) => string; selected: number | null }) {
+function ChartFrame({
+  title,
+  children,
+  data,
+  format,
+  selected,
+}: {
+  title: string;
+  children: React.ReactNode;
+  data: Point[];
+  format: (v: number) => string;
+  selected: number | null;
+}) {
   const [table, setTable] = useState(false);
   return (
     <View>
@@ -148,7 +160,7 @@ export function LineChart({ data, height = 170, max, format, color, title }: Cha
               </SvgText>
             ))}
             {data.map((p, i) =>
-              i % labelEvery === 0 || i === data.length - 1 ? (
+              (data.length - 1 - i) % labelEvery === 0 ? (
                 <SvgText key={`x${i}`} x={x(i)} y={height - 8} fontSize={10} fill={t.textFaint} textAnchor="middle" fontFamily={FONTS.body}>
                   {p.label}
                 </SvgText>
@@ -218,19 +230,33 @@ export function BarChart({ data, height = 170, max, format, color, title }: Char
                 h <= 0
                   ? ''
                   : `M${cx - barW / 2},${PAD.top + innerH} V${top + Math.min(r, h)} Q${cx - barW / 2},${top} ${cx - barW / 2 + r},${top} H${cx + barW / 2 - r} Q${cx + barW / 2},${top} ${cx + barW / 2},${top + Math.min(r, h)} V${PAD.top + innerH} Z`;
-              return (
-                <Path key={i} d={path} fill={fill} opacity={selected === null || selected === i ? 1 : 0.45} />
-              );
+              return <Path key={i} d={path} fill={fill} opacity={selected === null || selected === i ? 1 : 0.45} />;
             })}
             {data.map((p, i) =>
-              i % labelEvery === 0 || i === data.length - 1 ? (
-                <SvgText key={`x${i}`} x={PAD.left + slot * i + slot / 2} y={height - 8} fontSize={10} fill={t.textFaint} textAnchor="middle" fontFamily={FONTS.body}>
+              (data.length - 1 - i) % labelEvery === 0 ? (
+                <SvgText
+                  key={`x${i}`}
+                  x={PAD.left + slot * i + slot / 2}
+                  y={height - 8}
+                  fontSize={10}
+                  fill={t.textFaint}
+                  textAnchor="middle"
+                  fontFamily={FONTS.body}
+                >
                   {p.label}
                 </SvgText>
               ) : null,
             )}
             {data.map((_, i) => (
-              <Rect key={`h${i}`} x={PAD.left + slot * i} y={0} width={slot} height={height} fill="transparent" onPress={() => setSelected(selected === i ? null : i)} />
+              <Rect
+                key={`h${i}`}
+                x={PAD.left + slot * i}
+                y={0}
+                width={slot}
+                height={height}
+                fill="transparent"
+                onPress={() => setSelected(selected === i ? null : i)}
+              />
             ))}
           </Svg>
         ) : null}
@@ -240,7 +266,15 @@ export function BarChart({ data, height = 170, max, format, color, title }: Char
 }
 
 /** Barras horizontales etiquetadas (una fila por categoría; el nombre siempre visible). */
-export function LabeledBars({ rows, format, max = 1 }: { rows: Array<{ label: string; value: number | null; color: string; detail?: string }>; format: (v: number) => string; max?: number }) {
+export function LabeledBars({
+  rows,
+  format,
+  max = 1,
+}: {
+  rows: Array<{ label: string; value: number | null; color: string; detail?: string }>;
+  format: (v: number) => string;
+  max?: number;
+}) {
   const t = useTheme();
   return (
     <View style={{ gap: SPACE.md }}>

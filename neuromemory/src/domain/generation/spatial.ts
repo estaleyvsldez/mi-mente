@@ -5,15 +5,7 @@ import { pickPictograms, pictogramStimulus, pictogramsIn } from '../content/pict
 import { pickWordDistractors, pickWords, wordStimulus } from '../content/words';
 import { placementTask, poolFor } from './images';
 import { randomDigits } from './numbers';
-import {
-  cellStimulus,
-  type Generator,
-  inOrder,
-  numberStimulus,
-  orderLabel,
-  simultaneousDuration,
-  singleStep,
-} from './shared';
+import { cellStimulus, type Generator, inOrder, numberStimulus, orderLabel, simultaneousDuration, singleStep } from './shared';
 
 function spatialSide(count: number): number {
   if (count <= 3) return 3;
@@ -188,9 +180,7 @@ const mixedSequence: Generator = ({ params: p, rng, reverse }) => {
     reverse,
   );
   const questions: Question[] = order.map(({ s }, qi) => ({
-    prompt: reverse
-      ? `Elemento ${qi + 1} empezando por el final (${KIND_NAMES[s.kind]})`
-      : `Elemento ${qi + 1} de ${items.length} (${KIND_NAMES[s.kind]})`,
+    prompt: reverse ? `Elemento ${qi + 1} empezando por el final (${KIND_NAMES[s.kind]})` : `Elemento ${qi + 1} de ${items.length} (${KIND_NAMES[s.kind]})`,
     options: mixedOptions(rng, s, p.distractorSimilarity),
     answerKey: s.key,
   }));

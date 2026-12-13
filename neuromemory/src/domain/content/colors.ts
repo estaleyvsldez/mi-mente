@@ -44,20 +44,7 @@ export const COLORS: readonly ColorDef[] = [
 ];
 
 /** Colores "base" muy distinguibles para niveles iniciales. */
-export const BASE_COLOR_IDS = [
-  'red',
-  'orange',
-  'yellow',
-  'green',
-  'blue',
-  'violet',
-  'pink',
-  'brown',
-  'cyan',
-  'black',
-  'white',
-  'gray',
-] as const;
+export const BASE_COLOR_IDS = ['red', 'orange', 'yellow', 'green', 'blue', 'violet', 'pink', 'brown', 'cyan', 'black', 'white', 'gray'] as const;
 
 const byId = new Map(COLORS.map((c) => [c.id, c]));
 
@@ -91,19 +78,12 @@ export function pickColors(rng: Rng, count: number, similarity: number): ColorDe
   if (similarity < 0.5) return rng.sample(pool, count);
   // Vecindario: semilla aleatoria y los más cercanos a ella, con algo de ruido.
   const seed = rng.pick(pool);
-  const ranked = pool
-    .map((c) => ({ c, d: colorDistance(seed, c) + rng.next() * (1 - similarity) * 0.6 }))
-    .sort((x, y) => x.d - y.d);
+  const ranked = pool.map((c) => ({ c, d: colorDistance(seed, c) + rng.next() * (1 - similarity) * 0.6 })).sort((x, y) => x.d - y.d);
   return rng.shuffle(ranked.slice(0, count).map((r) => r.c));
 }
 
 /** Distractores para `targets`: cuanto mayor `similarity`, más parecidos a ellos. */
-export function pickColorDistractors(
-  rng: Rng,
-  targets: readonly ColorDef[],
-  count: number,
-  similarity: number,
-): ColorDef[] {
+export function pickColorDistractors(rng: Rng, targets: readonly ColorDef[], count: number, similarity: number): ColorDef[] {
   const targetIds = new Set(targets.map((t) => t.id));
   const candidates = COLORS.filter((c) => !targetIds.has(c.id));
   const ranked = candidates

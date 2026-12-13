@@ -1,3 +1,4 @@
+/* global Buffer, __dirname */
 /**
  * Genera los sonidos de la app (WAV mono 16 bits) a partir de tonos sintetizados.
  * Uso: node scripts/generate-sounds.js

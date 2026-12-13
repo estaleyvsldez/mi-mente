@@ -24,4 +24,3 @@ export function perfectResponse(ex: Exercise): RecallResponse {
       return { type: 'repeat-detect', tappedSteps: t.repeatSteps };
   }
 }
-

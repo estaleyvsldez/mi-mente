@@ -13,16 +13,7 @@ import { useTheme } from '../../ui/theme/ThemeContext';
 import { FONTS, RADIUS, SPACE } from '../../ui/theme/tokens';
 import type { RoundInput } from '../session/sessionEngine';
 import { DisplayView } from './DisplayView';
-import {
-  GridPlaceRecall,
-  GridRecall,
-  KeypadRecall,
-  OrderedPickRecall,
-  ProbesRecall,
-  QuestionsRecall,
-  SetSelectRecall,
-  TextRecall,
-} from './RecallViews';
+import { GridPlaceRecall, GridRecall, KeypadRecall, OrderedPickRecall, ProbesRecall, QuestionsRecall, SetSelectRecall, TextRecall } from './RecallViews';
 
 type Phase = 'ready' | 'countdown' | 'presenting' | 'retention' | 'recall';
 
@@ -136,17 +127,14 @@ export function ExerciseRunner({ exercise, label, progressText, busy, onSubmit, 
     setPhase('recall');
   }, [exercise, params.isiMs, params.retentionDelayMs, submit]);
 
-  // Reinicio al cambiar de ejercicio.
+  // Cada ejercicio monta un ejecutor nuevo (key en la pantalla de sesión);
+  // al desmontar se cancela cualquier presentación en curso.
   useEffect(() => {
-    signal.current.cancelled = true;
-    setPhase('ready');
-    setStepIndex(-1);
-    setVisible(false);
-    setProbe(null);
+    const sig = signal;
     return () => {
-      signal.current.cancelled = true;
+      sig.current.cancelled = true;
     };
-  }, [exercise]);
+  }, []);
 
   // Si la app pasa a segundo plano durante la presentación, la ronda no es válida.
   useEffect(() => {
@@ -227,7 +215,11 @@ export function ExerciseRunner({ exercise, label, progressText, busy, onSubmit, 
           <Row gap={SPACE.sm} style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
             <Spec icon="layers" text={`${params.itemCount} elementos`} />
             <Spec icon="eye" text={`${formatSeconds(params.exposureMs)} por elemento`} />
-            {params.responseTimeLimitMs ? <Spec icon="clock" text={`${Math.round(params.responseTimeLimitMs / 1000)} s para responder`} /> : <Spec icon="clock" text="Sin límite" />}
+            {params.responseTimeLimitMs ? (
+              <Spec icon="clock" text={`${Math.round(params.responseTimeLimitMs / 1000)} s para responder`} />
+            ) : (
+              <Spec icon="clock" text="Sin límite" />
+            )}
             {exercise.steps.some((s) => s.secondary) ? <Spec icon="bolt" text="Con tarea secundaria" /> : null}
           </Row>
           {exercise.steps.some((s) => s.secondary) ? (
@@ -241,7 +233,12 @@ export function ExerciseRunner({ exercise, label, progressText, busy, onSubmit, 
 
       {phase === 'countdown' ? (
         <View style={styles.center}>
-          <Animated.Text key={count} entering={animations ? ZoomIn.duration(250) : undefined} style={{ fontFamily: FONTS.displayBold, fontSize: 96, color: t.accent }} accessibilityLiveRegion="assertive">
+          <Animated.Text
+            key={count}
+            entering={animations ? ZoomIn.duration(250) : undefined}
+            style={{ fontFamily: FONTS.displayBold, fontSize: 96, color: t.accent }}
+            accessibilityLiveRegion="assertive"
+          >
             {count}
           </Animated.Text>
         </View>
@@ -252,7 +249,12 @@ export function ExerciseRunner({ exercise, label, progressText, busy, onSubmit, 
           <View style={[styles.stage, { backgroundColor: t.stimulusBg, borderColor: tapFlash ? t.accent : t.border }]}>
             {visible && step ? (
               animateStimulus ? (
-                <Animated.View key={stepIndex} entering={FadeIn.duration(120)} exiting={FadeOut.duration(80)} style={{ alignItems: 'center', alignSelf: 'stretch' }}>
+                <Animated.View
+                  key={stepIndex}
+                  entering={FadeIn.duration(120)}
+                  exiting={FadeOut.duration(80)}
+                  style={{ alignItems: 'center', alignSelf: 'stretch' }}
+                >
                   <DisplayView display={step.display} />
                 </Animated.View>
               ) : (
@@ -265,17 +267,27 @@ export function ExerciseRunner({ exercise, label, progressText, busy, onSubmit, 
           <Row gap={6} style={{ marginTop: SPACE.lg, flexWrap: 'wrap', justifyContent: 'center', paddingHorizontal: SPACE.lg }}>
             {exercise.steps.length > 1 &&
               exercise.steps.length <= 40 &&
-              exercise.steps.map((_, i) => <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: i <= stepIndex ? t.accent : t.borderStrong }} />)}
+              exercise.steps.map((_, i) => (
+                <View key={i} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: i <= stepIndex ? t.accent : t.borderStrong }} />
+              ))}
           </Row>
           {isRepeat ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Repetida" onPress={tapRepeat} style={({ pressed }) => [styles.repeatButton, { backgroundColor: pressed ? t.accentSoft : t.accent }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Repetida"
+              onPress={tapRepeat}
+              style={({ pressed }) => [styles.repeatButton, { backgroundColor: pressed ? t.accentSoft : t.accent }]}
+            >
               <T variant="heading" tone="onAccent">
                 Repetida
               </T>
             </Pressable>
           ) : null}
           {probe ? (
-            <Animated.View entering={animations ? FadeIn.duration(120) : undefined} style={[styles.probe, { backgroundColor: t.surfaceRaised, borderColor: t.ion, bottom: insets.bottom + SPACE.xl }]}>
+            <Animated.View
+              entering={animations ? FadeIn.duration(120) : undefined}
+              style={[styles.probe, { backgroundColor: t.surfaceRaised, borderColor: t.ion, bottom: insets.bottom + SPACE.xl }]}
+            >
               <T variant="caption" tone="ion">
                 Tarea secundaria
               </T>
@@ -371,7 +383,24 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   stage: { width: '90%', minHeight: 300, borderRadius: RADIUS.xl, borderWidth: 1, alignItems: 'center', justifyContent: 'center', padding: SPACE.lg },
   notice: { flexDirection: 'row', gap: SPACE.sm, alignItems: 'center', padding: SPACE.md, borderRadius: RADIUS.md },
-  spec: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: StyleSheet.hairlineWidth, borderRadius: RADIUS.pill, paddingHorizontal: 10, paddingVertical: 6 },
+  spec: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
   repeatButton: { marginTop: SPACE.xl, width: '80%', height: 64, borderRadius: RADIUS.lg, alignItems: 'center', justifyContent: 'center' },
-  probe: { position: 'absolute', left: SPACE.lg, right: SPACE.lg, borderRadius: RADIUS.xl, borderWidth: 1.5, padding: SPACE.lg, gap: SPACE.md, alignItems: 'center' },
+  probe: {
+    position: 'absolute',
+    left: SPACE.lg,
+    right: SPACE.lg,
+    borderRadius: RADIUS.xl,
+    borderWidth: 1.5,
+    padding: SPACE.lg,
+    gap: SPACE.md,
+    alignItems: 'center',
+  },
 });

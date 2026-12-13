@@ -36,7 +36,11 @@ export function EvaluationCounts({ evaluation }: { evaluation: Evaluation }) {
       {items
         .filter(([, n]) => n > 0)
         .map(([s, n]) => (
-          <Pill key={s} label={`${STATUS_LABEL[s]}: ${n}`} tone={s === 'correct' ? 'success' : s === 'misplaced' ? 'accent' : s === 'omitted' ? 'default' : 'danger'} />
+          <Pill
+            key={s}
+            label={`${STATUS_LABEL[s]}: ${n}`}
+            tone={s === 'correct' ? 'success' : s === 'misplaced' ? 'accent' : s === 'omitted' ? 'default' : 'danger'}
+          />
         ))}
     </Row>
   );
@@ -149,7 +153,10 @@ export function RoundReview({ exercise, response, evaluation }: { exercise: Exer
     for (const [c, key] of Object.entries(task.expected)) {
       const cell = Number(c);
       expectedCells[cell] = { stimulus: lookup.get(key) };
-      cells[cell] = { stimulus: response.placement[cell] ? lookup.get(response.placement[cell]) : undefined, state: response.placement[cell] === key ? 'correct' : response.placement[cell] ? 'wrong' : 'missed' };
+      cells[cell] = {
+        stimulus: response.placement[cell] ? lookup.get(response.placement[cell]) : undefined,
+        state: response.placement[cell] === key ? 'correct' : response.placement[cell] ? 'wrong' : 'missed',
+      };
     }
     for (const [c, key] of Object.entries(response.placement)) {
       if (!(Number(c) in task.expected)) cells[Number(c)] = { stimulus: lookup.get(key), state: 'wrong' };
@@ -170,7 +177,13 @@ export function RoundReview({ exercise, response, evaluation }: { exercise: Exer
             <GridBoard rows={task.rows} cols={task.cols} cells={cells} maxWidth={160} compact />
           </View>
         </Row>
-        <Legend entries={[['correct', 'Correcto'], ['wrong', 'Incorrecto o sobrante'], ['omitted', 'Vacía (borde)']]} />
+        <Legend
+          entries={[
+            ['correct', 'Correcto'],
+            ['wrong', 'Incorrecto o sobrante'],
+            ['omitted', 'Vacía (borde)'],
+          ]}
+        />
       </View>
     );
   }
@@ -230,7 +243,8 @@ export function RoundReview({ exercise, response, evaluation }: { exercise: Exer
               <Token value={task.probes[i].stimulus.key} lookup={lookup} />
             </View>
             <T variant="small" tone="muted" style={{ flex: 1 }}>
-              {task.probes[i].wasShown ? 'Aparecía' : 'No aparecía'} · {evaluation.items[i].given === null ? 'sin respuesta' : evaluation.items[i].given === 'yes' ? 'dijiste sí' : 'dijiste no'}
+              {task.probes[i].wasShown ? 'Aparecía' : 'No aparecía'} ·{' '}
+              {evaluation.items[i].given === null ? 'sin respuesta' : evaluation.items[i].given === 'yes' ? 'dijiste sí' : 'dijiste no'}
             </T>
           </View>
         ))}
@@ -279,12 +293,16 @@ export function RoundReview({ exercise, response, evaluation }: { exercise: Exer
     );
   }
 
-  const headers: [string, string] =
-    task.type === 'set-select' || task.type === 'text-recall' ? ['Presentado', 'Recordado'] : ['Orden correcto', 'Tu orden'];
+  const headers: [string, string] = task.type === 'set-select' || task.type === 'text-recall' ? ['Presentado', 'Recordado'] : ['Orden correcto', 'Tu orden'];
   return <ItemList items={evaluation.items} lookup={lookup} headers={headers} />;
 }
 
 /** Secuencia de dígitos/números: esperado arriba, respuesta abajo, con estado. */
+/** En un elemento olvidado no se muestra respuesta: lo escrito en esa posición se cuenta aparte. */
+function shownGiven(it: EvaluatedItem): string | null {
+  return it.status === 'omitted' ? null : it.given;
+}
+
 function SequenceStrip({ items }: { items: EvaluatedItem[] }) {
   const t = useTheme();
   const color = useStatusColor();
@@ -295,14 +313,14 @@ function SequenceStrip({ items }: { items: EvaluatedItem[] }) {
           key={i}
           style={[styles.seqCell, { borderColor: color(it.status), backgroundColor: t.surface }]}
           accessible
-          accessibilityLabel={`Posición ${i + 1}: esperado ${it.expected ?? 'nada'}, respuesta ${it.given ?? 'nada'}, ${STATUS_LABEL[it.status]}`}
+          accessibilityLabel={`Posición ${i + 1}: esperado ${it.expected ?? 'nada'}, respuesta ${shownGiven(it) ?? 'nada'}, ${STATUS_LABEL[it.status]}`}
         >
-          <T variant="bodyStrong" style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 18 }}>
-            {it.expected ?? '·'}
+          <T variant="bodyStrong" tone={it.expected === null ? 'faint' : 'default'} style={{ fontFamily: 'SpaceGrotesk_700Bold', fontSize: 18 }}>
+            {it.expected ?? '—'}
           </T>
           <View style={{ height: 1, alignSelf: 'stretch', backgroundColor: t.border }} />
           <T variant="small" style={{ color: color(it.status), fontFamily: 'SpaceGrotesk_600SemiBold' }}>
-            {it.given ?? '–'}
+            {shownGiven(it) ?? '–'}
           </T>
         </View>
       ))}
@@ -327,6 +345,13 @@ function Legend({ entries }: { entries: Array<[ItemStatus, string]> }) {
 
 const styles = StyleSheet.create({
   mark: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  itemRow: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'transparent' },
+  itemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACE.sm,
+    paddingVertical: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'transparent',
+  },
   seqCell: { minWidth: 40, borderWidth: 1.5, borderRadius: RADIUS.sm, alignItems: 'center', paddingVertical: 4, paddingHorizontal: 6, gap: 2 },
 });

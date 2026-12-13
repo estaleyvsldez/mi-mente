@@ -7,15 +7,7 @@ import { getColor } from './colors';
  * tipografía de color) y figuras geométricas vectoriales (SVG propio).
  * `family` agrupa elementos parecidos para generar distractores similares.
  */
-export type ShapeKind =
-  | 'circle'
-  | 'square'
-  | 'triangle'
-  | 'diamond'
-  | 'star'
-  | 'hexagon'
-  | 'cross'
-  | 'ring';
+export type ShapeKind = 'circle' | 'square' | 'triangle' | 'diamond' | 'star' | 'hexagon' | 'cross' | 'ring';
 
 export interface PictogramDef {
   id: string;
@@ -198,16 +190,7 @@ const PLACES = build('places', [
   ['station', '🚉', 'Estación', 'city'],
 ]);
 
-const SHAPE_KINDS: readonly ShapeKind[] = [
-  'circle',
-  'square',
-  'triangle',
-  'diamond',
-  'star',
-  'hexagon',
-  'cross',
-  'ring',
-];
+const SHAPE_KINDS: readonly ShapeKind[] = ['circle', 'square', 'triangle', 'diamond', 'star', 'hexagon', 'cross', 'ring'];
 const SHAPE_LABELS: Record<ShapeKind, string> = {
   circle: 'Círculo',
   square: 'Cuadrado',
@@ -230,14 +213,7 @@ const SHAPES: PictogramDef[] = SHAPE_KINDS.flatMap((kind) =>
   })),
 );
 
-export const PICTOGRAMS: readonly PictogramDef[] = [
-  ...ANIMALS,
-  ...OBJECTS,
-  ...FRUITS,
-  ...VEHICLES,
-  ...PLACES,
-  ...SHAPES,
-];
+export const PICTOGRAMS: readonly PictogramDef[] = [...ANIMALS, ...OBJECTS, ...FRUITS, ...VEHICLES, ...PLACES, ...SHAPES];
 
 export const PICTOGRAM_GROUP_LABELS: Record<PictogramGroup, string> = {
   animals: 'Animales',
@@ -269,12 +245,7 @@ export function pictogramsIn(groups: readonly PictogramGroup[]): PictogramDef[] 
  * Elige `count` pictogramas distintos. Con `similarity` alta se concentran en
  * pocas familias (más fácil confundirlos); con baja, se reparten.
  */
-export function pickPictograms(
-  rng: Rng,
-  pool: readonly PictogramDef[],
-  count: number,
-  similarity: number,
-): PictogramDef[] {
+export function pickPictograms(rng: Rng, pool: readonly PictogramDef[], count: number, similarity: number): PictogramDef[] {
   if (count > pool.length) throw new RangeError(`Solo hay ${pool.length} pictogramas para ${count}`);
   if (similarity < 0.4) return rng.sample(pool, count);
   const families = rng.shuffle([...new Set(pool.map((p) => p.family))]);
@@ -310,4 +281,3 @@ export function pickPictogramDistractors(
   }
   return result;
 }
-

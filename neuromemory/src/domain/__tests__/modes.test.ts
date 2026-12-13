@@ -71,7 +71,20 @@ describe('planificador de modos', () => {
     const cfg = config('free', {
       category: 'numbers',
       typeId: 'num-sequence',
-      difficulty: { kind: 'custom', params: { level: 1, itemCount: 12, exposureMs: 200, isiMs: 100, responseTimeLimitMs: null, retentionDelayMs: 0, distractorSimilarity: 0, simultaneous: 1, complexity: 0 } },
+      difficulty: {
+        kind: 'custom',
+        params: {
+          level: 1,
+          itemCount: 12,
+          exposureMs: 200,
+          isiMs: 100,
+          responseTimeLimitMs: null,
+          retentionDelayMs: 0,
+          distractorSimilarity: 0,
+          simultaneous: 1,
+          complexity: 0,
+        },
+      },
     });
     const r = planNextRound(cfg, state())!;
     expect(r.adaptive).toBe(false);

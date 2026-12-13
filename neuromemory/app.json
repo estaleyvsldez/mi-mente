@@ -1,17 +1,23 @@
 {
   "expo": {
-    "name": "neuromemory",
+    "name": "NeuroMemory",
     "slug": "neuromemory",
+    "scheme": "neuromemory",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0B0D12",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "bundleIdentifier": "app.neuromemory.trainer",
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
     },
     "android": {
+      "package": "app.neuromemory.trainer",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#0B0D12",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -19,14 +25,24 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single"
     },
     "plugins": [
       "expo-router",
       "expo-sqlite",
       "expo-audio",
       "expo-font",
-      "expo-splash-screen"
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F5F2EB",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120,
+          "dark": { "backgroundColor": "#0B0D12", "image": "./assets/splash-icon-dark.png" }
+        }
+      ],
+      "expo-sharing"
     ]
   }
 }

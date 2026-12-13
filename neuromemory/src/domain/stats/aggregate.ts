@@ -64,19 +64,31 @@ function bucketize(rounds: readonly RoundRecord[], starts: number[], ends: numbe
 export function dailySeries(rounds: readonly RoundRecord[], days: number, now = Date.now()): Bucket[] {
   const today = startOfDay(now);
   const starts = Array.from({ length: days }, (_, i) => addDays(today, i - days + 1));
-  return bucketize(rounds, starts, starts.map((s) => addDays(s, 1)));
+  return bucketize(
+    rounds,
+    starts,
+    starts.map((s) => addDays(s, 1)),
+  );
 }
 
 export function weeklySeries(rounds: readonly RoundRecord[], weeks: number, now = Date.now()): Bucket[] {
   const thisWeek = startOfWeek(now);
   const starts = Array.from({ length: weeks }, (_, i) => addDays(thisWeek, (i - weeks + 1) * 7));
-  return bucketize(rounds, starts, starts.map((s) => addDays(s, 7)));
+  return bucketize(
+    rounds,
+    starts,
+    starts.map((s) => addDays(s, 7)),
+  );
 }
 
 export function monthlySeries(rounds: readonly RoundRecord[], months: number, now = Date.now()): Bucket[] {
   const thisMonth = startOfMonth(now);
   const starts = Array.from({ length: months }, (_, i) => addMonths(thisMonth, i - months + 1));
-  return bucketize(rounds, starts, starts.map((s) => addMonths(s, 1)));
+  return bucketize(
+    rounds,
+    starts,
+    starts.map((s) => addMonths(s, 1)),
+  );
 }
 
 export interface CategoryStats {
@@ -108,10 +120,7 @@ function avg(xs: number[]): number | null {
   return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
 }
 
-export function categoryStats(
-  rounds: readonly RoundRecord[],
-  progress: Partial<Record<CategoryId, CategoryProgress>>,
-): CategoryStats[] {
+export function categoryStats(rounds: readonly RoundRecord[], progress: Partial<Record<CategoryId, CategoryProgress>>): CategoryStats[] {
   return CATEGORY_IDS.map((category) => {
     const rs = rounds.filter((r) => r.category === category).sort((a, b) => a.createdAt - b.createdAt);
     const items = rs.reduce((a, r) => a + r.itemCount, 0);
@@ -147,7 +156,10 @@ export function overview(
     bestRoundScore: rounds.reduce((m, r) => Math.max(m, r.score), 0),
     bestSessionScore: finished.reduce((m, s) => Math.max(m, s.score), 0),
     totalDurationMs: rounds.reduce((a, r) => a + r.durationMs, 0),
-    streak: computeStreak(rounds.map((r) => r.createdAt), now),
+    streak: computeStreak(
+      rounds.map((r) => r.createdAt),
+      now,
+    ),
     maxLevel: Math.max(0, ...cats.map((c) => c.maxLevel)),
     avgResponseMsPerItem: items ? rounds.reduce((a, r) => a + r.responseTimeMs, 0) / items : null,
     categories: cats,

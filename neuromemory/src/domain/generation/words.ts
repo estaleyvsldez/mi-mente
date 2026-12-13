@@ -1,16 +1,7 @@
 import type { ExerciseTypeId, Question } from '../core/types';
 import { normalizeWord, pickWordDistractors, pickWords, wordStimulus } from '../content/words';
 import { generateParagraph, pickPhrase, tokenizePhrase } from '../content/texts';
-import {
-  customWindow,
-  type Generator,
-  type GeneratorContext,
-  inOrder,
-  orderLabel,
-  sequentialSteps,
-  simultaneousDuration,
-  singleStep,
-} from './shared';
+import { customWindow, type Generator, type GeneratorContext, inOrder, orderLabel, sequentialSteps, simultaneousDuration, singleStep } from './shared';
 
 function wordList(ctx: GeneratorContext): string[] {
   const custom = ctx.spec.options.customItems;
@@ -25,9 +16,7 @@ const free: Generator = (ctx) => {
   return {
     instructions: `Memoriza ${words.length} palabras.`,
     recallPrompt: 'Escribe todas las palabras que recuerdes, en cualquier orden.',
-    steps: simultaneous
-      ? singleStep({ type: 'row', stimuli }, simultaneousDuration(ctx.params, words.length, 0.9))
-      : sequentialSteps(stimuli, ctx.params),
+    steps: simultaneous ? singleStep({ type: 'row', stimuli }, simultaneousDuration(ctx.params, words.length, 0.9)) : sequentialSteps(stimuli, ctx.params),
     recall: { type: 'text-recall', expectedWords: words, ordered: false },
   };
 };
@@ -63,9 +52,7 @@ const missing: Generator = (ctx) => {
     )
     .sort((a, b) => a - b);
   const questions: Question[] = gaps.map((gap, qi) => {
-    const listText = words
-      .map((w, i) => (i === gap ? '【 ? 】' : gaps.includes(i) ? BLANK : w))
-      .join(' · ');
+    const listText = words.map((w, i) => (i === gap ? '【 ? 】' : gaps.includes(i) ? BLANK : w)).join(' · ');
     const wrong = pickWordDistractors(rng, words, 3, Math.max(0.4, p.distractorSimilarity));
     return {
       prompt: `Hueco ${qi + 1} de ${gapCount}: ${listText}`,
@@ -119,17 +106,12 @@ const cloze: Generator = (ctx) => {
   const tokens = tokenizePhrase(text);
   const content = tokens.map((t, i) => ({ t, i })).filter(({ t }) => normalizeWord(t).length >= 4);
   const candidates = content.length ? content : tokens.map((t, i) => ({ t, i }));
-  const blanks = rng
-    .sample(candidates, Math.max(1, Math.min(candidates.length, Math.round(p.itemCount / 4))))
-    .sort((a, b) => a.i - b.i);
+  const blanks = rng.sample(candidates, Math.max(1, Math.min(candidates.length, Math.round(p.itemCount / 4)))).sort((a, b) => a.i - b.i);
   const blankIdx = new Set(blanks.map((b) => b.i));
   const questions: Question[] = blanks.map((b, qi) => {
     const shown = tokens.map((t, i) => (i === b.i ? '【 ? 】' : blankIdx.has(i) ? BLANK : t)).join(' ');
     const others = tokens.filter((t, i) => i !== b.i && normalizeWord(t) !== normalizeWord(b.t) && normalizeWord(t).length >= 4);
-    const wrong = [
-      ...rng.sample(others, Math.min(1, others.length)),
-      ...pickWordDistractors(rng, [b.t], 3, p.distractorSimilarity),
-    ]
+    const wrong = [...rng.sample(others, Math.min(1, others.length)), ...pickWordDistractors(rng, [b.t], 3, p.distractorSimilarity)]
       .filter((w, i, arr) => arr.findIndex((x) => normalizeWord(x) === normalizeWord(w)) === i)
       .slice(0, 3);
     return {

@@ -48,13 +48,28 @@ export default function Welcome() {
             </Animated.View>
             <Animated.View entering={enter(2)} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACE.sm, marginTop: SPACE.xxl }}>
               {CATEGORY_IDS.map((c) => (
-                <View key={c} style={{ width: 52, height: 52, borderRadius: RADIUS.md, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, alignItems: 'center', justifyContent: 'center' }}>
+                <View
+                  key={c}
+                  style={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: RADIUS.md,
+                    backgroundColor: t.surface,
+                    borderWidth: 1,
+                    borderColor: t.border,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
                   <CategoryGlyph category={c} size={26} />
                 </View>
               ))}
             </Animated.View>
             <Animated.View entering={enter(3)} style={{ marginTop: SPACE.xl }}>
-              <T tone="muted">Números, colores, imágenes, palabras, textos, animales y objetos, memoria espacial y mixta. Nueve modos de entrenamiento. Todo funciona sin conexión.</T>
+              <T tone="muted">
+                Números, colores, imágenes, palabras, textos, animales y objetos, memoria espacial y mixta. Nueve modos de entrenamiento. Todo funciona sin
+                conexión.
+              </T>
             </Animated.View>
             <View style={{ flex: 1 }} />
             <Button label="Continuar" onPress={() => setStep(1)} />
@@ -105,9 +120,31 @@ export default function Welcome() {
               returnKeyType="done"
               onSubmitEditing={finish}
               accessibilityLabel="Tu nombre"
-              style={{ marginTop: SPACE.xl, height: 56, borderRadius: RADIUS.md, borderWidth: 1, borderColor: t.border, backgroundColor: t.surface, color: t.text, paddingHorizontal: SPACE.lg, fontSize: 18, fontFamily: FONTS.bodyMedium }}
+              style={{
+                marginTop: SPACE.xl,
+                height: 56,
+                borderRadius: RADIUS.md,
+                borderWidth: 1,
+                borderColor: t.border,
+                backgroundColor: t.surface,
+                color: t.text,
+                paddingHorizontal: SPACE.lg,
+                fontSize: 18,
+                fontFamily: FONTS.bodyMedium,
+              }}
             />
-            <View style={{ marginTop: SPACE.xl, padding: SPACE.lg, borderRadius: RADIUS.md, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, flexDirection: 'row', gap: SPACE.md }}>
+            <View
+              style={{
+                marginTop: SPACE.xl,
+                padding: SPACE.lg,
+                borderRadius: RADIUS.md,
+                backgroundColor: t.surface,
+                borderWidth: 1,
+                borderColor: t.border,
+                flexDirection: 'row',
+                gap: SPACE.md,
+              }}
+            >
               <Icon name="info" color={t.ion} />
               <T variant="small" tone="muted" style={{ flex: 1 }}>
                 Las puntuaciones de NeuroMemory sirven para seguir tu práctica. No son una medida clínica de la inteligencia ni de la capacidad cerebral.

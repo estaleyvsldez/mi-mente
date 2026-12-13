@@ -1,24 +1,8 @@
 import type { Rng } from '../core/rng';
 import type { ExerciseTypeId, GridCellDisplay, PictogramGroup, PresentationStep, Question, Stimulus } from '../core/types';
 import { colorStimulus, pickColors } from '../content/colors';
-import {
-  pickPictogramDistractors,
-  pickPictograms,
-  pictogramStimulus,
-  pictogramsIn,
-  PICTOGRAM_GROUP_LABELS,
-  type PictogramDef,
-} from '../content/pictograms';
-import {
-  type GeneratorContext,
-  type Generator,
-  gridSideFor,
-  inOrder,
-  orderLabel,
-  sequentialSteps,
-  simultaneousDuration,
-  singleStep,
-} from './shared';
+import { pickPictogramDistractors, pickPictograms, pictogramStimulus, pictogramsIn, PICTOGRAM_GROUP_LABELS, type PictogramDef } from '../content/pictograms';
+import { type GeneratorContext, type Generator, gridSideFor, inOrder, orderLabel, sequentialSteps, simultaneousDuration, singleStep } from './shared';
 import { EXERCISE_TYPES } from '../catalog';
 
 function poolFor(ctx: GeneratorContext): PictogramDef[] {
@@ -187,8 +171,18 @@ const association: Generator = (ctx) => {
   let right: PictogramDef[];
   if (groups.length >= 2) {
     const [g1, g2] = rng.sample(groups, 2);
-    left = pickPictograms(rng, pool.filter((x) => x.group === g1), pairCount, p.distractorSimilarity);
-    right = pickPictograms(rng, pool.filter((x) => x.group === g2), pairCount, p.distractorSimilarity);
+    left = pickPictograms(
+      rng,
+      pool.filter((x) => x.group === g1),
+      pairCount,
+      p.distractorSimilarity,
+    );
+    right = pickPictograms(
+      rng,
+      pool.filter((x) => x.group === g2),
+      pairCount,
+      p.distractorSimilarity,
+    );
   } else {
     const all = pickPictograms(rng, pool, pairCount * 2, p.distractorSimilarity);
     left = all.slice(0, pairCount);
@@ -229,8 +223,7 @@ const classify: Generator = (ctx) => {
   const shown = pickPictograms(rng, classPool, Math.min(Math.max(4, p.itemCount), classPool.length), 0.2);
   const targetClass = chosenClasses[0];
   const distractors = pickPictogramDistractors(rng, classPool, shown, Math.max(2, Math.round(shown.length * 0.6)), 0.3);
-  const label =
-    groups.length >= 2 ? PICTOGRAM_GROUP_LABELS[targetClass as PictogramGroup] : `de la familia «${familyLabel(targetClass)}»`;
+  const label = groups.length >= 2 ? PICTOGRAM_GROUP_LABELS[targetClass as PictogramGroup] : `de la familia «${familyLabel(targetClass)}»`;
   const expected = shown.filter((x) => classOf(x) === targetClass);
   return {
     instructions: `Memoriza ${shown.length} elementos. Después tendrás que clasificarlos.`,
@@ -246,8 +239,21 @@ const classify: Generator = (ctx) => {
 };
 
 const FAMILY_LABELS: Record<string, string> = {
-  domestic: 'domésticos', farm: 'granja', wild: 'salvajes', bird: 'aves', sea: 'mar', reptile: 'reptiles y anfibios', insect: 'pequeños',
-  tool: 'herramientas', home: 'hogar', office: 'oficina', tech: 'tecnología', music: 'música', sport: 'juego', clothes: 'vestir', kitchen: 'cocina',
+  domestic: 'domésticos',
+  farm: 'granja',
+  wild: 'salvajes',
+  bird: 'aves',
+  sea: 'mar',
+  reptile: 'reptiles y anfibios',
+  insect: 'pequeños',
+  tool: 'herramientas',
+  home: 'hogar',
+  office: 'oficina',
+  tech: 'tecnología',
+  music: 'música',
+  sport: 'juego',
+  clothes: 'vestir',
+  kitchen: 'cocina',
 };
 function familyLabel(f: string): string {
   return FAMILY_LABELS[f] ?? f;
@@ -276,7 +282,11 @@ const features: Generator = (ctx) => {
   return {
     instructions: `Cada elemento aparece sobre una tarjeta de color. Recuerda el color de cada uno.`,
     recallPrompt: 'Elige el color de la tarjeta de cada elemento.',
-    steps: sequentialSteps(cards.map((c) => c.stimulus), p, Math.round(p.exposureMs * 1.2)),
+    steps: sequentialSteps(
+      cards.map((c) => c.stimulus),
+      p,
+      Math.round(p.exposureMs * 1.2),
+    ),
     recall: { type: 'questions', questions },
   };
 };
@@ -289,7 +299,10 @@ export const imageGenerators: Partial<Record<ExerciseTypeId, Generator>> = {
   'img-recognition': recognition,
   'ao-recognition': (ctx) => {
     const forced = { ...ctx, params: { ...ctx.params, distractorSimilarity: Math.max(0.6, ctx.params.distractorSimilarity) } };
-    const parts = recallSet({ ...forced, spec: { ...ctx.spec, options: { ...ctx.spec.options, presentationOrder: 'simultaneous' } } }, 'Selecciona los que viste. Los demás se parecen.');
+    const parts = recallSet(
+      { ...forced, spec: { ...ctx.spec, options: { ...ctx.spec.options, presentationOrder: 'simultaneous' } } },
+      'Selecciona los que viste. Los demás se parecen.',
+    );
     return parts;
   },
   'ao-association': association,

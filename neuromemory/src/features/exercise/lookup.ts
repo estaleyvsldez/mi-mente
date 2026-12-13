@@ -25,10 +25,11 @@ export function stimulusIndex(ex: Exercise): Map<string, Stimulus> {
   if (r.type === 'ordered-pick' || r.type === 'set-select') r.options.forEach(add);
   if (r.type === 'grid-place') r.palette.forEach(add);
   if (r.type === 'probes') r.probes.forEach((p) => add(p.stimulus));
-  if (r.type === 'questions') r.questions.forEach((q) => {
-    add(q.cue);
-    q.options.forEach(add);
-  });
+  if (r.type === 'questions')
+    r.questions.forEach((q) => {
+      add(q.cue);
+      q.options.forEach(add);
+    });
   return map;
 }
 

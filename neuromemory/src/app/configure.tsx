@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { CATEGORIES, EXERCISE_TYPES, MODES, typesOfCategory } from '../domain/catalog';
 import { PICTOGRAM_GROUP_LABELS } from '../domain/content/pictograms';
@@ -39,7 +39,7 @@ const pct = (x: number) => `${Math.round(x * 100)} %`;
 
 export default function Configure() {
   const t = useTheme();
-  const params = useLocalSearchParams<{ mode?: string; category?: string; presetId?: string }>();
+  const params = useLocalSearchParams<{ mode?: string; category?: string; presetId?: string; type?: string; listId?: string }>();
   const progress = useAppStore((s) => s.progress);
   const settings = useAppStore((s) => s.settings);
   const busy = useSessionStore((s) => s.busy);
@@ -48,14 +48,21 @@ export default function Configure() {
   const { data: presets } = useRepoData((repo) => repo.listPresets());
 
   const initialMode = (MODE_IDS as readonly string[]).includes(params.mode ?? '') ? (params.mode as ModeId) : 'free';
-  const initialCategory = (CATEGORY_IDS as readonly string[]).includes(params.category ?? '') ? (params.category as CategoryId) : null;
+  const initialCategory = (CATEGORY_IDS as readonly string[]).includes(params.category ?? '')
+    ? (params.category as CategoryId)
+    : params.type && params.type in EXERCISE_TYPES
+      ? EXERCISE_TYPES[params.type as ExerciseTypeId].category
+      : null;
 
   const [mode, setMode] = useState<ModeId>(initialMode);
   const [category, setCategory] = useState<CategoryId | null>(initialCategory ?? (initialMode === 'free' || initialMode === 'progressive' ? 'numbers' : null));
-  const [typeId, setTypeId] = useState<ExerciseTypeId | null>(null);
+  const initialType = params.type && params.type in EXERCISE_TYPES ? (params.type as ExerciseTypeId) : null;
+  const [typeId, setTypeId] = useState<ExerciseTypeId | null>(initialType);
   const [difficulty, setDifficulty] = useState<DifficultyKind>('adaptive');
   const [level, setLevel] = useState(progress[initialCategory ?? 'numbers']?.level ?? 1);
-  const [custom, setCustom] = useState<DifficultyParams>(() => paramsForLevel(initialCategory ?? 'numbers', progress[initialCategory ?? 'numbers']?.level ?? 1));
+  const [custom, setCustom] = useState<DifficultyParams>(() =>
+    paramsForLevel(initialCategory ?? 'numbers', progress[initialCategory ?? 'numbers']?.level ?? 1),
+  );
   const [speed, setSpeed] = useState<SpeedChoice>(settings.autoSpeed ? 'auto' : 'level');
   const [limit, setLimit] = useState<LimitChoice>('level');
   const [rounds, setRounds] = useState(settings.defaultRounds);
@@ -64,16 +71,16 @@ export default function Configure() {
   const [groups, setGroups] = useState<PictogramGroup[]>([]);
   const [relation, setRelation] = useState<'related' | 'unrelated'>('unrelated');
   const [multitask, setMultitask] = useState(false);
-  const [listId, setListId] = useState<string | null>(null);
+  const [listId, setListId] = useState<string | null>(typeof params.listId === 'string' ? params.listId : null);
   const [presetName, setPresetName] = useState('');
   const [showSave, setShowSave] = useState(false);
   const [loadedPreset, setLoadedPreset] = useState(false);
+  const [today] = useState(() => dayKey(Date.now()));
 
   // Cargar un ejercicio guardado para editarlo.
-  useEffect(() => {
-    if (!params.presetId || !presets || loadedPreset) return;
-    const p = presets.find((x) => x.id === params.presetId);
-    if (!p) return;
+  const presetToLoad = !loadedPreset && params.presetId && presets ? presets.find((x) => x.id === params.presetId) : undefined;
+  if (presetToLoad) {
+    const p = presetToLoad;
     const c = p.config;
     setLoadedPreset(true);
     setMode(c.mode);
@@ -92,7 +99,7 @@ export default function Configure() {
     setMultitask(!!c.options.multitask);
     setListId(c.options.customListId ?? null);
     setPresetName(p.name);
-  }, [params.presetId, presets, loadedPreset, settings.defaultRounds]);
+  }
 
   const typeInfo = typeId ? EXERCISE_TYPES[typeId] : null;
   const effectiveCategory: CategoryId = category ?? 'numbers';
@@ -106,8 +113,8 @@ export default function Configure() {
 
   const preview = useMemo(() => {
     if (difficulty === 'custom') return custom;
-    const lv = difficulty === 'level' ? level : progress[effectiveCategory]?.level ?? 1;
-    const sf = speed === 'auto' ? progress[effectiveCategory]?.speedFactor ?? 1 : 1;
+    const lv = difficulty === 'level' ? level : (progress[effectiveCategory]?.level ?? 1);
+    const sf = speed === 'auto' ? (progress[effectiveCategory]?.speedFactor ?? 1) : 1;
     return paramsForLevel(effectiveCategory, lv, sf);
   }, [difficulty, custom, level, progress, effectiveCategory, speed]);
 
@@ -196,7 +203,14 @@ export default function Configure() {
               setMode(m);
               if ((m === 'free' || m === 'progressive') && !category) setCat('numbers');
             }}
-            style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: RADIUS.pill, borderWidth: 1, borderColor: m === mode ? t.accent : t.border, backgroundColor: m === mode ? t.accentSoft : t.surface }}
+            style={{
+              paddingHorizontal: 14,
+              paddingVertical: 8,
+              borderRadius: RADIUS.pill,
+              borderWidth: 1,
+              borderColor: m === mode ? t.accent : t.border,
+              backgroundColor: m === mode ? t.accentSoft : t.surface,
+            }}
           >
             <T variant="small" style={{ color: m === mode ? t.accent : t.text, fontFamily: FONTS.bodySemibold }}>
               {MODES[m].title}
@@ -216,7 +230,18 @@ export default function Configure() {
             placeholderTextColor={t.textFaint}
             maxLength={40}
             accessibilityLabel="Nombre del ejercicio"
-            style={{ marginTop: SPACE.sm, height: 48, borderRadius: RADIUS.md, borderWidth: 1, borderColor: t.border, color: t.text, paddingHorizontal: SPACE.md, fontFamily: FONTS.bodyMedium, fontSize: 16, backgroundColor: t.bg }}
+            style={{
+              marginTop: SPACE.sm,
+              height: 48,
+              borderRadius: RADIUS.md,
+              borderWidth: 1,
+              borderColor: t.border,
+              color: t.text,
+              paddingHorizontal: SPACE.md,
+              fontFamily: FONTS.bodyMedium,
+              fontSize: 16,
+              backgroundColor: t.bg,
+            }}
           />
           <Button label="Guardar" size="md" onPress={savePreset} disabled={!presetName.trim()} style={{ marginTop: SPACE.md }} />
         </Card>
@@ -225,7 +250,7 @@ export default function Configure() {
       {mode === 'daily' ? (
         <Section title="Ejercicios de hoy">
           <Card>
-            {dailyPlan(dayKey(Date.now())).map((p, i) => (
+            {dailyPlan(today).map((p, i) => (
               <Row key={i} gap={SPACE.md} style={{ paddingVertical: SPACE.sm }}>
                 <CategoryGlyph category={p.category} size={22} />
                 <View style={{ flex: 1 }}>
@@ -256,7 +281,8 @@ export default function Configure() {
             ))}
             <Divider />
             <T variant="small" tone="muted">
-              Los parámetros son siempre los mismos; el contenido cambia en cada intento para que no puedas memorizar la prueba. El índice (0–100) es la media de precisión y no modifica tus niveles. No es una medida clínica.
+              Los parámetros son siempre los mismos; el contenido cambia en cada intento para que no puedas memorizar la prueba. El índice (0–100) es la media
+              de precisión y no modifica tus niveles. No es una medida clínica.
             </T>
           </Card>
         </Section>
@@ -265,7 +291,8 @@ export default function Configure() {
       {mode === 'progressive' ? (
         <Card style={{ marginTop: SPACE.lg }}>
           <T variant="small" tone="muted">
-            Empiezas en el nivel elegido. Cada ronda con un {pct(MODE_DEFAULTS.progressivePassAccuracy)} o más sube un nivel; por debajo pierdes una vida. Tienes {MODE_DEFAULTS.progressiveLives}.
+            Empiezas en el nivel elegido. Cada ronda con un {pct(MODE_DEFAULTS.progressivePassAccuracy)} o más sube un nivel; por debajo pierdes una vida.
+            Tienes {MODE_DEFAULTS.progressiveLives}.
           </T>
         </Card>
       ) : null}
@@ -274,7 +301,10 @@ export default function Configure() {
         <Section title="Categoría">
           <ChipGroup
             label="Categoría"
-            options={[...(categoryRequired ? [] : [{ value: 'all' as const, label: 'Todas' }]), ...CATEGORY_IDS.map((c) => ({ value: c, label: CATEGORIES[c].title }))]}
+            options={[
+              ...(categoryRequired ? [] : [{ value: 'all' as const, label: 'Todas' }]),
+              ...CATEGORY_IDS.map((c) => ({ value: c, label: CATEGORIES[c].title })),
+            ]}
             selected={[category ?? 'all']}
             onToggle={(v) => setCat(v === 'all' ? null : (v as CategoryId))}
           />
@@ -297,9 +327,26 @@ export default function Configure() {
                     setListId(null);
                     setGroups([]);
                   }}
-                  style={{ flexDirection: 'row', gap: SPACE.md, alignItems: 'center', paddingVertical: SPACE.md, borderTopWidth: i ? 1 : 0, borderTopColor: t.border }}
+                  style={{
+                    flexDirection: 'row',
+                    gap: SPACE.md,
+                    alignItems: 'center',
+                    paddingVertical: SPACE.md,
+                    borderTopWidth: i ? 1 : 0,
+                    borderTopColor: t.border,
+                  }}
                 >
-                  <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: active ? t.accent : t.borderStrong, alignItems: 'center', justifyContent: 'center' }}>
+                  <View
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 11,
+                      borderWidth: 2,
+                      borderColor: active ? t.accent : t.borderStrong,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
                     {active ? <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: t.accent }} /> : null}
                   </View>
                   <View style={{ flex: 1 }}>
@@ -319,18 +366,45 @@ export default function Configure() {
         <Section title="Opciones del ejercicio">
           <Card style={{ gap: SPACE.md }}>
             {typeInfo.supportsReverse ? (
-              <Segmented label="Orden de recuerdo" value={reverse ? 'r' : 'f'} onChange={(v) => setReverse(v === 'r')} options={[{ value: 'f', label: 'Orden exacto' }, { value: 'r', label: 'Orden inverso' }]} />
+              <Segmented
+                label="Orden de recuerdo"
+                value={reverse ? 'r' : 'f'}
+                onChange={(v) => setReverse(v === 'r')}
+                options={[
+                  { value: 'f', label: 'Orden exacto' },
+                  { value: 'r', label: 'Orden inverso' },
+                ]}
+              />
             ) : null}
             {typeInfo.supportsSimultaneous ? (
-              <Segmented label="Presentación" value={simultaneous ? 's' : 'q'} onChange={(v) => setSimultaneous(v === 's')} options={[{ value: 'q', label: 'Uno a uno' }, { value: 's', label: 'Todos a la vez' }]} />
+              <Segmented
+                label="Presentación"
+                value={simultaneous ? 's' : 'q'}
+                onChange={(v) => setSimultaneous(v === 's')}
+                options={[
+                  { value: 'q', label: 'Uno a uno' },
+                  { value: 's', label: 'Todos a la vez' },
+                ]}
+              />
             ) : null}
             {typeInfo.usesWordRelation && !listId ? (
-              <Segmented label="Palabras" value={relation} onChange={setRelation} options={[{ value: 'unrelated', label: 'Sin relación' }, { value: 'related', label: 'Relacionadas' }]} />
+              <Segmented
+                label="Palabras"
+                value={relation}
+                onChange={setRelation}
+                options={[
+                  { value: 'unrelated', label: 'Sin relación' },
+                  { value: 'related', label: 'Relacionadas' },
+                ]}
+              />
             ) : null}
             {typeInfo.usesPictograms ? (
               <View style={{ gap: SPACE.sm }}>
                 <T variant="small" tone="muted">
-                  Conjuntos de imágenes {groups.length === 0 ? `(por defecto: ${(typeInfo.defaultPictograms ?? []).map((g) => PICTOGRAM_GROUP_LABELS[g].toLowerCase()).join(', ')})` : ''}
+                  Conjuntos de imágenes{' '}
+                  {groups.length === 0
+                    ? `(por defecto: ${(typeInfo.defaultPictograms ?? []).map((g) => PICTOGRAM_GROUP_LABELS[g].toLowerCase()).join(', ')})`
+                    : ''}
                 </T>
                 <ChipGroup
                   label="Conjuntos de imágenes"
@@ -340,7 +414,9 @@ export default function Configure() {
                 />
               </View>
             ) : null}
-            {typeInfo.supportsMultitask ? <ToggleRow label="Tarea secundaria" hint="Comprobaciones rápidas intercaladas (multitarea)." value={multitask} onChange={setMultitask} /> : null}
+            {typeInfo.supportsMultitask ? (
+              <ToggleRow label="Tarea secundaria" hint="Comprobaciones rápidas intercaladas (multitarea)." value={multitask} onChange={setMultitask} />
+            ) : null}
             {typeInfo.customListKind ? (
               <View style={{ gap: SPACE.sm }}>
                 <Row style={{ justifyContent: 'space-between' }}>
@@ -354,13 +430,17 @@ export default function Configure() {
                 {compatibleLists.length ? (
                   <ChipGroup
                     label="Lista propia"
-                    options={[{ value: 'none', label: 'Contenido generado' }, ...compatibleLists.map((l) => ({ value: l.id, label: `${l.name} (${l.items.length})` }))]}
+                    options={[
+                      { value: 'none', label: 'Contenido generado' },
+                      ...compatibleLists.map((l) => ({ value: l.id, label: `${l.name} (${l.items.length})` })),
+                    ]}
                     selected={[listId ?? 'none']}
                     onToggle={(v) => setListId(v === 'none' ? null : v)}
                   />
                 ) : (
                   <T variant="small" tone="faint">
-                    No tienes listas de {typeInfo.customListKind === 'numbers' ? 'números' : typeInfo.customListKind === 'words' ? 'palabras' : 'frases'} todavía.
+                    No tienes listas de {typeInfo.customListKind === 'numbers' ? 'números' : typeInfo.customListKind === 'words' ? 'palabras' : 'frases'}{' '}
+                    todavía.
                   </T>
                 )}
                 {listId ? (
@@ -402,12 +482,62 @@ export default function Configure() {
             {difficulty === 'custom' ? (
               <View>
                 <Stepper label="Elementos" value={custom.itemCount} min={1} max={40} onChange={(v) => setCustom({ ...custom, itemCount: v })} />
-                <Stepper label="Exposición" value={custom.exposureMs} min={200} max={5000} step={100} format={formatSeconds} onChange={(v) => setCustom({ ...custom, exposureMs: v })} hint="Tiempo de cada elemento" />
-                <Stepper label="Pausa entre elementos" value={custom.isiMs} min={0} max={2000} step={50} format={formatSeconds} onChange={(v) => setCustom({ ...custom, isiMs: v })} />
-                <Stepper label="Retención" value={custom.retentionDelayMs} min={0} max={15000} step={500} format={formatSeconds} onChange={(v) => setCustom({ ...custom, retentionDelayMs: v })} hint="Espera antes de responder" />
-                <Stepper label="Similitud de distractores" value={custom.distractorSimilarity} min={0} max={1} step={0.1} format={pct} onChange={(v) => setCustom({ ...custom, distractorSimilarity: v })} />
-                <Stepper label="Información simultánea" value={custom.simultaneous} min={1} max={6} onChange={(v) => setCustom({ ...custom, simultaneous: v })} hint="Bloques, secuencias o colores a la vez" />
-                <Stepper label="Complejidad" value={custom.complexity} min={0} max={1} step={0.1} format={pct} onChange={(v) => setCustom({ ...custom, complexity: v })} hint="Longitud de números y palabras" />
+                <Stepper
+                  label="Exposición"
+                  value={custom.exposureMs}
+                  min={200}
+                  max={5000}
+                  step={100}
+                  format={formatSeconds}
+                  onChange={(v) => setCustom({ ...custom, exposureMs: v })}
+                  hint="Tiempo de cada elemento"
+                />
+                <Stepper
+                  label="Pausa entre elementos"
+                  value={custom.isiMs}
+                  min={0}
+                  max={2000}
+                  step={50}
+                  format={formatSeconds}
+                  onChange={(v) => setCustom({ ...custom, isiMs: v })}
+                />
+                <Stepper
+                  label="Retención"
+                  value={custom.retentionDelayMs}
+                  min={0}
+                  max={15000}
+                  step={500}
+                  format={formatSeconds}
+                  onChange={(v) => setCustom({ ...custom, retentionDelayMs: v })}
+                  hint="Espera antes de responder"
+                />
+                <Stepper
+                  label="Similitud de distractores"
+                  value={custom.distractorSimilarity}
+                  min={0}
+                  max={1}
+                  step={0.1}
+                  format={pct}
+                  onChange={(v) => setCustom({ ...custom, distractorSimilarity: v })}
+                />
+                <Stepper
+                  label="Información simultánea"
+                  value={custom.simultaneous}
+                  min={1}
+                  max={6}
+                  onChange={(v) => setCustom({ ...custom, simultaneous: v })}
+                  hint="Bloques, secuencias o colores a la vez"
+                />
+                <Stepper
+                  label="Complejidad"
+                  value={custom.complexity}
+                  min={0}
+                  max={1}
+                  step={0.1}
+                  format={pct}
+                  onChange={(v) => setCustom({ ...custom, complexity: v })}
+                  hint="Longitud de números y palabras"
+                />
                 <T variant="small" tone="muted" style={{ marginTop: SPACE.sm }}>
                   Con dificultad personalizada el nivel adaptativo no cambia.
                 </T>
@@ -429,7 +559,14 @@ export default function Configure() {
                     accessibilityRole="radio"
                     accessibilityState={{ selected: active }}
                     onPress={() => setSpeed(s)}
-                    style={{ paddingHorizontal: 14, paddingVertical: 9, borderRadius: RADIUS.pill, borderWidth: 1, borderColor: active ? t.accent : t.border, backgroundColor: active ? t.accentSoft : t.bg }}
+                    style={{
+                      paddingHorizontal: 14,
+                      paddingVertical: 9,
+                      borderRadius: RADIUS.pill,
+                      borderWidth: 1,
+                      borderColor: active ? t.accent : t.border,
+                      backgroundColor: active ? t.accentSoft : t.bg,
+                    }}
                   >
                     <T variant="small" style={{ color: active ? t.accent : t.text, fontFamily: FONTS.bodySemibold }}>
                       {s === 'auto' ? 'Automática' : s === 'level' ? 'Del nivel' : formatSeconds(s)}
@@ -485,7 +622,14 @@ export default function Configure() {
       {showRounds ? (
         <Section title="Duración de la sesión">
           <Card>
-            <Stepper label="Rondas" value={rounds} min={1} max={mode === 'endurance' ? 40 : 30} onChange={setRounds} hint={mode === 'endurance' ? 'Resistencia recomienda 20 o más' : undefined} />
+            <Stepper
+              label="Rondas"
+              value={rounds}
+              min={1}
+              max={mode === 'endurance' ? 40 : 30}
+              onChange={setRounds}
+              hint={mode === 'endurance' ? 'Resistencia recomienda 20 o más' : undefined}
+            />
           </Card>
         </Section>
       ) : null}
@@ -496,7 +640,8 @@ export default function Configure() {
             <Icon name="info" size={18} color={t.ion} />
             <T variant="small" tone="muted" style={{ flex: 1 }}>
               {category || mode === 'free' ? `Vista previa (${CATEGORIES[effectiveCategory].title.toLowerCase()}): ` : 'Ejemplo (números): '}
-              {preview.itemCount} elementos · {formatSeconds(typeof speed === 'number' && difficulty !== 'custom' ? speed : preview.exposureMs)} por elemento · retención {formatSeconds(preview.retentionDelayMs)} · distractores {pct(preview.distractorSimilarity)}
+              {preview.itemCount} elementos · {formatSeconds(typeof speed === 'number' && difficulty !== 'custom' ? speed : preview.exposureMs)} por elemento ·
+              retención {formatSeconds(preview.retentionDelayMs)} · distractores {pct(preview.distractorSimilarity)}
             </T>
           </Row>
         </Card>

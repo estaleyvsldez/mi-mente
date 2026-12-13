@@ -3,14 +3,7 @@ import { applyResult, initialProgress, type AdaptiveDecision, type CategoryProgr
 import { evaluateRecall, evaluateSecondary, scoreRound } from '../../domain/evaluation/evaluate';
 import { generateExercise } from '../../domain/generation';
 import { newlyUnlocked, type AchievementDef } from '../../domain/motivation/achievements';
-import {
-  assessmentIndex,
-  enduranceTrend,
-  planNextRound,
-  type PlannedRound,
-  type RoundOutcome,
-  type SessionConfig,
-} from '../../domain/modes/planner';
+import { assessmentIndex, enduranceTrend, planNextRound, type PlannedRound, type RoundOutcome, type SessionConfig } from '../../domain/modes/planner';
 import { compareWithHistory, type RoundComparison } from '../../domain/stats/aggregate';
 import type { RoundRecord } from '../../domain/stats/records';
 import { ACHIEVEMENTS } from '../../domain/motivation/achievements';
@@ -148,10 +141,7 @@ export async function completeRound(
     progress[current.category] = decision.progress;
   }
 
-  await repo.saveRound(
-    { record, exercise, response: input.response, evaluation, decision: summarizeDecision(decision) },
-    decision ? decision.progress : null,
-  );
+  await repo.saveRound({ record, exercise, response: input.response, evaluation, decision: summarizeDecision(decision) }, decision ? decision.progress : null);
 
   const next = {
     sessionId: runtime.sessionId,
@@ -211,7 +201,10 @@ export async function finishSession(repo: Repository, runtime: SessionRuntime, n
   ]);
   const unlocked = newlyUnlocked({ rounds, sessions, progress, dailyCompleted: daily.length, now }, new Set(unlockedMap.keys()));
   if (unlocked.length) {
-    await repo.unlockAchievements(unlocked.map((a) => a.id), now);
+    await repo.unlockAchievements(
+      unlocked.map((a) => a.id),
+      now,
+    );
     summary.unlockedAchievements = unlocked.map((a) => a.id);
     await repo.finishSession(runtime.sessionId, status, summary, now);
   }

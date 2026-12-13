@@ -1,14 +1,6 @@
 import type { ExerciseTypeId, Question, Stimulus } from '../core/types';
 import { colorStimulus, COLORS, pickColorDistractors, pickColors, type ColorDef } from '../content/colors';
-import {
-  type Generator,
-  gridSideFor,
-  inOrder,
-  orderLabel,
-  sequentialSteps,
-  simultaneousDuration,
-  singleStep,
-} from './shared';
+import { type Generator, gridSideFor, inOrder, orderLabel, sequentialSteps, simultaneousDuration, singleStep } from './shared';
 
 const sequence: Generator = ({ params: p, rng, reverse }) => {
   const allowRepeats = p.complexity >= 0.5;
@@ -44,9 +36,7 @@ const recognition: Generator = ({ spec, params: p, rng }) => {
   return {
     instructions: `Memoriza ${targets.length} colores. Después tendrás que encontrarlos entre tonos parecidos.`,
     recallPrompt: 'Selecciona todos los colores que viste.',
-    steps: simultaneous
-      ? singleStep({ type: 'row', stimuli }, simultaneousDuration(p, stimuli.length))
-      : sequentialSteps(stimuli, p),
+    steps: simultaneous ? singleStep({ type: 'row', stimuli }, simultaneousDuration(p, stimuli.length)) : sequentialSteps(stimuli, p),
     recall: {
       type: 'set-select',
       options: rng.shuffle([...targets, ...distractors]).map(colorStimulus),

@@ -12,7 +12,21 @@ export function useAnimationsEnabled(): boolean {
 }
 
 /** Anillo de progreso (0..1). */
-export function ProgressRing({ value, size = 64, stroke = 7, color, track, children }: { value: number; size?: number; stroke?: number; color?: string; track?: string; children?: React.ReactNode }) {
+export function ProgressRing({
+  value,
+  size = 64,
+  stroke = 7,
+  color,
+  track,
+  children,
+}: {
+  value: number;
+  size?: number;
+  stroke?: number;
+  color?: string;
+  track?: string;
+  children?: React.ReactNode;
+}) {
   const t = useTheme();
   const animations = useAnimationsEnabled();
   const r = (size - stroke) / 2;
@@ -24,7 +38,11 @@ export function ProgressRing({ value, size = 64, stroke = 7, color, track, child
   }, [value, animations, progress]);
   const animatedProps = useAnimatedProps(() => ({ strokeDashoffset: circumference * (1 - progress.value) }));
   return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}>
+    <View
+      style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(value * 100) }}
+    >
       <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={track ?? t.surfaceAlt} strokeWidth={stroke} fill="none" />
         <AnimatedCircle

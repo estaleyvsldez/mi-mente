@@ -75,7 +75,14 @@ export default function Train() {
         </Card>
       </Section>
 
-      <Section title="Mis ejercicios" action={<T variant="small" tone="accent" onPress={() => router.push('/lists')}>Listas propias</T>}>
+      <Section
+        title="Mis ejercicios"
+        action={
+          <T variant="small" tone="accent" onPress={() => router.push('/lists')}>
+            Listas propias
+          </T>
+        }
+      >
         {presets && presets.length ? (
           <Card style={{ paddingVertical: SPACE.xs }}>
             {presets.map((p, i) => (
@@ -87,7 +94,13 @@ export default function Train() {
                   onPress={() => launchSession({ ...p.config, seed: 0 })}
                   right={
                     <Row gap={SPACE.xs}>
-                      <Pressable accessibilityRole="button" accessibilityLabel={`Editar ${p.name}`} hitSlop={8} onPress={() => router.push({ pathname: '/configure', params: { presetId: p.id } })} style={{ padding: 6 }}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Editar ${p.name}`}
+                        hitSlop={8}
+                        onPress={() => router.push({ pathname: '/configure', params: { presetId: p.id } })}
+                        style={{ padding: 6 }}
+                      >
                         <Icon name="settings" size={18} color={t.textMuted} />
                       </Pressable>
                       <Pressable
@@ -120,7 +133,11 @@ export default function Train() {
           </Card>
         ) : (
           <Card>
-            <EmptyState icon="save" title="Aún no has guardado ejercicios" body="Configura un entrenamiento libre y pulsa «Guardar» para tenerlo siempre a mano." />
+            <EmptyState
+              icon="save"
+              title="Aún no has guardado ejercicios"
+              body="Configura un entrenamiento libre y pulsa «Guardar» para tenerlo siempre a mano."
+            />
           </Card>
         )}
       </Section>

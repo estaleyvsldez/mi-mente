@@ -3,29 +3,10 @@
  * todo lo que hay aquí es TypeScript puro y está cubierto por pruebas.
  */
 
-export const CATEGORY_IDS = [
-  'numbers',
-  'colors',
-  'images',
-  'words',
-  'texts',
-  'animalsObjects',
-  'spatial',
-  'mixed',
-] as const;
+export const CATEGORY_IDS = ['numbers', 'colors', 'images', 'words', 'texts', 'animalsObjects', 'spatial', 'mixed'] as const;
 export type CategoryId = (typeof CATEGORY_IDS)[number];
 
-export const MODE_IDS = [
-  'free',
-  'daily',
-  'progressive',
-  'timeAttack',
-  'endurance',
-  'reverse',
-  'multitask',
-  'mixed',
-  'assessment',
-] as const;
+export const MODE_IDS = ['free', 'daily', 'progressive', 'timeAttack', 'endurance', 'reverse', 'multitask', 'mixed', 'assessment'] as const;
 export type ModeId = (typeof MODE_IDS)[number];
 
 export const EXERCISE_TYPE_IDS = [
@@ -76,14 +57,7 @@ export type RecallOrder = 'forward' | 'reverse';
 export type PresentationOrder = 'sequential' | 'simultaneous';
 export type WordRelation = 'related' | 'unrelated';
 
-export const PICTOGRAM_GROUPS = [
-  'animals',
-  'objects',
-  'fruits',
-  'vehicles',
-  'places',
-  'shapes',
-] as const;
+export const PICTOGRAM_GROUPS = ['animals', 'objects', 'fruits', 'vehicles', 'places', 'shapes'] as const;
 export type PictogramGroup = (typeof PICTOGRAM_GROUPS)[number];
 
 /** Parámetros cuantitativos de dificultad. */
