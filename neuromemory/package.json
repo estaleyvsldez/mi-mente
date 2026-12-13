@@ -30,12 +30,14 @@
     "react-native-svg": "15.16.0",
     "react-native-web": "~0.21.4",
     "react-native-worklets": "0.13.0",
+    "sql.js": "^1.17.0",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^9.6.0",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
+    "@types/sql.js": "^1.16.1",
     "better-sqlite3": "^13.2.0",
     "eslint": "^9.39.5",
     "jest": "^30.5.2",
@@ -53,7 +55,8 @@
     "format": "prettier --write \"src/**/*.{ts,tsx}\" \"scripts/*.js\"",
     "export:web": "expo export --platform web --output-dir dist-web",
     "icons": "node scripts/generate-icons.js",
-    "smoke:web": "node scripts/smoke-web.js"
+    "smoke:web": "node scripts/smoke-web.js",
+    "build:artifact": "node scripts/build-artifact.js"
   },
   "private": true,
   "jest": {

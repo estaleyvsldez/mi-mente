@@ -34,3 +34,7 @@ Scripts auxiliares: `node scripts/generate-sounds.js` sintetiza los sonidos (WAV
 | Datos | SQLite local con migraciones, recuperación de sesiones interrumpidas, exportación JSON, borrado total |
 
 La arquitectura, las reglas del motor adaptativo y el estado por fases están en [ARCHITECTURE.md](./ARCHITECTURE.md).
+
+## Versión web (artefacto)
+
+`npm run build:artifact` genera `dist-artifact/`, una versión web que funciona alojada en cualquier ruta, sin aislamiento entre orígenes: usa sql.js (SQLite en WebAssembly) guardado en IndexedDB en lugar de expo-sqlite (`src/data/database.web.ts`). Los datos quedan en el navegador de quien la abre. En la web no hay vibración, y la app se muestra en una columna con ancho de teléfono.

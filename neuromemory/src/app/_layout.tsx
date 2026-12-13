@@ -10,8 +10,8 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect } from 'react';
-import { View } from 'react-native';
+import { useEffect, type ReactNode } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { openRepository } from '../data/database';
@@ -37,6 +37,30 @@ function Navigator() {
         <Stack.Screen name="results" options={{ gestureEnabled: false, animation: 'fade' }} />
       </Stack>
     </>
+  );
+}
+
+/** En web (navegador o artefacto) la app se muestra en una columna con ancho de teléfono. */
+function WebFrame({ children }: { children: ReactNode }) {
+  const t = useTheme();
+  if (Platform.OS !== 'web') return <>{children}</>;
+  return (
+    <View style={{ flex: 1, backgroundColor: t.surfaceAlt, alignItems: 'center' }}>
+      <View
+        style={{
+          flex: 1,
+          width: '100%',
+          maxWidth: 480,
+          overflow: 'hidden',
+          backgroundColor: t.bg,
+          borderLeftWidth: StyleSheet.hairlineWidth,
+          borderRightWidth: StyleSheet.hairlineWidth,
+          borderColor: t.border,
+        }}
+      >
+        {children}
+      </View>
+    </View>
   );
 }
 
@@ -77,7 +101,9 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <ThemeProvider>{error ? <StartupError message={error} onRetry={() => init(openRepository)} /> : <Navigator />}</ThemeProvider>
+        <ThemeProvider>
+          <WebFrame>{error ? <StartupError message={error} onRetry={() => init(openRepository)} /> : <Navigator />}</WebFrame>
+        </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
