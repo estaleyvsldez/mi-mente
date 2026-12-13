@@ -121,7 +121,15 @@ function StimulusViewBase({ stimulus, size = 'lg', framed = false }: { stimulus:
     case 'color':
       content = (
         <View
-          style={{ width: box * 0.82, height: box * 0.82, borderRadius: RADIUS.lg, backgroundColor: stimulus.hex, borderWidth: 1, borderColor: t.borderStrong }}
+          style={{
+            width: box * 0.82,
+            height: box * 0.82,
+            borderRadius: RADIUS.lg,
+            backgroundColor: stimulus.hex,
+            // Los colores casi iguales al fondo (negro en oscuro, blanco en claro) llevan un contorno visible.
+            borderWidth: blendsWithBackground(stimulus.hex, t.scheme) ? 1.5 : 1,
+            borderColor: blendsWithBackground(stimulus.hex, t.scheme) ? t.textFaint : t.borderStrong,
+          }}
         />
       );
       break;
@@ -198,3 +206,18 @@ function StimulusViewBase({ stimulus, size = 'lg', framed = false }: { stimulus:
 }
 
 export const StimulusView = memo(StimulusViewBase);
+
+/** Luminancia relativa (sRGB) de un color #rrggbb. */
+function luminance(hex: string): number {
+  const n = parseInt(hex.slice(1, 7), 16);
+  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+
+function blendsWithBackground(hex: string, scheme: 'light' | 'dark'): boolean {
+  const l = luminance(hex);
+  return scheme === 'dark' ? l < 0.03 : l > 0.8;
+}
