@@ -166,7 +166,7 @@ export function applyResult(current: CategoryProgress, result: RecentResult, opt
     }
   } else {
     const remaining = rules.windowSize - sameLevel.length;
-    reasons.push(`Faltan ${remaining} ronda${remaining === 1 ? '' : 's'} en este nivel para valorar un ascenso.`);
+    reasons.push(`${remaining === 1 ? 'Falta 1 ronda' : `Faltan ${remaining} rondas`} en este nivel para valorar un ascenso.`);
   }
 
   const nextLevel = clampLevel(action === 'promote' ? level + 1 : action === 'demote' ? level - 1 : level);

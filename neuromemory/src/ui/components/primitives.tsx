@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -522,6 +523,8 @@ export function ToggleRow({ label, hint, value, onChange }: { label: string; hin
         }}
         trackColor={{ true: t.accent, false: t.surfaceAlt }}
         thumbColor="#FFFFFF"
+        // react-native-web usa una prop propia para el pulgar activo (solo afecta a la vista web).
+        {...(Platform.OS === 'web' ? ({ activeThumbColor: '#FFFFFF' } as object) : null)}
       />
     </View>
   );
