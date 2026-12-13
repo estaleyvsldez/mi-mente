@@ -1,5 +1,6 @@
 import { EXERCISE_TYPES } from '../catalog';
-import { EXERCISE_TYPE_IDS, type Exercise, type ExerciseTypeId, type RecallResponse } from '../core/types';
+import { EXERCISE_TYPE_IDS, type Exercise, type ExerciseTypeId } from '../core/types';
+import { perfectResponse } from '../evaluation/solution';
 import { paramsForLevel } from '../difficulty/levels';
 import { emptyResponse, evaluateRecall } from '../evaluation/evaluate';
 import { generateExercise, withDefaultOptions } from '../generation';
@@ -7,31 +8,6 @@ import { buildRepeatStream } from '../generation/images';
 import { areAdjacent, randomRoute } from '../generation/spatial';
 import { createRng } from '../core/rng';
 import { numberStimulus } from '../generation/shared';
-
-/** Respuesta perfecta construida a partir de la tarea. */
-export function perfectResponse(ex: Exercise): RecallResponse {
-  const t = ex.recall;
-  switch (t.type) {
-    case 'keypad':
-      return { type: 'keypad', groups: t.expectedGroups };
-    case 'ordered-pick':
-      return { type: 'ordered-pick', keys: t.expectedKeys };
-    case 'set-select':
-      return { type: 'set-select', keys: t.expectedKeys };
-    case 'grid':
-      return { type: 'grid', cells: t.expectedCells };
-    case 'grid-place':
-      return { type: 'grid-place', placement: t.expected };
-    case 'probes':
-      return { type: 'probes', answers: t.probes.map((p) => p.wasShown) };
-    case 'text-recall':
-      return { type: 'text-recall', words: t.expectedWords };
-    case 'questions':
-      return { type: 'questions', answers: t.questions.map((q) => q.answerKey) };
-    case 'repeat-detect':
-      return { type: 'repeat-detect', tappedSteps: t.repeatSteps };
-  }
-}
 
 function countKeys(keys: string[]): Map<string, number> {
   const m = new Map<string, number>();

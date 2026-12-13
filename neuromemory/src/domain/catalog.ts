@@ -1,6 +1,8 @@
 import type { CategoryId, ExerciseTypeId, ModeId, PictogramGroup } from './core/types';
 
-export type CustomListKind = 'numbers' | 'words' | 'phrases';
+import type { CustomListKind } from './settings';
+
+export type { CustomListKind };
 
 export interface CategoryInfo {
   id: CategoryId;
