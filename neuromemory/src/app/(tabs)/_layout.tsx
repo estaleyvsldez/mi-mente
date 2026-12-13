@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { Icon, type IconName } from '../../ui/components/Icon';
 import { useTheme } from '../../ui/theme/ThemeContext';
 import { FONTS } from '../../ui/theme/tokens';
@@ -20,8 +20,14 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: t.accent,
         tabBarInactiveTintColor: t.textFaint,
-        tabBarStyle: { backgroundColor: t.surface, borderTopColor: t.border, borderTopWidth: StyleSheet.hairlineWidth },
-        tabBarLabelStyle: { fontFamily: FONTS.bodyMedium, fontSize: 11 },
+        tabBarStyle: {
+          backgroundColor: t.surface,
+          borderTopColor: t.border,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          // En web la altura por defecto recorta las etiquetas.
+          ...(Platform.OS === 'web' ? { height: 64, paddingTop: 4, paddingBottom: 4 } : null),
+        },
+        tabBarLabelStyle: { fontFamily: FONTS.bodyMedium, fontSize: 11, lineHeight: 15, flexShrink: 0 },
         sceneStyle: { backgroundColor: t.bg },
       }}
     >

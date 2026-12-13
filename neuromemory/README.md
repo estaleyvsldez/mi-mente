@@ -37,4 +37,4 @@ La arquitectura, las reglas del motor adaptativo y el estado por fases están en
 
 ## Versión web (artefacto)
 
-`npm run build:artifact` genera `dist-artifact/`, una versión web que funciona alojada en cualquier ruta, sin aislamiento entre orígenes: usa sql.js (SQLite en WebAssembly) guardado en IndexedDB en lugar de expo-sqlite (`src/data/database.web.ts`). Los datos quedan en el navegador de quien la abre. En la web no hay vibración, y la app se muestra en una columna con ancho de teléfono.
+`npm run build:artifact` genera `dist-artifact/`, una versión web que funciona alojada en cualquier ruta, sin aislamiento entre orígenes: usa sql.js (SQLite en WebAssembly) guardado en IndexedDB en lugar de expo-sqlite (`src/data/database.web.ts`). Los datos quedan en el navegador de quien la abre. Dentro del artefacto de Claude, `web/nm-cloud.js` guarda además una copia en la capacidad `db` del artefacto, por usuario; al abrir se usa la copia más reciente, la del navegador o la de la nube. En la web no hay vibración, y la app se muestra en una columna con ancho de teléfono.

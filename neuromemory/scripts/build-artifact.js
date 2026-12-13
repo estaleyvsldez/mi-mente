@@ -111,5 +111,16 @@ html = html.replace(
   /<title>[^<]*<\/title>/,
   '<title>NeuroMemory</title><meta name="claude:search" content="NeuroMemory, aplicación de entrenamiento de memoria: números, colores, imágenes, palabras, textos y memoria espacial, con velocidad de exposición configurable, niveles adaptativos, estadísticas e historial. Interfaz móvil oscura o clara con acento ámbar.">',
 );
+// viewport-fit=cover: la app de iPhone de Claude informa de los márgenes seguros (barra superior,
+// indicador de inicio) y la app ya los respeta con react-native-safe-area-context.
+const viewport = 'width=device-width, initial-scale=1, shrink-to-fit=no';
+if (!html.includes(viewport)) throw new Error('No se encontró la etiqueta viewport de Expo');
+html = html.replace(viewport, `${viewport}, viewport-fit=cover`);
+// Copia en la nube del progreso (capacidad db del artefacto): se carga antes que la app, que la
+// usa desde src/data/database.web.ts si está disponible.
+fs.copyFileSync(path.join(ROOT, 'web', 'nm-cloud.js'), path.join(OUT, 'nm-cloud.js'));
+const firstScript = html.indexOf('<script src="./');
+if (firstScript < 0) throw new Error('No se encontraron los scripts de la app en index.html');
+html = `${html.slice(0, firstScript)}<script src="./nm-cloud.js" defer></script>${html.slice(firstScript)}`;
 fs.writeFileSync(htmlFile, html);
 console.log(`dist-artifact listo: ${replaced} rutas convertidas, ${renames.length} archivos renombrados.`);

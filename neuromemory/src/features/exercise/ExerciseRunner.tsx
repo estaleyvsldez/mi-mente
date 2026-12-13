@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, StyleSheet, View } from 'react-native';
+import { AppState, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Exercise, RecallResponse, SecondaryProbe } from '../../domain/core/types';
@@ -197,38 +197,44 @@ export function ExerciseRunner({ exercise, label, progressText, busy, onSubmit, 
       </View>
 
       {phase === 'ready' ? (
-        <Animated.View entering={animations ? FadeIn : undefined} style={[styles.center, { paddingHorizontal: SPACE.xl, gap: SPACE.lg }]}>
-          {interrupted ? (
-            <View style={[styles.notice, { backgroundColor: t.warningSoft }]}>
-              <Icon name="info" size={18} color={t.warning} />
-              <T variant="small" style={{ flex: 1 }}>
-                La ronda se interrumpió al salir de la app. Empieza de nuevo cuando quieras.
+        <>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingVertical: SPACE.lg }}>
+            <Animated.View entering={animations ? FadeIn : undefined} style={{ alignItems: 'center', paddingHorizontal: SPACE.xl, gap: SPACE.lg }}>
+              {interrupted ? (
+                <View style={[styles.notice, { backgroundColor: t.warningSoft }]}>
+                  <Icon name="info" size={18} color={t.warning} />
+                  <T variant="small" style={{ flex: 1 }}>
+                    La ronda se interrumpió al salir de la app. Empieza de nuevo cuando quieras.
+                  </T>
+                </View>
+              ) : null}
+              <T variant="title" style={{ textAlign: 'center' }}>
+                {exercise.title}
               </T>
-            </View>
-          ) : null}
-          <T variant="title" style={{ textAlign: 'center' }}>
-            {exercise.title}
-          </T>
-          <T tone="muted" style={{ textAlign: 'center' }}>
-            {exercise.instructions}
-          </T>
-          <Row gap={SPACE.sm} style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
-            <Spec icon="layers" text={`${params.itemCount} elementos`} />
-            <Spec icon="eye" text={`${formatSeconds(params.exposureMs)} por elemento`} />
-            {params.responseTimeLimitMs ? (
-              <Spec icon="clock" text={`${Math.round(params.responseTimeLimitMs / 1000)} s para responder`} />
-            ) : (
-              <Spec icon="clock" text="Sin límite" />
-            )}
-            {exercise.steps.some((s) => s.secondary) ? <Spec icon="bolt" text="Con tarea secundaria" /> : null}
-          </Row>
-          {exercise.steps.some((s) => s.secondary) ? (
-            <T variant="small" tone="muted" style={{ textAlign: 'center' }}>
-              Entre elemento y elemento aparecerán preguntas rápidas (¿par?, ¿suma correcta?). Respóndelas sin perder la secuencia.
-            </T>
-          ) : null}
-          <Button label="Comenzar" icon="play" onPress={run} style={{ alignSelf: 'stretch', marginTop: SPACE.md }} />
-        </Animated.View>
+              <T tone="muted" style={{ textAlign: 'center' }}>
+                {exercise.instructions}
+              </T>
+              <Row gap={SPACE.sm} style={{ flexWrap: 'wrap', justifyContent: 'center' }}>
+                <Spec icon="layers" text={`${params.itemCount} elementos`} />
+                <Spec icon="eye" text={`${formatSeconds(params.exposureMs)} por elemento`} />
+                {params.responseTimeLimitMs ? (
+                  <Spec icon="clock" text={`${Math.round(params.responseTimeLimitMs / 1000)} s para responder`} />
+                ) : (
+                  <Spec icon="clock" text="Sin límite" />
+                )}
+                {exercise.steps.some((s) => s.secondary) ? <Spec icon="bolt" text="Con tarea secundaria" /> : null}
+              </Row>
+              {exercise.steps.some((s) => s.secondary) ? (
+                <T variant="small" tone="muted" style={{ textAlign: 'center' }}>
+                  Entre elemento y elemento aparecerán preguntas rápidas (¿par?, ¿suma correcta?). Respóndelas sin perder la secuencia.
+                </T>
+              ) : null}
+            </Animated.View>
+          </ScrollView>
+          <View style={{ padding: SPACE.lg, paddingBottom: insets.bottom + SPACE.md }}>
+            <Button label="Comenzar" icon="play" onPress={run} />
+          </View>
+        </>
       ) : null}
 
       {phase === 'countdown' ? (

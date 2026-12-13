@@ -116,6 +116,6 @@ Para la nube (futuro), los identificadores ya son únicos globalmente (`newId`) 
 ### Pendiente o limitado
 
 - **Fotografías reales.** La categoría Imágenes usa ilustraciones (emoji del sistema) y figuras geométricas SVG propias. Las fotografías necesitan un paquete de imágenes con licencia o la importación de fotos del usuario (`expo-image-picker`). El tipo `Stimulus` ya admite añadir un grupo nuevo.
-- **Nube, cuentas y copias de seguridad.** Hoy solo hay exportación manual en JSON y la arquitectura está preparada (sección 5). La importación de un JSON exportado todavía no está implementada.
+- **Nube, cuentas y copias de seguridad.** En la app de iPhone solo hay exportación manual en JSON (la versión artefacto sí guarda una copia por usuario en la nube del artefacto) y la arquitectura está preparada (sección 5). La importación de un JSON exportado todavía no está implementada.
 - **Pruebas en dispositivo.** No se ha ejecutado en un iPhone ni en el simulador de iOS: este entorno no tiene macOS. Conviene revisar la sensación de los temporizadores de 0,2 s, la háptica y el audio en modo silencio.
 - Las pruebas de interfaz son manuales/visuales; no hay pruebas E2E automatizadas (Maestro o Detox).

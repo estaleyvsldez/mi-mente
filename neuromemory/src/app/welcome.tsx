@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CATEGORY_IDS } from '../domain/core/types';
@@ -34,9 +34,14 @@ export default function Welcome() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: t.bg }}>
-      <View style={{ flex: 1, paddingTop: insets.top + SPACE.xxl, paddingHorizontal: SPACE.xl, paddingBottom: insets.bottom + SPACE.lg }}>
+      <ScrollView
+        key={step}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + SPACE.xxl, paddingHorizontal: SPACE.xl, paddingBottom: SPACE.xl }}
+        keyboardShouldPersistTaps="handled"
+      >
         {step === 0 ? (
-          <View style={{ flex: 1 }} key="s0">
+          <View key="s0">
             <Animated.View entering={enter(0)}>
               <Logo size={64} />
             </Animated.View>
@@ -71,13 +76,11 @@ export default function Welcome() {
                 conexión.
               </T>
             </Animated.View>
-            <View style={{ flex: 1 }} />
-            <Button label="Continuar" onPress={() => setStep(1)} />
           </View>
         ) : null}
 
         {step === 1 ? (
-          <View style={{ flex: 1 }} key="s1">
+          <View key="s1">
             <T variant="title">Cómo funciona</T>
             <View style={{ gap: SPACE.xl, marginTop: SPACE.xxl }}>
               {POINTS.map((p, i) => (
@@ -96,16 +99,11 @@ export default function Welcome() {
                 </Animated.View>
               ))}
             </View>
-            <View style={{ flex: 1 }} />
-            <Row gap={SPACE.md}>
-              <Button label="Atrás" variant="ghost" onPress={() => setStep(0)} style={{ flex: 1 }} />
-              <Button label="Continuar" onPress={() => setStep(2)} style={{ flex: 2 }} />
-            </Row>
           </View>
         ) : null}
 
         {step === 2 ? (
-          <View style={{ flex: 1 }} key="s2">
+          <View key="s2">
             <T variant="title">¿Cómo te llamamos?</T>
             <T tone="muted" style={{ marginTop: SPACE.sm }}>
               Opcional. Se guarda solo en este iPhone.
@@ -150,14 +148,23 @@ export default function Welcome() {
                 Las puntuaciones de NeuroMemory sirven para seguir tu práctica. No son una medida clínica de la inteligencia ni de la capacidad cerebral.
               </T>
             </View>
-            <View style={{ flex: 1 }} />
-            <Row gap={SPACE.md}>
-              <Button label="Atrás" variant="ghost" onPress={() => setStep(1)} style={{ flex: 1 }} />
-              <Button label="Empezar" icon="play" onPress={finish} style={{ flex: 2 }} />
-            </Row>
           </View>
         ) : null}
-        <Row gap={6} style={{ justifyContent: 'center', marginTop: SPACE.lg }}>
+      </ScrollView>
+      <View style={{ paddingHorizontal: SPACE.xl, paddingTop: SPACE.md, paddingBottom: insets.bottom + SPACE.lg, backgroundColor: t.bg }}>
+        {step === 0 ? (
+          <Button label="Continuar" onPress={() => setStep(1)} />
+        ) : (
+          <Row gap={SPACE.md}>
+            <Button label="Atrás" variant="ghost" onPress={() => setStep(step - 1)} style={{ flex: 1 }} />
+            {step === 1 ? (
+              <Button label="Continuar" onPress={() => setStep(2)} style={{ flex: 2 }} />
+            ) : (
+              <Button label="Empezar" icon="play" onPress={finish} style={{ flex: 2 }} />
+            )}
+          </Row>
+        )}
+        <Row gap={6} style={{ justifyContent: 'center', marginTop: SPACE.md }}>
           {[0, 1, 2].map((i) => (
             <View key={i} style={{ width: i === step ? 20 : 6, height: 6, borderRadius: 3, backgroundColor: i === step ? t.accent : t.borderStrong }} />
           ))}
